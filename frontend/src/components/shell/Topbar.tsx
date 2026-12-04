@@ -365,14 +365,18 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
           ação da sessão. Fixa dentro do cabeçalho, que não tem transform, e
           por isso fica acima do conteúdo pelo z-30 dele. */}
       {!emFoco && (
-        <nav className="fixed inset-x-0 bottom-0 animate-desvanecer border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+        <nav className="pointer-events-none fixed inset-x-0 bottom-[calc(0.75rem_+_env(safe-area-inset-bottom))] animate-desvanecer px-3 lg:hidden">
+          {/* Pílula solta, como nos apps de celular: não toca as bordas, e o
+              conteúdo passa por baixo dela. O destaque do item ativo desliza
+              de uma aba à outra. */}
+          <div className="pointer-events-auto mx-auto max-w-md rounded-full border border-line bg-surface p-1.5 shadow-[0_8px_24px_-8px_rgb(0_0_0_/_0.35)]">
           <div className="relative grid grid-cols-5">
             {NAV.map((item) => (
               <NavLink
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) =>
-                  `flex h-14 flex-col items-center justify-center gap-1 text-[12px] transition-colors duration-hover ${
+                  `relative z-10 flex h-14 flex-col items-center justify-center gap-1 rounded-full text-[12px] transition-colors duration-hover ${
                     isActive ? "font-semibold text-ink" : "font-medium text-muted"
                   }`
                 }
@@ -384,16 +388,16 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                 {item.curto ?? item.label}
               </NavLink>
             ))}
-            {/* O traço de tinta do sublinhado das abas, na borda que dá para
-                o conteúdo. As colunas têm a mesma largura: a posição é o
-                índice, sem medir nada. */}
+            {/* O destaque do item ativo. As colunas têm a mesma largura: a
+                posição é o índice, sem medir nada. */}
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute left-0 top-0 h-0.5 w-1/5 bg-ink transition-transform duration-desliza ease-suave ${
+              className={`pointer-events-none absolute inset-y-0 left-0 w-1/5 rounded-full bg-ground transition-transform duration-desliza ease-suave ${
                 abaAtual < 0 ? "opacity-0" : ""
               }`}
               style={{ transform: `translateX(${ultimaAba * 100}%)` }}
             />
+          </div>
           </div>
         </nav>
       )}

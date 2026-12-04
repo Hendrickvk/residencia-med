@@ -32,7 +32,7 @@ function Principal({ children }: { children: ReactNode }) {
       className={`overflow-x-clip px-4 pt-6 md:px-10 md:pt-9 lg:pb-9 ${
         emFoco
           ? "pb-6 md:pb-9"
-          : "pb-[calc(5rem_+_env(safe-area-inset-bottom))] md:pb-[calc(5.75rem_+_env(safe-area-inset-bottom))]"
+          : "pb-[calc(6.5rem_+_env(safe-area-inset-bottom))]"
       }`}
     >
       {children}
