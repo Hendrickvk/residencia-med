@@ -956,6 +956,12 @@ def init_db(forcar=False):
         # aviso apareceria duas vezes. NULL = nunca viu nenhuma, e aí a tela
         # mostra a mais recente — inclusive para quem acabou de se cadastrar,
         # que é o comportamento normal de "o que há de novo".
+        # Entrar com o Google (desde 2026-12-07): o `sub` é o id da conta Google,
+        # que não muda quando a pessoa troca o e-mail lá. NULL = nunca entrou
+        # pelo Google. UNIQUE: uma conta Google abre uma conta Conduta só.
+        if "google_sub" not in colunas_usuarios:
+            c.execute("ALTER TABLE usuarios ADD COLUMN google_sub TEXT")
+            c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_google_sub ON usuarios (google_sub)")
         if "novidades_vistas" not in colunas_usuarios:
             c.execute("ALTER TABLE usuarios ADD COLUMN novidades_vistas TEXT")
         # Identidade da conta: nome e cor do avatar. Antes disto a plataforma
@@ -3733,6 +3739,61 @@ def criar_usuario(email, senha_hash):
             return cur.lastrowid
     except psycopg2.errors.UniqueViolation:
         return None
+
+
+def conta_do_google_existe(sub, email):
+    """Se já há conta para este `sub` ou este e-mail: o limite de cadastros por
+    IP só vale para conta nova."""
+    with get_conn() as conn:
+        return conn.execute(
+            "SELECT 1 FROM usuarios WHERE google_sub = ? OR email = ?", (sub, email.strip().lower()),
+        ).fetchone() is not None
+
+
+def entrar_com_google(sub, email, senha_hash_nova, nome=None):
+    """Acha ou cria a conta de quem voltou do Google, numa transação só, e
+    devolve `(usuario, criada)`. `email` já vem verificado pelo Google.
+
+    1. Conta já ligada a este `sub`: é ela, mesmo que o e-mail tenha mudado.
+    2. Conta com o mesmo e-mail: liga o `sub` e marca o e-mail confirmado (o
+       Google acabou de provar que ele é dela). **Se ela ainda não tinha
+       confirmado, a senha é trocada por `senha_hash_nova` e as sessões caem**:
+       sem isso, quem cadastrou o e-mail de outra pessoa com uma senha sua
+       esperaria a dona entrar pelo Google e continuaria entrando com aquela
+       senha na conta dela. Conta confirmada mantém a senha: o e-mail já
+       provou que a senha é da dona.
+    3. Nenhuma: cria, confirmada, com `senha_hash_nova` (aleatória, que
+       ninguém conhece — para ter senha, ela usa o "esqueci minha senha") e o
+       primeiro nome da conta Google, que ela troca no Perfil.
+    """
+    email = email.strip().lower()
+    agora = agora_br()
+    with get_conn() as conn:
+        usuario = conn.execute("SELECT * FROM usuarios WHERE google_sub = ?", (sub,)).fetchone()
+        if usuario is not None:
+            return usuario, False
+        usuario = conn.execute("SELECT * FROM usuarios WHERE email = ? FOR UPDATE", (email,)).fetchone()
+        if usuario is not None:
+            if usuario["email_confirmado_em"] is None:
+                conn.execute(
+                    "UPDATE usuarios SET google_sub = ?, email_confirmado_em = ?, senha_hash = ?,"
+                    " token_version = token_version + 1 WHERE id = ?",
+                    (sub, agora, senha_hash_nova, usuario["id"]),
+                )
+                conn.execute(
+                    "UPDATE confirmacao_tokens SET usado_em = ? WHERE usuario_id = ? AND usado_em IS NULL",
+                    (agora, usuario["id"]),
+                )
+            else:
+                conn.execute("UPDATE usuarios SET google_sub = ? WHERE id = ?", (sub, usuario["id"]))
+            return conn.execute("SELECT * FROM usuarios WHERE id = ?", (usuario["id"],)).fetchone(), False
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO usuarios (email, senha_hash, criado_em, email_confirmado_em, google_sub, nome)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (email, senha_hash_nova, agora.isoformat(), agora, sub, (nome or "").strip()[:LIMITE_NOME] or None),
+        )
+        return conn.execute("SELECT * FROM usuarios WHERE id = ?", (cur.lastrowid,)).fetchone(), True
 
 
 def obter_usuario_por_email(email):

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { EntrarComGoogle } from "../components/EntrarComGoogle";
 import { Marca } from "../components/shell/Marca";
 import { ApiError } from "../lib/api";
 import { useAuthActions } from "../lib/auth";
@@ -14,7 +15,14 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [confirmar, setConfirmar] = useState("");
-  const [erro, setErro] = useState<string | null>(null);
+  // Volta do Google com problema (api/routers/google.py). "cancelado" é ela
+  // ter desistido na tela do Google: não é erro e não ganha mensagem.
+  const [erro, setErro] = useState<string | null>(() => {
+    const google = new URLSearchParams(location.search).get("google");
+    if (google === "limite") return "Muitas contas criadas deste endereço. Tente de novo mais tarde.";
+    if (google === "erro") return "Não deu para entrar com o Google. Tente de novo.";
+    return null;
+  });
   const [enviando, setEnviando] = useState(false);
   // Terceiro estado da tela, além de entrar/criar: pedir o link de
   // redefinição. Fica aqui em vez de virar rota porque é o mesmo cartão.
@@ -85,6 +93,8 @@ export default function Login() {
               </button>
             ))}
           </div>
+
+          {!esqueci && <EntrarComGoogle destino={destino} />}
 
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <label htmlFor="login-email" className="flex flex-col gap-1.5">
