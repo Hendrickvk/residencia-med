@@ -56,8 +56,13 @@ export function guardarVisto(id: number) {
   }
 }
 
-export function buscarCasoVisitante() {
-  return api.get<CasoVisitante>("/publico/caso", { visto: vistosHoje().join(",") || undefined });
+// `questao`: o caso que a página pública de uma questão pediu (`/experimentar?q=`).
+// O servidor sorteia outro quando esse não serve para visitante.
+export function buscarCasoVisitante(questao?: number) {
+  return api.get<CasoVisitante>("/publico/caso", {
+    visto: vistosHoje().join(",") || undefined,
+    questao: questao || undefined,
+  });
 }
 
 // "1.234" e não "1234": número grande lido de relance.

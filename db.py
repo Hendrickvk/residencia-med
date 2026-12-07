@@ -1792,15 +1792,22 @@ def consumir_cota_visitante(chave, *, teto=None, teto_global=None):
         return teto - dele - 1
 
 
-def sortear_questao_visitante(excluir=()):
+def sortear_questao_visitante(excluir=(), *, questao_id=None):
     """Um caso para o visitante sem conta: de prova oficial (`questoes_provas`),
     sem figura — a rota da imagem pede sessão, e uma questão que depende da
     figura não se responde sem ela. `excluir` são os ids que ele já viu hoje,
-    para não repetir dentro do mesmo dia."""
+    para não repetir dentro do mesmo dia.
+
+    `questao_id` pede uma questão certa (quem chega da página pública dela,
+    `/provas/<prova>/<n>/`). As mesmas condições valem: se ela tem figura ou
+    não é de prova oficial, volta None e quem chamou sorteia outra."""
     excluir = [int(i) for i in excluir][:50]
     condicoes = ["q.imagem IS NULL", "EXISTS (SELECT 1 FROM questoes_provas qp WHERE qp.questao_id = q.id)"]
     params = []
-    if excluir:
+    if questao_id is not None:
+        condicoes.append("q.id = ?")
+        params.append(int(questao_id))
+    elif excluir:
         condicoes.append(f"q.id NOT IN ({','.join(['?'] * len(excluir))})")
         params.extend(excluir)
     with get_conn() as conn:

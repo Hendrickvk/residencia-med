@@ -161,6 +161,12 @@ function Pagina() {
           <Simbolo />
           <span className="marca-texto text-[17px]">Conduta</span>
         </span>
+        {/* `<a>` e não `<Link>`: as páginas das provas são HTML estático gerado
+            no deploy, fora do app (scripts/gerar_paginas_publicas.py). É também
+            o caminho por onde o Google chega a elas a partir da home. */}
+        <a href="/provas/" className="font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+          Provas comentadas, questão por questão
+        </a>
         <p className="max-w-[40rem]">
           As questões são das provas oficiais publicadas pelo INEP, pela FUVEST e pela COMVEST. As explicações são
           próprias do Conduta.

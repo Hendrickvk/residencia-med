@@ -310,6 +310,7 @@ troca atômica para não haver janela de 404:
 
 ```bash
 cd frontend && npm run build && cd ..
+python scripts/gerar_paginas_publicas.py   # páginas das provas + sitemap, dentro do dist/
 tar -czf /tmp/dist.tgz -C frontend dist
 scp /tmp/dist.tgz residencia-med:/tmp/dist.tgz
 ssh residencia-med 'cd /var/www/residencia-med/frontend \
@@ -317,6 +318,16 @@ ssh residencia-med 'cd /var/www/residencia-med/frontend \
   && sudo -u residenciamed rm -rf dist.antigo \
   && sudo -u residenciamed mv dist dist.antigo && sudo -u residenciamed mv dist.novo dist'
 ```
+
+**Páginas das provas (desde 2026-12-07).** O `gerar_paginas_publicas.py` lê o
+banco (o mesmo `DATABASE_URL` do `.streamlit/secrets.toml`; só leitura) e
+escreve em `frontend/dist/` uma página estática por prova e por questão
+(`/provas/<prova>/<n>/`) e o `sitemap.xml` com todas elas, para o Google achar.
+Sem ele o site funciona igual, mas `/provas/` cai na home e o sitemap volta a
+ter só `/` e `/experimentar`. Rode de novo a cada subida (e sempre que entrar
+uma prova nova): o `npm run build` apaga o `dist/`. O Caddy não muda: o
+`try_files {path}` acha a pasta quando o endereço termina em barra, e o app
+põe a barra quando falta.
 
 Antes do `scp`, confira que o pacote é o build novo (`tar -tzf /tmp/dist.tgz |
 grep index-`, com o hash que está em `frontend/dist/index.html`): em 27/09 um
