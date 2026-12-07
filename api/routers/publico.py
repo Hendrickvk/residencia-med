@@ -45,14 +45,24 @@ def resumo():
 
 
 @router.get("/caso")
-def caso(request: Request, visto: str | None = Query(default=None, max_length=400)):
+def caso(
+    request: Request,
+    visto: str | None = Query(default=None, max_length=400),
+    questao: int | None = Query(default=None, ge=1),
+):
     """Um caso sorteado, com gabarito e discussão, e quantos ainda restam hoje.
 
     `visto` são os ids que o visitante já respondeu hoje, separados por
-    vírgula, para o sorteio não repetir. Ids que não são número são ignorados."""
+    vírgula, para o sorteio não repetir. Ids que não são número são ignorados.
+    `questao` pede um caso certo (o link da página pública da questão); se ele
+    não serve para visitante (tem figura), sai um sorteado. Gasta a mesma cota."""
     vistos = [int(v) for v in (visto or "").split(",") if v.strip().isdigit()]
     # Sorteia antes de cobrar: um banco sem caso para dar não gasta a cota.
-    questao = db.sortear_questao_visitante(vistos) or db.sortear_questao_visitante()
+    questao = (
+        (db.sortear_questao_visitante(questao_id=questao) if questao else None)
+        or db.sortear_questao_visitante(vistos)
+        or db.sortear_questao_visitante()
+    )
     if questao is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nenhum caso disponível agora.")
     restantes = db.consumir_cota_visitante(_chave_visitante(request))

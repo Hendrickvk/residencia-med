@@ -85,6 +85,26 @@ def test_caso_entrega_gabarito_sem_dados_de_conta(edicao_teste, chave_visitante,
         assert "2 casos grátis" in r.json()["detail"]
 
 
+def test_caso_pedido_pela_pagina_publica(edicao_teste, chave_visitante, monkeypatch):
+    """`?questao=` traz aquela questão (o link da página da prova); uma com
+    figura não serve para visitante, e sai outra sorteada."""
+    monkeypatch.setattr(publico, "_chave_visitante", lambda request: chave_visitante)
+    banca, edicao, _ = edicao_teste
+    ids = db.ids_questoes_da_edicao(banca, edicao)
+    with db.get_conn() as conn:
+        conn.execute("UPDATE questoes SET imagem = ? WHERE id = ?", (b"png", ids[0]))
+    with TestClient(app) as client:
+        r = client.get("/publico/caso", params={"questao": ids[1]})
+        assert r.status_code == 200, r.text
+        assert r.json()["questao"]["id"] == ids[1]
+
+        r = client.get("/publico/caso", params={"questao": ids[0]})
+        assert r.status_code == 200, r.text
+        assert r.json()["questao"]["id"] != ids[0]
+
+        assert client.get("/publico/caso", params={"questao": "x"}).status_code == 422
+
+
 def test_resumo_conta_provas_e_questoes_comentadas(edicao_teste):
     publico._cache_resumo["valor"] = None
     with TestClient(app) as client:

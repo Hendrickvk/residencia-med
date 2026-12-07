@@ -1,6 +1,6 @@
 import { ArrowRight, BadgeCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { AvisoGabaritoProvisorio } from "../components/AvisoGabaritoProvisorio";
 import { EstadoFalha } from "../components/EstadoFalha";
 import { Kbd } from "../components/Kbd";
@@ -37,6 +37,10 @@ export default function Experimentar() {
   const [confirmado, setConfirmado] = useState(false);
   const [placar, setPlacar] = useState({ certos: 0, feitos: 0 });
   const [avancou, setAvancou] = useState(false);
+  // `?q=<id>`: veio da página pública de uma questão (`/provas/<prova>/<n>/`)
+  // e quer responder aquela. Vale só para o primeiro caso; os próximos são sorteados.
+  const [params] = useSearchParams();
+  const pedida = Number(params.get("q")) || undefined;
 
   useEffect(() => {
     const antes = document.title;
@@ -46,12 +50,12 @@ export default function Experimentar() {
     };
   }, []);
 
-  const carregar = useCallback(async () => {
+  const carregar = useCallback(async (questao?: number) => {
     setEstado({ fase: "carregando" });
     setSelecionada(null);
     setConfirmado(false);
     try {
-      setEstado({ fase: "caso", caso: await buscarCasoVisitante() });
+      setEstado({ fase: "caso", caso: await buscarCasoVisitante(questao) });
     } catch (e) {
       // 429: a cota de hoje acabou. A frase vem do servidor, que sabe o teto.
       if (e instanceof ApiError && e.status === 429) setEstado({ fase: "esgotado", mensagem: e.message });
@@ -60,7 +64,9 @@ export default function Experimentar() {
   }, []);
 
   useEffect(() => {
-    void carregar();
+    void carregar(pedida);
+    // Só na entrada: trocar o `?q=` depois não recarrega o caso da tela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carregar]);
 
   const caso = estado.fase === "caso" ? estado.caso : null;
@@ -138,7 +144,7 @@ export default function Experimentar() {
 
         {estado.fase === "falha" && (
           <div className="animate-entrar">
-            <EstadoFalha mensagem="Não deu para trazer o caso." onTentarDeNovo={() => void carregar()} />
+            <EstadoFalha mensagem="Não deu para trazer o caso." onTentarDeNovo={() => void carregar(pedida)} />
           </div>
         )}
 
