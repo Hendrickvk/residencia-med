@@ -6,16 +6,19 @@ import { useMe } from "../lib/auth";
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "../lib/estilos";
 import { formatarPctBR } from "../lib/format";
 import { atraso } from "../lib/movimento";
+import { formatarInteiro, useResumoPublico } from "../lib/publico";
 import { BANCAS_OFICIAIS } from "../lib/simulados";
 import { CLASSES_NIVEL, NIVEIS, nivelTriagem } from "../lib/triagem";
 
 // Página pública (`/`): o que quem recebeu o link vê antes de ter conta.
-// Decisões do usuário em 26/09: não prometer preço ("Criar conta", nunca
-// "grátis"), abrir com as provas oficiais comentadas, quatro blocos — promessa
-// com o painel, como funciona, as provas, o convite — e **nenhuma contagem**
-// ("13 provas", "1.163 questões"): perto dos concorrentes, número pequeno
-// diminui a plataforma; o que vende é a qualidade e o peso das bancas.
-// Quem já tem sessão vai direto ao Painel, e o app instalado abre em /painel.
+// Decisões do usuário em 26/09: abrir com as provas oficiais comentadas, quatro
+// blocos — promessa com o painel, como funciona, as provas, o convite.
+// Revistas por ele em 07/12, quando a plataforma quase não recebia ninguém: a
+// página **diz que é grátis** e **mostra quantas provas e questões tem**, os
+// números vindos do banco (`/publico/resumo`), nunca escritos aqui; e o
+// primeiro botão é responder um caso sem conta (`/experimentar`), como nos
+// concorrentes. Quem já tem sessão vai direto ao Painel, e o app instalado
+// abre em /painel.
 
 const TITULO = "Conduta — as provas oficiais do Revalida e do ENAMED, comentadas";
 
@@ -55,7 +58,8 @@ function Pagina() {
             Entrar
           </Link>
           <Link to="/login?criar" className={`${BOTAO_PRIMARIO} h-10 px-4`}>
-            Criar conta
+            <span className="max-sm:hidden">Criar conta grátis</span>
+            <span className="sm:hidden">Criar conta</span>
           </Link>
         </nav>
       </header>
@@ -72,16 +76,17 @@ function Pagina() {
               pontos e por onde começar.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/login?criar" className={BOTAO_PRIMARIO}>
-                Criar conta
+              <Link to="/experimentar" className={BOTAO_PRIMARIO}>
+                Responder um caso agora
                 <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
               </Link>
-              <Link to="/login" className={BOTAO_SECUNDARIO}>
-                Já tenho conta
+              <Link to="/login?criar" className={BOTAO_SECUNDARIO}>
+                Criar conta grátis
               </Link>
             </div>
-            {/* As bancas como selo, sem contagem nenhuma. */}
-            <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-[13px] font-bold uppercase tracking-[0.1em] text-muted [font-stretch:80%]" aria-label="Bancas">
+            <p className="mt-3 text-apoio text-muted">Sem cadastro, direto no celular.</p>
+            <Numeros />
+            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13px] font-bold uppercase tracking-[0.1em] text-muted [font-stretch:80%]" aria-label="Bancas">
               {BANCAS_OFICIAIS.map((b) => (
                 <li key={b.nome}>{b.nome}</li>
               ))}
@@ -136,15 +141,15 @@ function Pagina() {
               Descubra onde você perde pontos.
             </h2>
             <p className="max-w-[34rem] text-[17px] leading-[1.6] text-ink-2">
-              Crie sua conta, responda os primeiros casos e o painel começa a apontar por onde seguir.
+              Crie sua conta grátis, responda os primeiros casos e o painel começa a apontar por onde seguir.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link to="/login?criar" className={BOTAO_PRIMARIO}>
-                Criar conta
+                Criar conta grátis
                 <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
               </Link>
-              <Link to="/login" className={BOTAO_SECUNDARIO}>
-                Entrar
+              <Link to="/experimentar" className={BOTAO_SECUNDARIO}>
+                Responder sem cadastro
               </Link>
             </div>
           </div>
@@ -162,6 +167,31 @@ function Pagina() {
         </p>
       </footer>
     </div>
+  );
+}
+
+// Os números do banco, do servidor. A faixa tem altura fixa: chegando depois da
+// página, ela não empurra nada; sem resposta, fica só o "grátis".
+function Numeros() {
+  const { data } = useResumoPublico();
+  const itens: [string, string][] = [];
+  if (data) {
+    itens.push([formatarInteiro(data.provas), "provas oficiais"]);
+    itens.push([formatarInteiro(data.questoes), "questões comentadas"]);
+  }
+  itens.push(["Grátis", "para estudar"]);
+  return (
+    <dl className="mt-9 flex min-h-[58px] flex-wrap gap-x-8 gap-y-4">
+      {itens.map(([valor, rotulo]) => (
+        <div key={rotulo} className="flex animate-desvanecer flex-col gap-0.5">
+          <dt className="sr-only">{rotulo}</dt>
+          <dd className="text-[28px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{valor}</dd>
+          <dd className="text-apoio text-muted" aria-hidden="true">
+            {rotulo}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

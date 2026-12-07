@@ -12,6 +12,10 @@ import { PermaneceNoStreamlit } from "./pages/PermaneceNoStreamlit";
 // link compartilhado, quase sempre no celular — baixava o app inteiro (533 KB)
 // para ver uma página que usa uma fração dele. As telas públicas ficam no pacote
 // de entrada; a casca e cada tela do app, num arquivo próprio.
+// O "responder sem conta" também é público, mas traz o cartão do caso do
+// Praticar: num arquivo próprio, para não pesar a página de entrada.
+const Experimentar = lazy(() => import("./pages/Experimentar"));
+
 const carregarCasca = () => import("./components/shell/AppShell");
 const TELAS = {
   painel: () => import("./pages/painel"),
@@ -62,6 +66,14 @@ export default function App() {
       {/* Página pública: quem tem sessão é mandado ao Painel lá dentro. */}
       <Route path="/" element={<Inicio />} />
       <Route path="/login" element={<Login />} />
+      <Route
+        path="/experimentar"
+        element={
+          <Suspense fallback={<div className="min-h-screen bg-ground" />}>
+            <Experimentar />
+          </Suspense>
+        }
+      />
       {/* Link do e-mail de redefinição: público, porque quem chega aqui é
           exatamente quem não consegue entrar. */}
       <Route path="/senha/:token" element={<Senha />} />
