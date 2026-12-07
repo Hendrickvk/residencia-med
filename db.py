@@ -504,6 +504,15 @@ TIPOS_PERGUNTA = ("Diagnóstico", "Exames", "Conduta", "Conceitos")
 # do que metade do banco, então atrapalha quem raspa e não quem estuda.
 TETO_DIARIO_PRATICA = 500
 
+# Casos que um visitante sem conta recebe por dia (`/publico/caso`, pedido do
+# usuário em 2026-12-07: quem chega pela página pública responde antes de criar
+# conta, como nos concorrentes, que dão de 15 a 30). O teto é por IP; o teto
+# global soma todos os visitantes do dia, porque quem raspa troca de IP e o
+# conteúdo entregue sem conta é o mesmo que o /praticar/sessao protege.
+TETO_DIARIO_VISITANTE = 10
+TETO_GLOBAL_VISITANTES = 2000
+CHAVE_GLOBAL_VISITANTES = "__todos__"
+
 # Padrões procurados no nome normalizado (minúsculo, sem acento), do mais
 # específico para o mais geral: "cirurgia vascular" precisa vencer "cirurg",
 # e "ginecologia e obstetricia" precisa vencer "gineco". Especialidade None =
@@ -791,6 +800,18 @@ def init_db(forcar=False):
             entregues INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (usuario_id, dia),
             FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+        )
+        """)
+
+        # Cota diária do visitante sem conta (consumir_cota_visitante). A chave é
+        # um hash do dia com o IP, nunca o IP: não guarda quem visitou, só conta.
+        # A linha `__todos__` é o teto global do dia.
+        c.execute("""
+        CREATE TABLE IF NOT EXISTS cota_visitante (
+            chave TEXT NOT NULL,
+            dia DATE NOT NULL,
+            entregues INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (chave, dia)
         )
         """)
 
@@ -1735,6 +1756,77 @@ def consumir_cota_pratica(*, usuario_id, quantidade, teto=TETO_DIARIO_PRATICA, i
                 WHERE usuario_id = ? AND dia = ?
             """, (liberados, usuario_id, dia))
         return liberados
+
+
+def consumir_cota_visitante(chave, *, teto=None, teto_global=None):
+    """Reserva um caso da cota do dia de um visitante sem conta e devolve
+    quantos ainda restam depois dele, ou None se não há caso para dar (a cota
+    dele, ou a de todos os visitantes, acabou).
+
+    As duas linhas são travadas na mesma transação, sempre na mesma ordem
+    (global antes): duas abas, ou dois visitantes, pedindo ao mesmo tempo não
+    passam do teto. Dias anteriores a ontem são apagados aqui mesmo, porque a
+    tabela só existe para contar o dia."""
+    teto = TETO_DIARIO_VISITANTE if teto is None else teto
+    teto_global = TETO_GLOBAL_VISITANTES if teto_global is None else teto_global
+    dia = hoje_br()
+    with get_conn() as conn:
+        conn.execute("DELETE FROM cota_visitante WHERE dia < ?", (dia - datetime.timedelta(days=1),))
+        for k in (CHAVE_GLOBAL_VISITANTES, chave):
+            conn.execute("""
+                INSERT INTO cota_visitante (chave, dia, entregues) VALUES (?, ?, 0)
+                ON CONFLICT (chave, dia) DO NOTHING
+            """, (k, dia))
+        total = conn.execute("""
+            SELECT entregues FROM cota_visitante WHERE chave = ? AND dia = ? FOR UPDATE
+        """, (CHAVE_GLOBAL_VISITANTES, dia)).fetchone()["entregues"]
+        dele = conn.execute("""
+            SELECT entregues FROM cota_visitante WHERE chave = ? AND dia = ? FOR UPDATE
+        """, (chave, dia)).fetchone()["entregues"]
+        if dele >= teto or total >= teto_global:
+            return None
+        conn.execute("""
+            UPDATE cota_visitante SET entregues = entregues + 1
+            WHERE dia = ? AND chave IN (?, ?)
+        """, (dia, CHAVE_GLOBAL_VISITANTES, chave))
+        return teto - dele - 1
+
+
+def sortear_questao_visitante(excluir=()):
+    """Um caso para o visitante sem conta: de prova oficial (`questoes_provas`),
+    sem figura — a rota da imagem pede sessão, e uma questão que depende da
+    figura não se responde sem ela. `excluir` são os ids que ele já viu hoje,
+    para não repetir dentro do mesmo dia."""
+    excluir = [int(i) for i in excluir][:50]
+    condicoes = ["q.imagem IS NULL", "EXISTS (SELECT 1 FROM questoes_provas qp WHERE qp.questao_id = q.id)"]
+    params = []
+    if excluir:
+        condicoes.append(f"q.id NOT IN ({','.join(['?'] * len(excluir))})")
+        params.extend(excluir)
+    with get_conn() as conn:
+        row = conn.execute(
+            f"SELECT q.id FROM questoes q WHERE {' AND '.join(condicoes)} ORDER BY RANDOM() LIMIT 1",
+            params,
+        ).fetchone()
+    if row is None:
+        return None
+    return obter_questoes_por_ids([row["id"]], usuario_id=None)[0]
+
+
+def resumo_publico():
+    """Os números da página pública (decisão do usuário em 2026-12-07, que
+    revoga a de 26/09 de não mostrar contagem): cadernos oficiais e questões
+    comentadas. Uma prova aplicada com dois nomes (Revalida 2026/2 = ENAMED
+    2026) conta como dois cadernos, como aparece na lista de provas."""
+    with get_conn() as conn:
+        provas = conn.execute(
+            "SELECT COUNT(*) AS n FROM (SELECT DISTINCT banca, edicao FROM questoes_provas) t"
+        ).fetchone()["n"]
+        questoes = conn.execute(
+            "SELECT COUNT(*) AS n FROM questoes q WHERE explicacao IS NOT NULL AND explicacao <> '' "
+            "AND EXISTS (SELECT 1 FROM questoes_provas qp WHERE qp.questao_id = q.id)"
+        ).fetchone()["n"]
+    return {"provas": provas, "questoes": questoes}
 
 
 def dias_de_ofensiva(*, usuario_id):
