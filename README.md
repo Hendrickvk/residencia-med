@@ -17,7 +17,7 @@ As questões são das provas oficiais publicadas pelo INEP, pela FUVEST e pela C
 
 | Parte | O que é |
 |---|---|
-| `frontend/` | O app dos alunos: React 19, Vite, TypeScript e Tailwind CSS 3, no sistema visual descrito em `DESIGN_TRIAGEM.md`. |
+| `frontend/` | O app dos alunos: React 19, Vite, TypeScript e Tailwind CSS 3. |
 | `api/` | A API, em FastAPI. A sessão fica num cookie httpOnly. |
 | `db.py`, `repeticao_espacada.py` | Toda a regra de negócio — filtros, revisão espaçada (SM-2), ofensiva, painel —, usada igual pela API e pelo admin. |
 | `app.py`, `ui.py`, `auth.py` | As telas de administração, em Streamlit: banco de questões, importação e uso da plataforma. |
@@ -61,12 +61,45 @@ pytest tests/test_sm2.py::test_nome     # um teste
 cd frontend && npm run lint && npm run build
 ```
 
-Os testes gravam no banco. Defina `DATABASE_URL_TESTES` apontando para um banco separado: sem ela, eles usam o mesmo `DATABASE_URL` do app.
+Os testes gravam no banco, por isso só rodam com `DATABASE_URL_TESTES` apontando para um branch do Neon. Sem ela, o pytest para antes de começar.
 
-## Documentação
+## Subir uma versão
 
-- `CLAUDE.md` — a arquitetura e as regras do código, incluindo decisões que não se mudam sem motivo.
-- `DEPLOY.md` — como a produção está montada e como subir uma versão.
-- `HISTORICO.md` — por que as coisas são como são, e o que está pendente.
-- `MIGRACAO.md` — a passagem do Streamlit para FastAPI + React.
-- `DESIGN_TRIAGEM.md` — o sistema visual.
+O código fica no servidor em `/var/www/residencia-med`, como usuário `residenciamed` (todo `git` e `pip` ali vão com `sudo -u residenciamed`).
+
+**API e admin:**
+
+```bash
+ssh residencia-med
+cd /var/www/residencia-med
+sudo -u residenciamed git pull
+sudo -u residenciamed .venv/bin/pip install -r requirements.txt   # só se o requirements.txt mudou
+sudo systemctl restart residencia-api residencia-streamlit
+```
+
+**Front:** o build sai daqui, não do servidor (a máquina tem pouca memória), e entra com troca atômica:
+
+```bash
+cd frontend && npm run build && cd ..
+python scripts/gerar_paginas_publicas.py   # páginas das provas + sitemap, dentro do dist/
+tar -czf /tmp/dist.tgz -C frontend dist
+scp /tmp/dist.tgz residencia-med:/tmp/dist.tgz
+ssh residencia-med 'cd /var/www/residencia-med/frontend \
+  && sudo -u residenciamed tar -xzf /tmp/dist.tgz --transform "s|^dist|dist.novo|" \
+  && sudo -u residenciamed rm -rf dist.antigo \
+  && sudo -u residenciamed mv dist dist.antigo && sudo -u residenciamed mv dist.novo dist'
+```
+
+O `npm run build` apaga o `dist/`, então rode o `gerar_paginas_publicas.py` a cada subida. Para voltar atrás, troque `dist.antigo` e `dist` de lugar.
+
+O servidor roda três serviços (`deploy/`): `residencia-api`, `residencia-streamlit` e o timer `residencia-rotina` (rotina diária às 8h). O Caddy (`deploy/Caddyfile`) serve o front, a API em `/api` e o admin em `admin.qualaconduta.com.br`. Segredos ficam só no `/var/www/residencia-med/.env.production` do servidor (modelo em `deploy/.env.production.example`).
+
+## Entrar com o Google
+
+O botão só aparece quando a API tem `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.env.production`. No Google Cloud, crie um ID do cliente OAuth do tipo "Aplicativo da Web", com a tela de permissão publicada ("Em produção") e este URI de redirecionamento: `https://qualaconduta.com.br/api/auth/google/retorno`. Depois de pôr as duas linhas no servidor, `sudo systemctl restart residencia-api`; `curl -s https://qualaconduta.com.br/api/auth/google` deve responder `{"ativo":true}`.
+
+## Cuidados
+
+- **Backup antes de mexer em dados de produção.** Rode `python scripts/backup_banco.py` antes de qualquer importação ou correção em massa. Ele é o único jeito de reconstruir o banco de questões. O backup semanal roda por `scripts/backup_semanal.cmd`.
+- **Prova nova** entra por `scripts/importar_prova.py`, que simula primeiro e só grava com `--aplicar`.
+- **Nunca ponha senha, chave ou e-mail de admin no código.** O repositório é público. Se vazar, troque a credencial: apagar do código não basta, porque o histórico do git continua público.
