@@ -273,6 +273,58 @@ journalctl -u residencia-rotina -n 20 --no-pager # o que ela fez
 Rodar duas vezes no mesmo dia não repete nada: o lembrete tem
 `usuarios.lembrete_enviado_em` e o relatório a trava `envios_diarios`.
 
+## 9. Entrar com o Google ⏳ Código pronto, falta configurar (2026-12-07)
+
+O botão "Continuar com o Google" do login (`api/routers/google.py`) só aparece
+quando a API tem as duas chaves abaixo. Sem elas o site funciona como antes,
+só com e-mail e senha. Estes passos são de quem é dono da conta Google do
+projeto; nenhum deles vai para o repositório.
+
+**No Google Cloud** (https://console.cloud.google.com, entrando com a sua conta Google):
+
+1. No topo, crie um projeto chamado **Conduta** (ou escolha um que já exista).
+2. Menu → **APIs e serviços** → **Tela de permissão OAuth** (em algumas contas
+   aparece como **Google Auth Platform**). Tipo de usuário **Externo**. Nome do
+   app **Conduta**, e-mail de suporte o seu, e em domínios autorizados
+   `qualaconduta.com.br`. Não precisa adicionar escopo nenhum: o Conduta só
+   pede nome e e-mail, que não exigem verificação do Google.
+3. Na mesma tela, em **Público**, clique em **Publicar app** (status "Em
+   produção"). Enquanto estiver "Em teste", só os e-mails da lista de teste
+   conseguem entrar.
+4. **Clientes** (ou **Credenciais** → **Criar credenciais**) → **ID do cliente
+   OAuth** → tipo **Aplicativo da Web**, nome **Conduta**. Em **URIs de
+   redirecionamento autorizados**, adicione exatamente:
+   `https://qualaconduta.com.br/api/auth/google/retorno`
+5. Ao criar, o Google mostra o **ID do cliente** (termina em
+   `.apps.googleusercontent.com`) e a **Chave secreta do cliente**. Copie os dois.
+
+**No servidor da Oracle** (`ssh residencia-med`):
+
+6. Acrescente as duas linhas ao `/var/www/residencia-med/.env.production` (o
+   arquivo que a API lê, permissão 600), com os valores do passo 5:
+   ```
+   GOOGLE_CLIENT_ID=...apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=...
+   ```
+   Por exemplo com `sudo -u residenciamed nano /var/www/residencia-med/.env.production`.
+7. `sudo systemctl restart residencia-api`. Confira com
+   `curl -s https://qualaconduta.com.br/api/auth/google` → `{"ativo":true}`.
+
+A chave secreta é segredo como o `JWT_SECRET_KEY`: nunca no código, num commit
+ou num print. Se vazar, gere outra na mesma tela do Google Cloud e troque a linha.
+
+**Como funciona, para quem mexer depois.** Quem entra pelo Google pela primeira
+vez ganha conta já confirmada e uma senha aleatória (para ter senha, usa o
+"esqueci minha senha"). Se já existia conta com o mesmo e-mail, ela é a mesma
+conta; se essa conta ainda não tinha confirmado o e-mail, a senha antiga deixa
+de valer, porque quem cadastrou o e-mail de outra pessoa não pode continuar
+entrando depois que a dona prova o e-mail pelo Google. A conta fica ligada à
+conta Google (`usuarios.google_sub`, criada pelo `init_db()`), então trocar o
+e-mail no Google não perde a conta. `tests/test_google.py` prende essas regras.
+No desenvolvimento a API está em outra porta: use `GOOGLE_REDIRECT_URI=
+http://localhost:8000/auth/google/retorno` e cadastre também esse endereço no
+cliente OAuth.
+
 ## 8. Checklist final antes de compartilhar qualquer link
 
 Conferido em 2026-09-22, no deploy que trouxe os 60 commits parados desde
@@ -310,6 +362,7 @@ troca atômica para não haver janela de 404:
 
 ```bash
 cd frontend && npm run build && cd ..
+python scripts/gerar_paginas_publicas.py   # páginas das provas + sitemap, dentro do dist/
 tar -czf /tmp/dist.tgz -C frontend dist
 scp /tmp/dist.tgz residencia-med:/tmp/dist.tgz
 ssh residencia-med 'cd /var/www/residencia-med/frontend \
@@ -317,6 +370,16 @@ ssh residencia-med 'cd /var/www/residencia-med/frontend \
   && sudo -u residenciamed rm -rf dist.antigo \
   && sudo -u residenciamed mv dist dist.antigo && sudo -u residenciamed mv dist.novo dist'
 ```
+
+**Páginas das provas (desde 2026-12-07).** O `gerar_paginas_publicas.py` lê o
+banco (o mesmo `DATABASE_URL` do `.streamlit/secrets.toml`; só leitura) e
+escreve em `frontend/dist/` uma página estática por prova e por questão
+(`/provas/<prova>/<n>/`) e o `sitemap.xml` com todas elas, para o Google achar.
+Sem ele o site funciona igual, mas `/provas/` cai na home e o sitemap volta a
+ter só `/` e `/experimentar`. Rode de novo a cada subida (e sempre que entrar
+uma prova nova): o `npm run build` apaga o `dist/`. O Caddy não muda: o
+`try_files {path}` acha a pasta quando o endereço termina em barra, e o app
+põe a barra quando falta.
 
 Antes do `scp`, confira que o pacote é o build novo (`tar -tzf /tmp/dist.tgz |
 grep index-`, com o hash que está em `frontend/dist/index.html`): em 27/09 um

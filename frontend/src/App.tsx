@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { EsqueletoApp, RequireAuth } from "./components/RequireAuth";
 import { ACERVO } from "./lib/nav";
 import Inicio from "./pages/Inicio";
@@ -12,6 +12,22 @@ import { PermaneceNoStreamlit } from "./pages/PermaneceNoStreamlit";
 // link compartilhado, quase sempre no celular — baixava o app inteiro (533 KB)
 // para ver uma página que usa uma fração dele. As telas públicas ficam no pacote
 // de entrada; a casca e cada tela do app, num arquivo próprio.
+// O "responder sem conta" também é público, mas traz o cartão do caso do
+// Praticar: num arquivo próprio, para não pesar a página de entrada.
+const Experimentar = lazy(() => import("./pages/Experimentar"));
+
+// As páginas das provas (`/provas/...`) são HTML estático, gerado no deploy
+// (scripts/gerar_paginas_publicas.py), e o Caddy só as acha com a barra no fim.
+// Sem a barra o pedido cai aqui: põe a barra e recarrega, para o servidor
+// entregar a página. Com a barra e ainda aqui, a página não existe (ou o
+// script não rodou): vai para a home, sem recarregar de novo.
+function PaginaDeProva() {
+  const { pathname, search } = useLocation();
+  if (pathname.endsWith("/")) return <Navigate to="/" replace />;
+  window.location.replace(`${pathname}/${search}`);
+  return null;
+}
+
 const carregarCasca = () => import("./components/shell/AppShell");
 const TELAS = {
   painel: () => import("./pages/painel"),
@@ -62,6 +78,16 @@ export default function App() {
       {/* Página pública: quem tem sessão é mandado ao Painel lá dentro. */}
       <Route path="/" element={<Inicio />} />
       <Route path="/login" element={<Login />} />
+      <Route
+        path="/experimentar"
+        element={
+          <Suspense fallback={<div className="min-h-screen bg-ground" />}>
+            <Experimentar />
+          </Suspense>
+        }
+      />
+      <Route path="/provas" element={<PaginaDeProva />} />
+      <Route path="/provas/*" element={<PaginaDeProva />} />
       {/* Link do e-mail de redefinição: público, porque quem chega aqui é
           exatamente quem não consegue entrar. */}
       <Route path="/senha/:token" element={<Senha />} />

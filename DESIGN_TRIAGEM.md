@@ -681,10 +681,15 @@ acompanha a raridade: o que se repete dezenas de vezes por dia quase não aparec
 
 ### Página pública (`/`)
 Desde 26/09 (`pages/Inicio.tsx`). É a única tela de persuasão: quem chega por um
-link sem ter conta. Decisões do usuário: **nenhuma promessa de preço** ("Criar
-conta", nunca "grátis" — o modelo de negócio não está decidido), abrir com "As
-provas oficiais do Revalida e do ENAMED, comentadas." e quatro blocos:
-1. Promessa, "Criar conta" (tinta) e "Já tenho conta", as bancas em caixa alta
+link sem ter conta. Decisões do usuário em 26/09: abrir com "As provas oficiais
+do Revalida e do ENAMED, comentadas." e quatro blocos. **Revistas em 07/12**,
+quando a plataforma quase não recebia alunos: a página diz que é **grátis** e
+mostra **quantas provas e questões comentadas** tem, e o primeiro botão leva a
+responder um caso **sem cadastro** (`/experimentar`, abaixo).
+1. Promessa, "Responder um caso agora" (tinta) e "Criar conta grátis", a faixa
+   de números (provas oficiais, questões comentadas, "Grátis"; os dois números
+   vêm de `/publico/resumo`, nunca escritos no código, e a faixa tem altura
+   reservada para não empurrar nada quando chegam), as bancas em caixa alta
    condensada como selo e, ao lado, o **painel de exemplo**: "Clínica Médica é a sua maior lacuna." e as
    cinco áreas, uma em cada nível, para a escala inteira aparecer de uma vez.
 2. Como funciona, em três linhas que alternam texto e demonstração: o caso
@@ -698,11 +703,10 @@ provas oficiais do Revalida e do ENAMED, comentadas." e quatro blocos:
 - Demonstração sempre com etiqueta: "Exemplo" no que é ilustrativo, "Questão real"
   no que veio do banco. É figura (`aria-hidden`), com a legenda para leitor de
   tela no `figcaption`.
-- **Nenhuma contagem do banco** ("13 provas", "1.163 questões"): decisão do
-  usuário, pelo olhar comercial — perto dos concorrentes, número pequeno diminui
-  a plataforma. O que vende é a qualidade (provas oficiais, revisadas,
-  comentadas) e o peso das bancas; número só entra se impressionar. Os números
-  dentro das demonstrações são da aluna de exemplo, não do banco.
+- Contagem do banco: até 07/12 não havia nenhuma (perto dos concorrentes, número
+  pequeno diminuía a plataforma); o usuário decidiu mostrá-la quando o problema
+  passou a ser ninguém chegar. Só a faixa do topo mostra números do banco; os
+  números dentro das demonstrações são da aluna de exemplo.
 - Sem rótulo acima de título (é uma página de persuasão, não uma tela de
   operação), sem cartões iguais de ícone + título + texto.
 - Movimento só no painel de exemplo, que repete a coreografia do Painel: as
@@ -710,9 +714,21 @@ provas oficiais do Revalida e do ENAMED, comentadas." e quatro blocos:
 - Quem já tem sessão vai ao Painel; a página espera o `/me` no máximo 800 ms
   antes de aparecer, para não piscar na frente de quem estuda.
 
+### Responder sem cadastro (`/experimentar`)
+Desde 07/12 (`pages/Experimentar.tsx`, `api/routers/publico.py`). O mesmo cartão
+de caso do Praticar (`AlternativaLinha`, `TextoEnunciado`, `TextoDiscussao`),
+sem o que depende de conta: marcar, chute, XP, cartões, relatar erro e o
+percentual dos outros alunos. Acima do caso, "Caso N de 10 grátis hoje"; depois
+da discussão, uma linha de convite com o que a conta dá a mais. No fim da cota,
+o placar do dia ("7 de 10") e "Criar conta grátis". Só casos de prova oficial e
+sem figura (a rota da imagem pede sessão). Quem tem sessão vai ao Praticar.
+
 ### Login
-- Marca grande com o símbolo, frase "Sua plataforma de estudos para residência
-  médica", cartão com abas Entrar / Criar conta. Fundo `--ground`.
+- Marca grande com o símbolo, a mesma frase da página pública ("As provas
+  oficiais do Revalida e do ENAMED, comentadas."; até 07/12 era "Sua plataforma
+  de estudos para residência médica", e as duas telas falavam de públicos
+  diferentes), cartão com abas Entrar / Criar conta. Fundo `--ground`. Abaixo do
+  cartão, "Responder um caso sem cadastro" e "Conheça o Conduta".
 - `/login?criar` abre na aba Criar conta (é para onde vão os botões da página
   pública), e "Conheça o Conduta", abaixo do cartão, leva a ela.
 - O tema é aplicado no `main.tsx`, antes do primeiro quadro, e não no `AppShell`:
