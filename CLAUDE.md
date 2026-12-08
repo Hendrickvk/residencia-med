@@ -129,6 +129,7 @@ capping it would make the Configurador's live count lie about the bank.
   is only drawn when the deck has more than one card** — the metaphor has to be honest. Grade buttons are
   coloured pills that must use `bg-tN text-tN-on`; a hardcoded white breaks contrast on t2/t3 in light
   mode. Counting cards goes through `plural()` in `lib/cartoes.ts`: naive interpolation writes "cartãos".
+- **`/privacidade`** (`pages/Privacidade.tsx`): a política de privacidade, pública, linkada no rodapé da home e no login. O Google exige o link para publicar o "Continuar com o Google". O texto descreve o que o código guarda hoje: uma tabela nova com dado pessoal, outro serviço que recebe dados ou outro prazo de retenção mudam a página também (e `ATUALIZADA_EM`).
 - **`/perfil`** (`pages/perfil/`) — the account page: identity, exam date, marked questions. It is
   deliberately outside `NAV` (the account is not a study tab; the way in is "Editar seu perfil" on `/progresso` and on the shop, and "Seu perfil" in the account menu opens `/progresso`, the badge and customizations). The
   **marked list returns no gabarito, alternativas or explicação** (`db.resumo_questoes_marcadas`) and
