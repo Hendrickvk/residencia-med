@@ -39,7 +39,15 @@ def _chave_visitante(request: Request) -> str:
 def resumo():
     agora = time.monotonic()
     if _cache_resumo["valor"] is None or agora - _cache_resumo["em"] > _CACHE_RESUMO_S:
-        _cache_resumo["valor"] = db.resumo_publico()
+        # `edicoes`: os cadernos de cada banca, para a página inicial listar os
+        # anos e levar às páginas públicas das provas (/provas/<slug>/).
+        _cache_resumo["valor"] = {
+            **db.resumo_publico(),
+            "edicoes": [
+                {"banca": e["banca"], "edicao": e["edicao"], "total": e["total"]}
+                for e in db.listar_edicoes_oficiais()
+            ],
+        }
         _cache_resumo["em"] = agora
     return {**_cache_resumo["valor"], "casos_por_dia_sem_conta": db.TETO_DIARIO_VISITANTE}
 

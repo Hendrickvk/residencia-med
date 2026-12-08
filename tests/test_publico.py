@@ -113,3 +113,7 @@ def test_resumo_conta_provas_e_questoes_comentadas(edicao_teste):
     corpo = r.json()
     assert corpo["provas"] >= 1 and corpo["questoes"] >= 3
     assert corpo["casos_por_dia_sem_conta"] == db.TETO_DIARIO_VISITANTE
+    # A página inicial lista os cadernos de cada banca a partir daqui.
+    assert corpo["edicoes"], corpo
+    assert {"banca", "edicao", "total"} <= set(corpo["edicoes"][0])
+    assert len(corpo["edicoes"]) == corpo["provas"]
