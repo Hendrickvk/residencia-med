@@ -1,26 +1,36 @@
-import { ArrowRight, CircleCheck, Clock, RotateCcw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { Simbolo } from "../components/shell/Marca";
 import { useMe } from "../lib/auth";
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "../lib/estilos";
-import { formatarPctBR } from "../lib/format";
-import { atraso } from "../lib/movimento";
-import { formatarInteiro, useResumoPublico } from "../lib/publico";
+import { formatarInteiro, slugProva, useResumoPublico, type EdicaoPublica } from "../lib/publico";
 import { BANCAS_OFICIAIS } from "../lib/simulados";
-import { CLASSES_NIVEL, NIVEIS, nivelTriagem } from "../lib/triagem";
+import "./inicio/landing.css";
+import { ligarMovimento } from "./inicio/movimento";
 
 // Página pública (`/`): o que quem recebeu o link vê antes de ter conta.
-// Decisões do usuário em 26/09: abrir com as provas oficiais comentadas, quatro
-// blocos — promessa com o painel, como funciona, as provas, o convite.
-// Revistas por ele em 07/12, quando a plataforma quase não recebia ninguém: a
-// página **diz que é grátis** e **mostra quantas provas e questões tem**, os
-// números vindos do banco (`/publico/resumo`), nunca escritos aqui; e o
-// primeiro botão é responder um caso sem conta (`/experimentar`), como nos
-// concorrentes. Quem já tem sessão vai direto ao Painel, e o app instalado
-// abre em /painel.
+//
+// Versão D, "fluida", aprovada pelo usuário em 08/12/2026: veio de um protótipo
+// feito com a skill apple-design (molas, arrasto 1:1, vidro) e com os textos
+// enxutos pela stop-slop. O CSS (inicio/landing.css) e o movimento
+// (inicio/movimento.ts) são os do protótipo; o que mudou no porte:
+// - a questão de exemplo usa o texto do banco (Revalida 2022/1, questão 46) e o
+//   começo da discussão que está no banco, no lugar dos comentários escritos
+//   para o protótipo. A discussão inteira segue só no app, como nas páginas
+//   públicas das provas (scripts/gerar_paginas_publicas.py);
+// - a tela de cada banca lista os cadernos de verdade (`/publico/resumo`) e
+//   leva às páginas públicas de cada prova;
+// - contato, responsável e links legais só aparecem quando preenchidos abaixo.
+//
+// Quem já tem sessão vai direto ao Painel, e o app instalado abre em /painel.
 
 const TITULO = "Conduta — as provas oficiais do Revalida e do ENAMED, comentadas";
+
+// Rodapé: vazio, a linha não aparece. O contato@ recebe desde 08/12/2026: o
+// domínio tem MX no ImprovMX, que repassa para o Gmail do dono.
+const CONTATO_EMAIL = "contato@qualaconduta.com.br";
+const RESPONSAVEL = ""; // CNPJ ou nome do responsável
+const LINKS_LEGAIS: { rotulo: string; href: string }[] = [];
+
+const COR_PAPEL = "#F3F2EE";
 
 export default function Inicio() {
   const { data: me, isLoading } = useMe();
@@ -41,357 +51,664 @@ export default function Inicio() {
   }, []);
 
   if (me) return <Navigate to="/painel" replace />;
-  if (isLoading && !esperou) return <div className="min-h-screen bg-ground" />;
+  if (isLoading && !esperou) return <div className="min-h-screen" style={{ background: COR_PAPEL }} />;
   return <Pagina />;
 }
 
-function Pagina() {
+// `memo` e sem props: o movimento mexe direto nas classes e nos textos da
+// questão, e um re-render por cima disso não pode desfazer o estado da tela.
+const Pagina = memo(function Pagina() {
+  const raiz = useRef<HTMLDivElement>(null);
+  const [banca, setBanca] = useState<string>("REVALIDA");
+
+  useEffect(() => {
+    if (!raiz.current) return;
+    return ligarMovimento(raiz.current, { abrirProva: setBanca });
+  }, []);
+
+  // A barra do navegador no celular segue a cor da página, e não a do tema do
+  // app: esta página é sempre clara.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const antes = meta?.getAttribute("content");
+    meta?.setAttribute("content", COR_PAPEL);
+    return () => {
+      if (meta && antes) meta.setAttribute("content", antes);
+    };
+  }, []);
+
   return (
-    <div className="min-h-screen bg-ground text-ink">
-      <header className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 md:px-10">
-        <span className="flex items-center gap-2.5">
-          <Simbolo />
-          <span className="marca-texto">Conduta</span>
-        </span>
-        <nav className="flex items-center gap-1.5 sm:gap-2" aria-label="Acesso">
-          <Link to="/login" className="rounded-btn px-3 py-2 text-[15px] font-medium text-ink-2 transition-colors duration-hover ease-brand hover:text-ink">
-            Entrar
-          </Link>
-          <Link to="/login?criar" className={`${BOTAO_PRIMARIO} h-10 px-4`}>
-            <span className="max-sm:hidden">Criar conta grátis</span>
-            <span className="sm:hidden">Criar conta</span>
-          </Link>
-        </nav>
+    <div className="lp" ref={raiz}>
+      <header className="top" id="lp-top">
+        <div className="wrap">
+          <a href="#" className="logo" aria-label="Conduta, início">
+            <Barras />
+            <b>Conduta</b>
+          </a>
+          <nav className="nav" aria-label="Principal">
+            <a href="#caso" className="opt">
+              Questões
+            </a>
+            <a href="#painel" className="opt">
+              Painel
+            </a>
+            <a href="#provas" className="opt">
+              Provas
+            </a>
+            <Link to="/login">Entrar</Link>
+            <Link to="/login?criar" className="btn btn-dark press">
+              Criar conta
+            </Link>
+          </nav>
+        </div>
       </header>
 
       <main>
-        {/* Promessa + o painel de verdade (com dados de exemplo). */}
-        <section className="mx-auto grid max-w-[1200px] items-center gap-12 px-4 pb-16 pt-8 md:px-10 md:pb-24 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-16">
-          <div className="animate-entrar">
-            <h1 className="text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em] [text-wrap:balance] md:text-[56px] lg:text-[64px]">
-              As provas oficiais do Revalida e do ENAMED, comentadas.
-            </h1>
-            <p className="mt-5 max-w-[34rem] text-[17px] leading-[1.55] text-ink-2 md:text-[19px]">
-              Cada questão com a discussão de todas as alternativas, e um painel que mostra onde você está perdendo
-              pontos e por onde começar.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/experimentar" className={BOTAO_PRIMARIO}>
-                Responder um caso agora
-                <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
-              </Link>
-              <Link to="/login?criar" className={BOTAO_SECUNDARIO}>
-                Criar conta grátis
-              </Link>
+        <section className="hero">
+          <div className="wrap hero-grid">
+            <div className="hero-copy">
+              <h1 className="display hero-h">As provas oficiais do Revalida e do ENAMED, comentadas.</h1>
+              <p className="lead" style={{ marginTop: "1.5rem" }}>
+                Todas as alternativas comentadas, e um painel que mostra primeiro as áreas em que você mais erra.
+              </p>
+              <div className="acts" id="hero-acts">
+                <Link to="/login?criar" className="btn press">
+                  Criar conta grátis
+                </Link>
+                <a href="#caso" className="btn btn-ghost press">
+                  Testar uma questão
+                </a>
+              </div>
+              <ul className="bancas" aria-label="Provas disponíveis">
+                {BANCAS_OFICIAIS.map((b) => (
+                  <li key={b.banca}>
+                    <b>{b.nome}</b> · {b.orgao}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <p className="mt-3 text-apoio text-muted">Sem cadastro, direto no celular.</p>
-            <Numeros />
-            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13px] font-bold uppercase tracking-[0.1em] text-muted [font-stretch:80%]" aria-label="Bancas">
-              {BANCAS_OFICIAIS.map((b) => (
-                <li key={b.nome}>{b.nome}</li>
-              ))}
-            </ul>
+            <Cena />
           </div>
-          <PainelExemplo />
         </section>
 
-        <Bloco
-          titulo="Cada caso, discutido alternativa por alternativa."
-          texto="Você responde, vê na hora qual era a conduta e lê por que cada alternativa está certa ou errada — o raciocínio, não só o gabarito. Explicações próprias, escritas para cada questão e revisadas uma a uma."
-          visual={<CasoExemplo />}
-        />
-        <Bloco
-          invertido
-          titulo="Revisão espaçada, no ritmo da sua memória."
-          texto="Todo caso que você responde entra numa fila que volta no dia certo: dez minutos depois de um erro, e cada vez mais espaçado quando você lembra. Os cartões que você cria seguem o mesmo ritmo."
-          visual={<RevisaoExemplo />}
-        />
-        <Bloco
-          titulo="Simulados no tempo da prova."
-          texto="Refaça um caderno inteiro, na ordem original e com 3 minutos por questão, como no dia. No fim, a nota, o tempo gasto em cada questão e os temas que pedem revisão."
-          visual={<SimuladoExemplo />}
-        />
+        <section className="case-sec" id="caso">
+          <div className="wrap case-grid">
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem", paddingTop: ".5rem" }}>
+              <h2 className="h2">Faça uma questão agora.</h2>
+            </div>
+            <figure className="case" id="caso-cartao" aria-label="Questão do Revalida 2022/1, questão 46" style={{ margin: 0 }}>
+              <div className="case-h">
+                <span>Urgente · Clínica Médica</span>
+                <span className="mono" style={{ fontSize: ".8125rem", fontWeight: 600 }}>
+                  Revalida 2022/1 · Q46
+                </span>
+              </div>
+              <p className="case-q">{ENUNCIADO}</p>
+              <ul className="alts" role="list">
+                {ALTERNATIVAS.map((a) => (
+                  <li key={a.letra}>
+                    <button className="alt press" data-k={a.letra} type="button">
+                      <span className="k">{a.letra}</span>
+                      <span>{a.texto}</span>
+                      <span className="st" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="case-f">
+                <span className="small" id="case-msg" aria-live="polite">
+                  Escolha uma alternativa.
+                </span>
+                <span style={{ display: "flex", gap: ".5rem" }}>
+                  <button className="btn btn-ghost press" id="reset" type="button" hidden>
+                    Refazer
+                  </button>
+                  <button className="btn btn-dark press is-off" id="open" type="button" aria-disabled="true" aria-describedby="why-off">
+                    Ver conduta
+                  </button>
+                </span>
+              </div>
+              <p className="why-off" id="why-off" aria-live="polite">
+                <span>Responda primeiro.</span>
+              </p>
+            </figure>
+          </div>
+        </section>
 
-        <section className="border-t border-line">
-          <div className="mx-auto max-w-[1200px] px-4 py-16 md:px-10 md:py-24">
-            <h2 className="text-[30px] font-extrabold leading-[1.08] tracking-[-0.03em] [text-wrap:balance] md:text-[38px]">
-              Provas oficiais, revisadas questão por questão.
-            </h2>
-            <p className="mt-4 max-w-[36rem] text-[17px] leading-[1.6] text-ink-2">
-              Os cadernos inteiros do Revalida e do ENAMED, na ordem em que caíram, e provas de residência de São
-              Paulo. Cada explicação passou por revisão, e as questões anuladas ficaram de fora.
-            </p>
-            {/* Quatro colunas só a partir de 1024 px: antes disso, "UNICAMP" em 32 px passava da borda do card. */}
-            <ul className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {BANCAS_OFICIAIS.map((b) => (
-                <li key={b.nome} className="rounded-caso border border-line bg-surface px-5 py-6">
-                  <span className="block text-[22px] font-extrabold leading-none tracking-[-0.03em] [font-stretch:110%] sm:text-[32px]">
-                    {b.nome}
-                  </span>
-                  <span className="mt-2 block text-apoio text-muted">{b.orgao}</span>
+        <section className="panel-sec" id="painel" aria-label="Exemplo do painel de triagem">
+          <div className="wrap">
+            <div className="panel-top">
+              <div style={{ display: "flex", flexDirection: "column", gap: ".6rem" }}>
+                <span className="mono small" style={{ color: "#A8A59D" }}>
+                  Exemplo · 128 de 222 acertos · prova em 71 dias
+                </span>
+                <h2 className="h2">Clínica Médica é a sua emergência.</h2>
+              </div>
+              <div className="arrows">
+                <button className="arr press" id="prev" type="button" aria-label="Área anterior">
+                  ←
+                </button>
+                <button className="arr press" id="next" type="button" aria-label="Próxima área">
+                  →
+                </button>
+              </div>
+            </div>
+            <div
+              className="rail"
+              id="rail"
+              tabIndex={0}
+              aria-roledescription="carrossel"
+              aria-label="Áreas classificadas por triagem; use as setas para navegar"
+            >
+              <div className="track" id="track">
+                {AREAS.map((a) => (
+                  <div
+                    key={a.area}
+                    className="tile"
+                    style={{ "--c": a.cor } as React.CSSProperties}
+                    role="group"
+                    aria-label={`${a.nivel}: ${a.area}, ${a.pct} de acertos`}
+                  >
+                    <div className="tile-h" style={{ background: a.cor, color: a.texto }}>
+                      {a.nivel}
+                    </div>
+                    <div className="tile-b">
+                      <span className="n">{a.pct}</span>
+                      <span className="a">{a.area}</span>
+                      <span className="meter">
+                        <i style={{ width: a.pct.replace(",", ".") }} />
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="how" id="como">
+          <div className="wrap how-grid">
+            <h2 className="h2">Estude primeiro onde você mais erra.</h2>
+            <ol className="steps">
+              {PASSOS.map((p) => (
+                <li key={p.num}>
+                  <span className="num">{p.num}</span>
+                  <div>
+                    <span className="chip" style={{ background: p.cor, color: p.texto }}>
+                      {p.chip}
+                    </span>
+                    <h3 className="h3">{p.titulo}</h3>
+                    <p className="body" style={{ marginTop: ".4rem" }}>
+                      {p.corpo}
+                    </p>
+                  </div>
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
         </section>
 
-        <section className="border-t border-line bg-surface">
-          <div className="mx-auto flex max-w-[1200px] flex-col items-start gap-6 px-4 py-16 md:px-10 md:py-24">
-            <h2 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.035em] md:text-[48px]">
-              Descubra onde você perde pontos.
-            </h2>
-            <p className="max-w-[34rem] text-[17px] leading-[1.6] text-ink-2">
-              Crie sua conta grátis, responda os primeiros casos e o painel começa a apontar por onde seguir.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link to="/login?criar" className={BOTAO_PRIMARIO}>
-                Criar conta grátis
-                <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
+        <section className="rev" id="revisao">
+          <div className="wrap rev-grid">
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+              <h2 className="h2">Revisão espaçada.</h2>
+              <p className="body" style={{ fontSize: "1.0625rem", maxWidth: "28rem" }}>
+                Errou, revê em 10 minutos. Acertou, revê daqui a dias. Como foi?
+              </p>
+            </div>
+            <div>
+              <div className="seg" id="seg" role="radiogroup" aria-label="Como foi lembrar desse caso">
+                <span className="pill" id="pill" aria-hidden="true" />
+                <button type="button" role="radio" aria-checked="false" data-d="2 dias">
+                  Com esforço
+                </button>
+                <button type="button" role="radio" aria-checked="true" data-d="6 dias">
+                  Lembrei
+                </button>
+                <button type="button" role="radio" aria-checked="false" data-d="11 dias">
+                  Fácil
+                </button>
+              </div>
+              <div className="out" aria-live="polite">
+                <span className="body">Volta em</span>
+                <span className="mono" id="days">
+                  6 dias
+                </span>
+              </div>
+              <div className="sim" id="simulados">
+                <h3 className="h3">Simulados no tempo da prova.</h3>
+                <p className="body" style={{ marginTop: ".5rem" }}>
+                  Caderno completo, na ordem original. No fim, você vê a nota e o que revisar.
+                </p>
+                <p className="mono small" style={{ margin: ".75rem 0 0" }}>
+                  Revalida 2025/1 · questão 97 de 97 · 3:12:08
+                </p>
+                <button className="hold" id="hold" type="button" aria-describedby="hold-msg">
+                  <span className="hold-fill" id="hold-fill" />
+                  <span className="hold-l" id="hold-l">
+                    Segure para entregar
+                  </span>
+                </button>
+                <p className="small" id="hold-msg" aria-live="polite" style={{ margin: ".5rem 0 0" }}>
+                  Não dá para desfazer.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="provas" id="provas">
+          <div className="wrap how-grid">
+            <div style={{ display: "flex", flexDirection: "column", gap: ".9rem" }}>
+              <h2 className="h2">Provas oficiais, questão por questão.</h2>
+              <p className="body">Cadernos completos, sem as anuladas.</p>
+            </div>
+            <div style={{ borderTop: "2px solid var(--ink)" }}>
+              {BANCAS_OFICIAIS.map((b) => (
+                <button key={b.banca} type="button" className="prow press" data-banca={b.banca}>
+                  <b>{b.nome}</b>
+                  <span className="mono small c2">{b.orgao}</span>
+                  <span className="body c3" style={{ fontSize: ".9375rem" }}>
+                    {TIPO_BANCA[b.banca]}
+                  </span>
+                  <span className="c4" aria-hidden="true" style={{ textAlign: "right" }}>
+                    →
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="cta">
+          <div className="stripe" aria-hidden="true">
+            {CORES.map((c) => (
+              <span key={c} style={{ background: c }} />
+            ))}
+          </div>
+          <div className="wrap">
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem", maxWidth: "40rem" }}>
+              <h2 className="display" style={{ fontSize: "clamp(2.25rem,4.8vw,4rem)" }}>
+                Descubra onde você perde pontos.
+              </h2>
+              <p style={{ margin: 0, fontSize: "1.125rem", color: "#C9C6BE" }}>Responda algumas questões e veja por onde começar.</p>
+            </div>
+            <div style={{ display: "flex", gap: ".75rem", flexWrap: "wrap" }}>
+              <Link to="/login" className="btn btn-ghost press">
+                Entrar
               </Link>
-              <Link to="/experimentar" className={BOTAO_SECUNDARIO}>
-                Responder sem cadastro
+              <Link to="/login?criar" className="btn press">
+                Criar conta grátis
               </Link>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="mx-auto flex max-w-[1200px] flex-col gap-3 px-4 py-10 text-apoio text-muted md:flex-row md:items-center md:justify-between md:px-10">
-        <span className="flex items-center gap-2.5 text-ink">
-          <Simbolo />
-          <span className="marca-texto text-[17px]">Conduta</span>
-        </span>
-        {/* `<a>` e não `<Link>`: as páginas das provas são HTML estático gerado
-            no deploy, fora do app (scripts/gerar_paginas_publicas.py). É também
-            o caminho por onde o Google chega a elas a partir da home. */}
-        <a href="/provas/" className="font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline">
-          Provas comentadas, questão por questão
-        </a>
-        <p className="max-w-[40rem]">
-          As questões são das provas oficiais publicadas pelo INEP, pela FUVEST e pela COMVEST. As explicações são
-          próprias do Conduta.
-        </p>
-      </footer>
+      <Rodape />
+
+      <TelaDaBanca banca={banca} />
+
+      <div className="dock" id="dock" aria-hidden="true">
+        <Link to="/login?criar" className="btn press" tabIndex={-1}>
+          Criar conta grátis
+        </Link>
+      </div>
+
+      <div className="scrim" id="scrim" />
+      <section className="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">
+        <div className="grab" id="grab">
+          <span className="bar" aria-hidden="true" />
+          <div className="row">
+            <div>
+              <h3 className="h3" id="sheet-t" tabIndex={-1}>
+                Conduta
+              </h3>
+              <span className="mono small">Revalida 2022/1 · Q46 · começo da discussão</span>
+            </div>
+            <button className="x press" id="close" type="button">
+              Fechar
+            </button>
+          </div>
+        </div>
+        <div className="sheet-b">
+          <p className="body" style={{ padding: ".25rem 0 1rem", color: "var(--ink)" }}>
+            {DISCUSSAO}
+          </p>
+          {ALTERNATIVAS.map((a) => (
+            <div key={a.letra} className="why">
+              <h4>
+                <span className="mono">{a.letra}</span> {a.texto.replace(/\.$/, "")}{" "}
+                {a.letra === "D" ? (
+                  <span className="tag" style={{ background: "#E9F4EA", color: "#256B29" }}>
+                    Correta
+                  </span>
+                ) : (
+                  <span className="tag" style={{ background: "#FBEDED", color: "#A32020" }}>
+                    Errada
+                  </span>
+                )}
+              </h4>
+            </div>
+          ))}
+          <Link to="/experimentar" className="sheet-link">
+            Responder outro caso, sem cadastro
+          </Link>
+        </div>
+        <div className="sheet-f">
+          <button className="btn btn-ghost press morph" id="copy" type="button">
+            <span className="m-a">Copiar link</span>
+            <span className="m-b" aria-hidden="true">
+              ✓ Copiado
+            </span>
+          </button>
+          <button className="btn press morph" id="save" type="button">
+            <span className="m-a">Revisar depois</span>
+            <span className="m-s" aria-hidden="true">
+              <i className="spin" />
+            </span>
+            <span className="m-b" aria-hidden="true" id="save-done">
+              ✓ Volta em 10 min
+            </span>
+          </button>
+        </div>
+      </section>
     </div>
   );
-}
+});
 
-// Os números do banco, do servidor. A faixa tem altura fixa: chegando depois da
-// página, ela não empurra nada; sem resposta, fica só o "grátis".
-function Numeros() {
-  const { data } = useResumoPublico();
-  const itens: [string, string][] = [];
-  if (data) {
-    itens.push([formatarInteiro(data.provas), "provas oficiais"]);
-    itens.push([formatarInteiro(data.questoes), "questões comentadas"]);
-  }
-  itens.push(["Grátis", "para estudar"]);
+// ---------- Conteúdo ----------
+
+const CORES = ["#C62828", "#E8710A", "#F2B705", "#2E7D32", "#1F5FBF"];
+
+// Questão real do banco (Revalida 2022/1, questão 46), com o começo da
+// discussão que está no banco. Se a explicação for reescrita, atualizar aqui.
+const ENUNCIADO =
+  "Uma paciente com 30 anos de idade, sem comorbidades, compareceu à Unidade Básica de Saúde com queixas de disúria, tenesmo vesical, polaciúria e ardência miccional há 2 dias. […] Diante desses dados, a principal hipótese diagnóstica é";
+const ALTERNATIVAS = [
+  { letra: "A", texto: "pielonefrite grave." },
+  { letra: "B", texto: "sepse de foco urinário." },
+  { letra: "C", texto: "bacteriúria assintomática." },
+  { letra: "D", texto: "infecção de trato urinário não complicada." },
+];
+const DISCUSSAO =
+  "Disúria, polaciúria, ardência e tenesmo vesical de início recente, sem febre nem dor lombar, em uma mulher jovem, não gestante, sem comorbidades e sem alteração conhecida do trato urinário, é cistite — infecção do trato urinário não complicada, a alternativa D. […]";
+
+// O painel de exemplo: as cinco áreas em cinco níveis, a escala inteira de uma vez.
+const AREAS = [
+  { nivel: "Emergência", area: "Clínica Médica", pct: "32,6%", cor: "#C62828", texto: "#fff" },
+  { nivel: "Muito urgente", area: "Ginecologia e Obstetrícia", pct: "46,0%", cor: "#E8710A", texto: "#141414" },
+  { nivel: "Urgente", area: "Pediatria", pct: "58,3%", cor: "#F2B705", texto: "#141414" },
+  { nivel: "Pouco urgente", area: "Cirurgia", pct: "64,3%", cor: "#2E7D32", texto: "#fff" },
+  { nivel: "Não urgente", area: "Preventiva e Social", pct: "86,2%", cor: "#1F5FBF", texto: "#fff" },
+];
+
+const PASSOS = [
+  { num: "01", chip: "Triagem", cor: "#C62828", texto: "#fff", titulo: "Responda casos reais", corpo: "Filtre por banca, ano e área." },
+  {
+    num: "02",
+    chip: "Conduta",
+    cor: "#F2B705",
+    texto: "#141414",
+    titulo: "Entenda cada alternativa",
+    corpo: "Por que a certa está certa e cada errada está errada.",
+  },
+  {
+    num: "03",
+    chip: "Reavaliação",
+    cor: "#1F5FBF",
+    texto: "#fff",
+    titulo: "Revise no dia certo",
+    corpo: "Você revê cada questão antes de esquecer.",
+  },
+];
+
+const TIPO_BANCA: Record<string, string> = {
+  REVALIDA: "Cadernos oficiais",
+  ENAMED: "Cadernos oficiais",
+  USP: "Residência médica",
+  UNICAMP: "Residência médica",
+};
+
+function Barras() {
+  const alturas = [20, 16, 12, 8, 5];
   return (
-    <dl className="mt-9 flex min-h-[58px] flex-wrap gap-x-8 gap-y-4">
-      {itens.map(([valor, rotulo]) => (
-        <div key={rotulo} className="flex animate-desvanecer flex-col gap-0.5">
-          <dt className="sr-only">{rotulo}</dt>
-          <dd className="text-[28px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{valor}</dd>
-          <dd className="text-apoio text-muted" aria-hidden="true">
-            {rotulo}
-          </dd>
-        </div>
+    <span aria-hidden="true" style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 20 }}>
+      {CORES.map((c, i) => (
+        <span key={c} style={{ width: 4, height: alturas[i], background: c }} />
       ))}
-    </dl>
+    </span>
   );
 }
 
-function Bloco({ titulo, texto, visual, invertido = false }: { titulo: string; texto: string; visual: React.ReactNode; invertido?: boolean }) {
+// ---------- Cena do produto no topo ----------
+// A janela é ilustração (aria-hidden); a legenda diz o que ela mostra.
+function Cena() {
   return (
-    <section className="border-t border-line">
-      <div className="mx-auto grid max-w-[1200px] items-center gap-10 px-4 py-16 md:px-10 md:py-20 lg:grid-cols-2 lg:gap-16">
-        <div className={invertido ? "lg:order-2" : ""}>
-          <h2 className="text-[30px] font-extrabold leading-[1.08] tracking-[-0.03em] [text-wrap:balance] md:text-[38px]">{titulo}</h2>
-          <p className="mt-4 max-w-[32rem] text-[17px] leading-[1.6] text-ink-2">{texto}</p>
+    <figure
+      className="scene"
+      id="scene"
+      aria-label="Demonstração: o estudante erra uma questão, vê a resposta correta, abre o comentário e o painel passa Clínica Médica para emergência."
+      style={{ margin: 0 }}
+    >
+      <div className="scene-box" id="scene-box">
+        <div className="win" id="win" aria-hidden="true">
+          <div className="w-top">
+            <span className="w-logo">
+              {CORES.map((c, i) => (
+                <i key={c} style={{ height: 12 - i * 2, background: c }} />
+              ))}
+            </span>
+            <span className="ph" style={{ width: 64 }} />
+            <span style={{ flex: 1 }} />
+            <span className="ph" style={{ width: 90 }} />
+            <span className="w-av" />
+          </div>
+          <div className="w-body">
+            <div className="w-side">
+              <span className="ph" style={{ width: "70%" }} />
+              <span className="w-nav on">
+                <span className="ph" style={{ width: "62%", background: "#141414", opacity: 0.75 }} />
+              </span>
+              {["48%", "56%", "40%"].map((w) => (
+                <span key={w} className="w-nav">
+                  <span className="ph" style={{ width: w }} />
+                </span>
+              ))}
+              <div className="w-tri" id="w-tri">
+                <span className="w-tri-l">Clínica Médica</span>
+                <span className="w-badge" id="w-badge">
+                  <b className="b1">Urgente</b>
+                  <b className="b2">Emergência</b>
+                </span>
+                <span className="w-meter">
+                  <i id="w-fill" />
+                </span>
+              </div>
+            </div>
+            <div className="w-main" id="w-main">
+              <div className="w-q">
+                <span className="w-tag">Revalida 2022/1 · Q46</span>
+                <span className="ph" style={{ width: "96%", marginTop: 14 }} />
+                <span className="ph" style={{ width: "88%" }} />
+                <span className="ph" style={{ width: "54%" }} />
+                <div className="w-alts">
+                  <div className="w-alt" data-a="A">
+                    <span className="k">A</span>
+                    <span className="ph" style={{ width: "44%" }} />
+                  </div>
+                  <div className="w-alt" data-a="B">
+                    <span className="k">B</span>
+                    <span className="ph" style={{ width: "52%" }} />
+                  </div>
+                  <div className="w-alt" data-a="C" id="w-c">
+                    <span className="k">C</span>
+                    <span className="t">Bacteriúria assintomática</span>
+                  </div>
+                  <div className="w-alt" data-a="D" id="w-d">
+                    <span className="k">D</span>
+                    <span className="t">ITU não complicada</span>
+                    <span className="w-ok">Correta</span>
+                  </div>
+                </div>
+              </div>
+              <div className="w-card" id="w-card">
+                <span className="w-card-t">Conduta</span>
+                <span className="ph" style={{ width: "94%", marginTop: 12 }} />
+                <span className="ph" style={{ width: "86%" }} />
+                <span className="ph" style={{ width: "90%" }} />
+                <span className="ph" style={{ width: "62%" }} />
+                <span className="w-next" id="w-next">
+                  →
+                </span>
+              </div>
+            </div>
+          </div>
+          <svg className="cursor" id="cursor" width="22" height="22" viewBox="0 0 22 22">
+            <path d="M3 2l14 8.2-6.1 1.3-3 5.6z" fill="#141414" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
+          </svg>
         </div>
-        <div className={invertido ? "lg:order-1" : ""}>{visual}</div>
       </div>
-    </section>
-  );
-}
-
-// Moldura das demonstrações: o mesmo cartão do app, com a etiqueta que diz o que
-// é real e o que é exemplo. O conteúdo é ilustração (aria-hidden), e a legenda
-// para leitor de tela está no figcaption.
-function Moldura({ etiqueta, legenda, children }: { etiqueta: string; legenda: string; children: React.ReactNode }) {
-  return (
-    <figure className="rounded-caso border border-line bg-surface p-5 md:p-6">
-      <figcaption className="sr-only">{legenda}</figcaption>
-      <div aria-hidden="true">
-        <div className="mb-4 flex justify-end">
-          <span className="rounded-etq border border-line px-1.5 py-0.5 text-[11px] font-semibold text-muted">{etiqueta}</span>
-        </div>
-        {children}
-      </div>
+      <button className="scene-pause press" id="scene-pause" type="button" aria-pressed="false">
+        Pausar animação
+      </button>
     </figure>
   );
 }
 
-// As cinco áreas em cinco níveis: mostra a escala inteira de uma vez.
-const AREAS_EXEMPLO = [
-  { area: "Clínica Médica", pct: 32.6 },
-  { area: "Ginecologia e Obstetrícia", pct: 46.0 },
-  { area: "Pediatria", pct: 58.3 },
-  { area: "Cirurgia", pct: 64.3 },
-  { area: "Medicina Preventiva e Social", pct: 86.2 },
-];
-
-function PainelExemplo() {
+// ---------- Tela cheia de uma banca ----------
+// Os cadernos vêm do servidor. Sem resposta (API fora, ainda carregando),
+// ficam as barras cinza do protótipo e o botão leva ao "responder sem conta".
+function TelaDaBanca({ banca }: { banca: string }) {
+  const { data } = useResumoPublico();
+  const info = BANCAS_OFICIAIS.find((b) => b.banca === banca) ?? BANCAS_OFICIAIS[0];
+  const edicoes: EdicaoPublica[] = (data?.edicoes ?? []).filter((e) => e.banca.toUpperCase() === info.banca);
+  const primeira = edicoes[0];
   return (
-    <Moldura etiqueta="Exemplo" legenda="Exemplo do painel do Conduta: as cinco grandes áreas classificadas por nível de triagem, da emergência ao não urgente.">
-      <p className="text-[24px] font-extrabold leading-[1.1] tracking-[-0.02em] md:text-[28px]">Clínica Médica é a sua maior lacuna.</p>
-      <p className="mt-2 text-apoio text-muted">128 acertos em 222 questões · prova em 71 dias</p>
-      <ul className="mt-6 flex flex-col gap-4">
-        {AREAS_EXEMPLO.map(({ area, pct }, i) => {
-          const nivel = nivelTriagem(pct);
-          const c = CLASSES_NIVEL[nivel];
-          return (
-            <li key={area} className="grid animate-entrar grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2" style={atraso(i, 70)}>
-              <span className={`rotulo rounded-etq px-1.5 py-1 text-[11px] ${c.cheio} ${c.texto}`}>{NIVEIS[nivel - 1].nome}</span>
-              {/* Quebra em vez de cortar: no celular "Ginecologia e Obstetrícia"
-                  virava "Ginecologia e Ob…", justo o que a demonstração mostra. */}
-              <span className="text-[15px] font-semibold leading-tight">{area}</span>
-              <span className="text-[20px] font-extrabold tabular-nums tracking-[-0.02em] [font-stretch:110%]">{formatarPctBR(pct)}%</span>
-              <span className="col-span-3 h-1 overflow-hidden rounded-pill bg-line-soft">
-                <span
-                  className={`block h-full origin-left animate-crescer rounded-pill ${c.cheio}`}
-                  style={{ width: `${pct}%`, animationDelay: `${160 + i * 90}ms` }}
-                />
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </Moldura>
-  );
-}
-
-// Questão real do banco (Revalida 2022/1, questão 46) com o começo da discussão
-// que está no banco. Se a explicação for reescrita, atualizar aqui.
-const ALTERNATIVAS_CASO = [
-  { letra: "A", texto: "pielonefrite grave." },
-  { letra: "B", texto: "sepse de foco urinário." },
-  { letra: "C", texto: "bacteriúria assintomática.", marcada: true },
-  { letra: "D", texto: "infecção de trato urinário não complicada.", correta: true },
-];
-
-function CasoExemplo() {
-  return (
-    <Moldura etiqueta="Questão real · Revalida 2022/1" legenda="Exemplo de caso comentado: uma questão do Revalida 2022/1 com a alternativa marcada, a correta e o começo da discussão.">
-      <div className="flex items-center gap-2 text-apoio text-muted">
-        <CircleCheck size={16} strokeWidth={2} className="text-t4" />
-        Prova oficial · Revalida 2022/1 · questão 46
+    <div className="grow" id="grow" role="dialog" aria-modal="true" aria-labelledby="grow-t" hidden>
+      <div className="grow-in" id="grow-in">
+        <div className="wrap" style={{ paddingTop: "1.25rem", paddingBottom: "3rem" }}>
+          <button className="x press" id="grow-back" type="button">
+            ← Voltar
+          </button>
+          <p className="mono small" style={{ margin: "2.5rem 0 .5rem" }}>
+            {info.orgao}
+          </p>
+          <h2 className="display" id="grow-t" tabIndex={-1} style={{ fontSize: "clamp(2.6rem,9vw,5rem)" }}>
+            {info.nome}
+          </h2>
+          <p className="lead" style={{ marginTop: ".75rem" }}>
+            {TIPO_BANCA[info.banca]}, questão por questão.
+          </p>
+          <div className="grow-list">
+            {edicoes.length
+              ? edicoes.map((e) => (
+                  // `<a>` e não `<Link>`: as páginas das provas são HTML
+                  // estático gerado no deploy, fora do app.
+                  <a key={e.edicao} className="grow-row" href={`/provas/${slugProva(e.banca, e.edicao)}/`}>
+                    <b>
+                      {info.nome} {e.edicao}
+                    </b>
+                    <span className="mono small">{formatarInteiro(e.total)} questões</span>
+                  </a>
+                ))
+              : [30, 26, 34].map((w) => (
+                  <div key={w} className="grow-row">
+                    <span className="ph-d" style={{ width: `${w}%` }} />
+                    <span className="ph-d" style={{ width: "16%" }} />
+                  </div>
+                ))}
+          </div>
+          <p className="small" style={{ margin: "1rem 0 1.75rem", minHeight: "1.3em" }}>
+            {edicoes.length > 0 && `${edicoes.length} ${edicoes.length === 1 ? "caderno" : "cadernos"}`}
+          </p>
+          {primeira ? (
+            <a href={`/provas/${slugProva(primeira.banca, primeira.edicao)}/1/`} className="btn press">
+              Começar pela questão 1
+            </a>
+          ) : (
+            <Link to="/experimentar" className="btn press">
+              Começar pela questão 1
+            </Link>
+          )}
+        </div>
       </div>
-      <p className="mt-3 text-[15.5px] leading-[1.7] text-ink [font-stretch:104%]">
-        Uma paciente com 30 anos de idade, sem comorbidades, compareceu à Unidade Básica de Saúde com queixas de
-        disúria, tenesmo vesical, polaciúria e ardência miccional há 2 dias. […] Diante desses dados, a principal
-        hipótese diagnóstica é
-      </p>
-      <ul className="mt-4 flex flex-col gap-2">
-        {ALTERNATIVAS_CASO.map((a) => {
-          const estilo = a.correta
-            ? "border-2 border-t4 bg-t4-soft"
-            : a.marcada
-              ? "border-2 border-t1 bg-t1-soft"
-              : "border border-line text-muted";
-          const letra = a.correta ? "bg-t4 text-t4-on" : a.marcada ? "bg-t1 text-t1-on" : "bg-ground";
-          return (
-            <li key={a.letra} className={`grid grid-cols-[28px_minmax(0,1fr)] items-center gap-3 rounded-card px-3 py-2.5 ${estilo}`}>
-              <span className={`flex h-7 w-7 items-center justify-center rounded-col text-[13px] font-bold ${letra}`}>{a.letra}</span>
-              <span className="text-[14.5px]">
-                {a.texto}
-                {(a.correta || a.marcada) && (
-                  <span className={`rotulo ml-2 inline-block rounded-etq px-1.5 py-0.5 align-middle text-[10.5px] ${a.correta ? "bg-t4 text-t4-on" : "bg-t1 text-t1-on"}`}>
-                    {a.correta ? "Conduta correta" : "Sua conduta"}
-                  </span>
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-5 border-t border-line-soft pt-4 text-[15px] leading-[1.7] text-ink-2 [font-stretch:104%]">
-        Disúria, polaciúria, ardência e tenesmo vesical de início recente, sem febre nem dor lombar, em uma mulher
-        jovem, não gestante, sem comorbidades e sem alteração conhecida do trato urinário, é cistite — infecção do
-        trato urinário não complicada, a alternativa D. […]
-      </p>
-    </Moldura>
+    </div>
   );
 }
 
-// Prazos ilustrativos: no app eles vêm do SM-2 de cada caso (`prever_prazos`).
-const NOTAS_EXEMPLO = [
-  { rotulo: "Com esforço", prazo: "volta em 2 dias", cor: "bg-t2" },
-  { rotulo: "Lembrei", prazo: "volta em 6 dias", cor: "bg-t4" },
-  { rotulo: "Fácil", prazo: "volta em 11 dias", cor: "bg-t5" },
-];
-
-function RevisaoExemplo() {
+// ---------- Rodapé ----------
+function Rodape() {
+  const titulo = { fontSize: 14, fontWeight: 700, color: "#141414", marginBottom: 4 };
+  const coluna = { display: "flex", flexDirection: "column" as const, gap: 8 };
   return (
-    <Moldura etiqueta="Exemplo" legenda="Exemplo da revisão espaçada: depois de acertar, a pessoa diz como foi lembrar e cada resposta agenda a próxima revisão.">
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="text-[15px] font-semibold">Revisão espaçada</span>
-        <span className="text-apoio text-muted">
-          <span className="tabular-nums">20</span> restantes · ~32 min
+    <footer className="foot" style={{ background: "#EDEBE5", borderTop: "1px solid #DAD7CF" }}>
+      <div
+        style={{
+          maxWidth: 1280,
+          margin: "0 auto",
+          padding: "64px 32px 32px",
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))",
+          gap: 40,
+          boxSizing: "border-box",
+        }}
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 360 }}>
+          <span style={{ fontFamily: "Archivo, sans-serif", fontWeight: 800, fontSize: 20, letterSpacing: "-0.02em" }}>Conduta</span>
+          <p style={{ margin: 0, fontSize: 14, color: "#55534E" }}>Provas oficiais comentadas do Revalida, ENAMED, USP e UNICAMP.</p>
+          {CONTATO_EMAIL && (
+            <p style={{ margin: 0, fontSize: 14, color: "#55534E" }}>
+              Contato: <a href={`mailto:${CONTATO_EMAIL}`}>{CONTATO_EMAIL}</a>
+            </p>
+          )}
+        </div>
+        <div style={coluna}>
+          <span style={titulo}>Plataforma</span>
+          <a href="#como">Como funciona</a>
+          {/* `<a>` para /provas/: HTML estático gerado no deploy, e o caminho
+              por onde o Google chega às provas a partir da home. */}
+          <a href="/provas/">Provas</a>
+          <a href="#revisao">Revisão espaçada</a>
+          <a href="#simulados">Simulados</a>
+        </div>
+        <div style={coluna}>
+          <span style={titulo}>Conta</span>
+          <Link to="/login">Entrar</Link>
+          <Link to="/login?criar">Criar conta</Link>
+          <Link to="/experimentar">Responder sem cadastro</Link>
+        </div>
+        {LINKS_LEGAIS.length > 0 && (
+          <div style={coluna}>
+            <span style={titulo}>Legal</span>
+            {LINKS_LEGAIS.map((l) => (
+              <a key={l.href} href={l.href}>
+                {l.rotulo}
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+      <div
+        style={{
+          maxWidth: 1280,
+          margin: "0 auto",
+          padding: "20px 32px 40px",
+          borderTop: "1px solid #DAD7CF",
+          display: "flex",
+          justifyContent: "space-between",
+          gap: 16,
+          flexWrap: "wrap",
+          fontSize: 13,
+          color: "#6B6963",
+          boxSizing: "border-box",
+        }}
+      >
+        <span>
+          © {new Date().getFullYear()} Conduta{RESPONSAVEL ? ` · ${RESPONSAVEL}` : ""}
         </span>
+        <span style={{ maxWidth: 640 }}>Questões publicadas pelo INEP, pela FUVEST e pela COMVEST. Comentários do Conduta.</span>
       </div>
-      <p className="mt-6 text-[20px] font-extrabold tracking-[-0.02em]">Como foi lembrar?</p>
-      <div className="mt-4 flex flex-col gap-2 sm:grid sm:grid-cols-3">
-        {NOTAS_EXEMPLO.map((n) => (
-          <span key={n.rotulo} className="flex flex-col gap-1 rounded-btn border border-line px-3 py-3">
-            <span className="flex items-center gap-2 text-[15px] font-semibold">
-              <span className={`h-2.5 w-2.5 rounded-[2px] ${n.cor}`} />
-              {n.rotulo}
-            </span>
-            <span className="text-apoio text-muted">{n.prazo}</span>
-          </span>
-        ))}
-      </div>
-      <p className="mt-5 flex items-center gap-2 border-t border-line-soft pt-4 text-apoio text-muted">
-        <RotateCcw size={16} strokeWidth={2} />
-        Errou? O caso volta na sua revisão em 10 minutos.
-      </p>
-    </Moldura>
-  );
-}
-
-// 97 questões, como o Revalida 2025/1: respondidas até a atual, algumas
-// marcadas para voltar, o resto em branco.
-const TOTAL_QUESTOES = 97;
-const ATUAL = 37;
-const MARCADAS = new Set([9, 22, 31]);
-
-function SimuladoExemplo() {
-  return (
-    <Moldura etiqueta="Exemplo" legenda="Exemplo de simulado: a prova oficial inteira no tempo da prova, com a grade de questões respondidas, marcadas e em branco.">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="text-[15px] font-semibold">Revalida 2025/1 · questão {ATUAL} de {TOTAL_QUESTOES}</span>
-        <span className="flex items-center gap-1.5 text-[22px] font-extrabold tabular-nums tracking-[-0.02em] [font-stretch:80%]">
-          <Clock size={18} strokeWidth={2} className="text-muted" />
-          3:12:08
-        </span>
-      </div>
-      <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(22px,1fr))] gap-1.5">
-        {Array.from({ length: TOTAL_QUESTOES }, (_, i) => {
-          const n = i + 1;
-          const respondida = n < ATUAL;
-          const classe =
-            n === ATUAL ? "border-2 border-ink" : respondida ? "bg-ink" : "border border-line";
-          return (
-            <span key={n} className={`relative aspect-square rounded-[3px] ${classe}`}>
-              {MARCADAS.has(n) && <span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-bl-[2px] bg-t3" />}
-            </span>
-          );
-        })}
-      </div>
-      <p className="mt-5 border-t border-line-soft pt-4 text-apoio text-muted">
-        3 minutos por questão · a correção aparece só no final
-      </p>
-    </Moldura>
+    </footer>
   );
 }

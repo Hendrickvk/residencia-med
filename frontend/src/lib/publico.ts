@@ -5,10 +5,18 @@ import type { Questao } from "./types";
 // O que a página pública e o "Responder sem conta" pedem ao servidor sem sessão
 // (api/routers/publico.py). Nada aqui depende de login.
 
+export interface EdicaoPublica {
+  banca: string;
+  edicao: string;
+  total: number;
+}
+
 export interface ResumoPublico {
   provas: number;
   questoes: number;
   casos_por_dia_sem_conta: number;
+  // Opcional: um servidor ainda sem este campo não quebra a página inicial.
+  edicoes?: EdicaoPublica[];
 }
 
 export function useResumoPublico() {
@@ -68,4 +76,15 @@ export function buscarCasoVisitante(questao?: number) {
 // "1.234" e não "1234": número grande lido de relance.
 export function formatarInteiro(n: number) {
   return n.toLocaleString("pt-BR");
+}
+
+// O mesmo que `slug_prova` em scripts/gerar_paginas_publicas.py:
+// "REVALIDA", "2025/1" -> "revalida-2025-1". Se um mudar, o outro muda junto.
+export function slugProva(banca: string, edicao: string) {
+  return `${banca}-${edicao}`
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
