@@ -15,6 +15,7 @@ import { PermaneceNoStreamlit } from "./pages/PermaneceNoStreamlit";
 // O "responder sem conta" também é público, mas traz o cartão do caso do
 // Praticar: num arquivo próprio, para não pesar a página de entrada.
 const Experimentar = lazy(() => import("./pages/Experimentar"));
+const Privacidade = lazy(() => import("./pages/Privacidade"));
 
 // As páginas das provas (`/provas/...`) são HTML estático, gerado no deploy
 // (scripts/gerar_paginas_publicas.py), e o Caddy só as acha com a barra no fim.
@@ -78,6 +79,14 @@ export default function App() {
       {/* Página pública: quem tem sessão é mandado ao Painel lá dentro. */}
       <Route path="/" element={<Inicio />} />
       <Route path="/login" element={<Login />} />
+      <Route
+        path="/privacidade"
+        element={
+          <Suspense fallback={<div className="min-h-screen bg-ground" />}>
+            <Privacidade />
+          </Suspense>
+        }
+      />
       <Route
         path="/experimentar"
         element={

@@ -190,6 +190,12 @@ export default function Login() {
           >
             Conheça o Conduta
           </Link>
+          <Link
+            to="/privacidade"
+            className="text-apoio text-muted underline-offset-2 transition-colors duration-hover hover:text-ink hover:underline"
+          >
+            Privacidade
+          </Link>
         </div>
       </div>
     </div>
