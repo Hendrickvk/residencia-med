@@ -28,7 +28,7 @@ const TITULO = "Conduta — as provas oficiais do Revalida e do ENAMED, comentad
 // domínio tem MX no ImprovMX, que repassa para o Gmail do dono.
 const CONTATO_EMAIL = "contato@qualaconduta.com.br";
 const RESPONSAVEL = ""; // CNPJ ou nome do responsável
-const LINKS_LEGAIS: { rotulo: string; href: string }[] = [];
+const LINKS_LEGAIS: { rotulo: string; href: string }[] = [{ rotulo: "Privacidade", href: "/privacidade" }];
 
 const COR_PAPEL = "#F3F2EE";
 

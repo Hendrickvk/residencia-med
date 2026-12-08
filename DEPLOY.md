@@ -286,7 +286,10 @@ projeto; nenhum deles vai para o repositório.
 2. Menu → **APIs e serviços** → **Tela de permissão OAuth** (em algumas contas
    aparece como **Google Auth Platform**). Tipo de usuário **Externo**. Nome do
    app **Conduta**, e-mail de suporte o seu, e em domínios autorizados
-   `qualaconduta.com.br`. Não precisa adicionar escopo nenhum: o Conduta só
+   `qualaconduta.com.br`. Em **Branding**, página inicial
+   `https://qualaconduta.com.br` e política de privacidade
+   `https://qualaconduta.com.br/privacidade` (sem as duas o botão **Publicar app**
+   fica cinza). Não precisa adicionar escopo nenhum: o Conduta só
    pede nome e e-mail, que não exigem verificação do Google.
 3. Na mesma tela, em **Público**, clique em **Publicar app** (status "Em
    produção"). Enquanto estiver "Em teste", só os e-mails da lista de teste
