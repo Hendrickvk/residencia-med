@@ -28,7 +28,7 @@ from urllib.parse import urlencode
 
 import httpx
 import jwt
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
 
 from conduta import db
@@ -36,7 +36,10 @@ from api.routers.auth import (
     APP_URL, JANELA_SIGNUP_S, MAX_SIGNUPS_IP, _bloqueado, _chave_ip,
     _definir_cookie_sessao, _registrar_tentativa,
 )
-from api.security import COOKIE_SECURE, hash_senha
+from api.email import enviar_email
+from api.email_modelo import login_admin
+from api.routers.admin import hash_sid, ip_de
+from api.security import COOKIE_SECURE, VIA_GOOGLE, hash_senha
 
 router = APIRouter(prefix="/auth/google", tags=["auth"])
 
@@ -136,7 +139,8 @@ def _trocar_codigo(code: str, config) -> dict | None:
 
 
 @router.get("/retorno")
-def retorno(request: Request, code: str | None = None, state: str | None = None, error: str | None = None):
+def retorno(request: Request, tarefas: BackgroundTasks, code: str | None = None, state: str | None = None,
+            error: str | None = None):
     config = _config()
     if config is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Entrar com o Google não está ligado.")
@@ -171,7 +175,18 @@ def retorno(request: Request, code: str | None = None, state: str | None = None,
     if criada:
         _registrar_tentativa(chave)
 
+    # Quem está no ADMIN_EMAILS ganha também a sessão de admin (api/routers/
+    # admin.py), e um e-mail avisando da entrada: é o que faz uma entrada que
+    # não foi dela aparecer na hora, e não no próximo relatório.
+    sid = None
+    if usuario["email"].strip().lower() in db.emails_admin():
+        sid = secrets.token_urlsafe(32)
+        ip = ip_de(request)
+        db.abrir_sessao_admin(usuario["id"], hash_sid(sid), email=usuario["email"], ip=ip)
+        assunto, texto, html = login_admin(quando=db.agora_br(), ip=ip)
+        tarefas.add_task(enviar_email, usuario["email"], assunto, texto, html)
+
     resposta = RedirectResponse(f"{APP_URL}{_destino_seguro(destino)}", status_code=status.HTTP_303_SEE_OTHER)
     resposta.delete_cookie(COOKIE_STATE, path="/")
-    _definir_cookie_sessao(resposta, usuario["id"], usuario["token_version"])
+    _definir_cookie_sessao(resposta, usuario["id"], usuario["token_version"], via=VIA_GOOGLE, sid=sid)
     return resposta

@@ -1,0 +1,141 @@
+"""
+Admin no app (`/api/admin`), no lugar do Streamlit — etapa 1: a porta.
+
+Quem passa, conferido aqui no router, para nenhuma rota de admin depender de
+lembrar de pôr a checagem (o `tests/test_admin_acesso.py` percorre toda rota
+`/admin` do app e cobra isso):
+
+1. Sessão válida (token assinado, `token_version` em dia).
+2. E-mail no `ADMIN_EMAILS` **e** sessão aberta pelo Google, com `sid` de
+   admin. Senha nunca abre o admin, nem a certa.
+3. Sessão de admin usada há menos de 2 h (`db.ADMIN_OCIOSIDADE`).
+
+Quem falha em 1 ou 2 recebe **404**, igual a uma rota que não existe: daqui
+não se descobre nem que há admin. Quem falha em 3 já provou ser a admin (e-mail
+da lista, sessão do Google), então recebe 401 com o motivo, para a tela pedir
+um novo login em vez de fingir que a página sumiu.
+
+Gravações (tudo que não é GET/HEAD) exigem ainda `Origin` igual ao do app
+(`APP_URL`): o cookie é SameSite=Lax, que já barra POST vindo de outro site,
+e isto é a segunda tranca, que não depende do navegador acertar o SameSite.
+
+Limites por conta: 120 leituras e 30 gravações por minuto; ações pesadas
+(arquivar, importar) somam o seu próprio limite com `limite_extra`. Contam na
+memória do processo, como os do login — a API roda num processo só.
+"""
+
+import hashlib
+import time
+from urllib.parse import urlsplit
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+
+from conduta import db
+from api.routers.auth import APP_URL
+from api.security import COOKIE_NOME, VIA_GOOGLE, ler_sessao
+
+LEITURAS_POR_MINUTO = 120
+GRAVACOES_POR_MINUTO = 30
+METODOS_DE_LEITURA = {"GET", "HEAD", "OPTIONS"}
+
+# ponytail: contador na memória do processo, como o do login (auth.py).
+_USOS: dict[str, list[float]] = {}
+
+
+def hash_sid(sid: str) -> str:
+    return hashlib.sha256(sid.encode("utf-8")).hexdigest()
+
+
+def _nao_encontrado() -> HTTPException:
+    # A mesma resposta de uma rota inexistente no FastAPI.
+    return HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+
+
+def _origem(url: str) -> str:
+    partes = urlsplit(url)
+    return f"{partes.scheme}://{partes.netloc}".lower()
+
+
+def _contar(chave: str, maximo: int, janela_s: float) -> None:
+    agora = time.monotonic()
+    recentes = [t for t in _USOS.get(chave, []) if agora - t < janela_s]
+    if len(recentes) >= maximo:
+        _USOS[chave] = recentes
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Muitas ações em pouco tempo. Espere um pouco e tente de novo.",
+        )
+    recentes.append(agora)
+    _USOS[chave] = recentes
+
+
+def ip_de(request: Request) -> str | None:
+    return request.client.host if request.client else None
+
+
+def exigir_admin(request: Request) -> dict:
+    token = request.cookies.get(COOKIE_NOME)
+    sessao = ler_sessao(token) if token else None
+    if sessao is None or sessao["via"] != VIA_GOOGLE or not sessao["sid"]:
+        raise _nao_encontrado()
+    usuario = db.obter_usuario(sessao["id"])
+    if (usuario is None or usuario["token_version"] != sessao["tv"]
+            or usuario["email"].strip().lower() not in db.emails_admin()):
+        raise _nao_encontrado()
+
+    if not db.usar_sessao_admin(hash_sid(sessao["sid"]), usuario["id"]):
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "A sessão de admin expirou. Entre de novo com o Google.",
+        )
+
+    gravacao = request.method.upper() not in METODOS_DE_LEITURA
+    if gravacao:
+        origem = request.headers.get("origin")
+        if not origem or _origem(origem) != _origem(APP_URL):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Origem não permitida.")
+
+    if gravacao:
+        _contar(f"{usuario['id']}|gravacao", GRAVACOES_POR_MINUTO, 60)
+    else:
+        _contar(f"{usuario['id']}|leitura", LEITURAS_POR_MINUTO, 60)
+
+    admin = {"id": usuario["id"], "email": usuario["email"], "sid": sessao["sid"], "ip": ip_de(request)}
+    request.state.admin = admin
+    return admin
+
+
+def limite_extra(nome: str, maximo: int, janela_s: float):
+    """Limite próprio de uma ação pesada, somado ao geral de gravações. Uso:
+    `dependencies=[Depends(limite_extra("arquivar", 10, 3600))]` na rota."""
+    def _dependencia(request: Request):
+        admin = getattr(request.state, "admin", None)
+        if admin is None:  # rota fora deste router: falha fechada
+            raise _nao_encontrado()
+        _contar(f"{admin['id']}|{nome}", maximo, janela_s)
+    return _dependencia
+
+
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(exigir_admin)])
+
+
+def admin_da_requisicao(request: Request) -> dict:
+    return request.state.admin
+
+
+@router.get("/sessao")
+def sessao_admin(admin=Depends(admin_da_requisicao)):
+    """Quem está no admin e por quanto tempo a sessão aguenta sem uso. A tela
+    usa isto para saber se mostra o admin ou pede o login pelo Google."""
+    return {
+        "email": admin["email"],
+        "ociosidade_minutos": int(db.ADMIN_OCIOSIDADE.total_seconds() // 60),
+    }
+
+
+@router.post("/sair")
+def sair_do_admin(admin=Depends(admin_da_requisicao)):
+    """Encerra só o admin: a conta continua logada no app como aluna."""
+    db.encerrar_sessao_admin(hash_sid(admin["sid"]))
+    db.registrar_acao_admin(usuario_id=admin["id"], email=admin["email"], acao="logout", ip=admin["ip"])
+    return {"ok": True}

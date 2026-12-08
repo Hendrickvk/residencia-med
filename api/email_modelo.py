@@ -208,3 +208,28 @@ def relatorio_diario(*, dia, resumo: dict, suspeitas: list, erros: list, admin_u
         botao_texto="Abrir o uso da plataforma", botao_url=admin_url, rodape=rodape,
     )
     return assunto, texto, html
+
+
+def login_admin(*, quando, ip: str | None):
+    """Aviso a cada entrada no admin, para a dona da conta perceber uma entrada
+    que não foi ela. Devolve (assunto, texto, html). O IP vem do cabeçalho que
+    o Caddy repassa: no HTML entra escapado, porque `montar_html` não escapa."""
+    import html as _html
+
+    momento = quando.strftime("%d/%m/%Y às %H:%M")
+    origem = ip or "desconhecido"
+    assunto = f"Conduta: entrada no admin em {quando.strftime('%d/%m, %H:%M')}"
+    linhas = [
+        f"Alguém entrou no admin do Conduta com a sua conta Google em {momento} (horário de Brasília), "
+        "do endereço IP {ip}.",
+        "Se foi você, não precisa fazer nada. Se não foi, troque a senha da sua conta Google e confira "
+        "os dispositivos conectados a ela: o admin só abre com o login do Google.",
+    ]
+    rodape = "Aviso automático enviado a cada entrada no admin, para quem está em ADMIN_EMAILS."
+    url = "https://myaccount.google.com/security"
+    texto = "\n\n".join([linhas[0].format(ip=origem), linhas[1], f"Segurança da conta Google: {url}", rodape])
+    html = montar_html(
+        titulo="Entrada no admin", paragrafos=[linhas[0].format(ip=_html.escape(origem)), linhas[1]],
+        botao_texto="Abrir a segurança da conta Google", botao_url=url, rodape=rodape,
+    )
+    return assunto, texto, html

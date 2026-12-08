@@ -40,6 +40,16 @@ qualaconduta.com.br {
 	# Front-end e API no MESMO host (MIGRACAO.md §1) — elimina CORS entre
 	# eles, porque viram same-origin de verdade.
 	handle_path /api/* {
+		# Admin no app (api/routers/admin.py): a mesma senha do Caddy que tranca
+		# o admin do Streamlit, aqui só na API do admin. É a terceira tranca,
+		# depois do ADMIN_EMAILS e da sessão pelo Google. O caminho já vem sem
+		# o `/api` (o handle_path tira). Quem não tem a senha recebe 401 do
+		# Caddy antes de a API responder o 404 de sempre: com isto, a
+		# existência de `/api/admin` fica visível, e é o preço desta tranca.
+		@admin path /admin /admin/*
+		route @admin {
+			import admin-auth.conf
+		}
 		reverse_proxy 127.0.0.1:8000
 	}
 

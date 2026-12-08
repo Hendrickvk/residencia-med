@@ -11,7 +11,7 @@ from api.email import enviar_email
 from api.email_modelo import montar_html
 from api.schemas import ConfirmarEmailIn, CredenciaisIn, EsqueciSenhaIn, RedefinirSenhaIn
 from api.security import (
-    COOKIE_NOME, COOKIE_SECURE, JWT_EXPIRA_HORAS, criar_token, decodificar_token,
+    COOKIE_NOME, COOKIE_SECURE, JWT_EXPIRA_HORAS, VIA_SENHA, criar_token, decodificar_token,
     hash_senha, verificar_senha,
 )
 
@@ -116,9 +116,10 @@ def _enviar_confirmacao(usuario) -> None:
     )
 
 
-def _definir_cookie_sessao(response: Response, usuario_id: int, token_version: int):
+def _definir_cookie_sessao(response: Response, usuario_id: int, token_version: int,
+                           *, via: str = VIA_SENHA, sid: str | None = None):
     response.set_cookie(
-        COOKIE_NOME, criar_token(usuario_id, token_version),
+        COOKIE_NOME, criar_token(usuario_id, token_version, via=via, sid=sid),
         httponly=True, samesite="lax", secure=COOKIE_SECURE,
         max_age=JWT_EXPIRA_HORAS * 3600,
     )
