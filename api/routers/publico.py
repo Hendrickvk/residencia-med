@@ -16,7 +16,7 @@ import time
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 
-import db
+from conduta import db
 from api.serialize import questoes_publicas
 
 router = APIRouter(prefix="/publico", tags=["publico"])

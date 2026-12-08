@@ -16,10 +16,10 @@ ao banco. Os ids não mudam nunca: estão gravados no razão.
 
 import collections
 
-import db
-import progressao
-import repeticao_espacada as sr
-from db import get_conn
+from conduta import db
+from conduta import progressao
+from conduta import repeticao_espacada as sr
+from conduta.db import get_conn
 
 # A triagem de uma área só vale com volume: com 5 respostas, uma sequência de sorte já
 # a pintaria de azul. As faixas são as de `frontend/src/lib/triagem.ts`.

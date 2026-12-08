@@ -3,7 +3,7 @@ from typing import Optional
 
 from pydantic import BaseModel, Field, field_validator
 
-import db
+from conduta import db
 
 
 # --- Auth / usuário -----------------------------------------------------

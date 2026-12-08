@@ -4,7 +4,7 @@ Busca global do topbar (MIGRACAO.md §5): ILIKE no enunciado das questões.
 
 import uuid
 
-import db
+from conduta import db
 
 
 def test_busca_global_encontra_questao(questao_teste):

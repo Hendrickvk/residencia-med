@@ -9,7 +9,7 @@ import uuid
 
 from fastapi.testclient import TestClient
 
-import db
+from conduta import db
 from api.email_modelo import lembrete_revisao
 from api.main import app
 from tests.conftest import confirmar_email

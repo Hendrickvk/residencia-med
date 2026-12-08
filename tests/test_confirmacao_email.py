@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from api.main import app
 
-import db
+from conduta import db
 
 
 def _hash(token):

@@ -1,6 +1,6 @@
 from fastapi import Depends, HTTPException, Request, status
 
-import db
+from conduta import db
 from api.security import COOKIE_NOME, decodificar_token
 
 # Lido a cada chamada, e não uma vez no import, para o `ADMIN_EMAILS` do

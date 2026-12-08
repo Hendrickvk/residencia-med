@@ -37,7 +37,7 @@ import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import db  # noqa: E402
+from conduta import db  # noqa: E402
 
 PASTA_BACKUP = "backups"
 

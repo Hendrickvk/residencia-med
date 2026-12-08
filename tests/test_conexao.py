@@ -7,7 +7,7 @@ already closed". `db.get_conn` precisa trocar essa conexão por uma nova.
 
 import socket
 
-import db
+from conduta import db
 
 
 def test_get_conn_troca_conexao_morta_parada_no_pool():

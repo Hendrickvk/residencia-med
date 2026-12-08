@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 # testes. O pool nasce na primeira conexão, então ainda dá tempo.
 os.environ["CONDUTA_TESTES"] = "1"
 
-import db  # noqa: E402
+from conduta import db  # noqa: E402
 
 if not db._url_testes():
     pytest.exit(

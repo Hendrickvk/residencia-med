@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from api.main import app
 
-import db
+from conduta import db
 from tests.conftest import confirmar_email
 
 

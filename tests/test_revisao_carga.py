@@ -5,8 +5,8 @@ estimativa de tempo e previsão dos próximos dias.
 
 import datetime
 
-import db
-import repeticao_espacada as sr
+from conduta import db
+from conduta import repeticao_espacada as sr
 
 
 def _agendar(usuario_id, questao_id, proxima, *, repeticoes=1, intervalo=6, facilidade=2.5):

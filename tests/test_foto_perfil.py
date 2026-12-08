@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from api.main import app
 
-import db
+from conduta import db
 
 # PNG 2x2 de verdade — o mesmo do teste de cache da figura de questão.
 PNG = base64.b64decode(

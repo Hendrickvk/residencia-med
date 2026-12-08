@@ -1,0 +1,10 @@
+[project]
+name = "conduta"
+version = "1.0.0"
+description = "Plataforma de estudo para o Revalida, o ENAMED e provas de residência médica."
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

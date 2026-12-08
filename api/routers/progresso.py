@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
-import conquistas
-import progressao
+from conduta import conquistas
+from conduta import progressao
 from api.deps import usuario_atual
 from api.schemas import EquiparIn
 

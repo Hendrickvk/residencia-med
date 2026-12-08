@@ -17,7 +17,7 @@ import datetime
 import pytest
 from fastapi import HTTPException
 
-import db
+from conduta import db
 from api.routers.simulados import criar_oficial as criar_oficial_endpoint
 from api.routers.simulados import desempenho as desempenho_endpoint
 from api.routers.simulados import disponiveis as disponiveis_endpoint

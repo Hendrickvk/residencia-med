@@ -2,7 +2,7 @@
 rem Tarefa semanal: dump do banco, conferido, espelhado na pasta do
 rem BACKUP_ESPELHO e enviado ao repositorio privado.
 rem
-rem O `cd` nao e enfeite: o db.py procura o .streamlit/secrets.toml a partir do
+rem O `cd` nao e enfeite: o conduta/db.py procura o .streamlit/secrets.toml a partir do
 rem diretorio de trabalho, e o Agendador de Tarefas nao tem onde configurar isso.
 rem `%~dp0..` = a pasta acima desta, ou seja a raiz do repositorio, sem depender
 rem de caminho absoluto nenhum.

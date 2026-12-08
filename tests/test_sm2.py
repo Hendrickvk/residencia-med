@@ -1,5 +1,5 @@
 """
-Cobertura do SM-2 (`repeticao_espacada.py`) — a "única rede de segurança da
+Cobertura do SM-2 (`conduta/repeticao_espacada.py`) — a "única rede de segurança da
 migração" segundo MIGRACAO.md §4. Fonte de verdade continua sendo Python;
 estes testes existem para que ninguém precise reimplementar isso em TS
 "para conferir se está certo".
@@ -7,8 +7,8 @@ estes testes existem para que ninguém precise reimplementar isso em TS
 
 import datetime
 
-import db
-import repeticao_espacada as sr
+from conduta import db
+from conduta import repeticao_espacada as sr
 
 
 def test_primeira_revisao_boa_agenda_para_amanha(usuario_teste, questao_teste):

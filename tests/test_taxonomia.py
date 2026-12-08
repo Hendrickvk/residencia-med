@@ -6,7 +6,7 @@ especialidade e por tema do Praticar.
 
 import pytest
 
-import db
+from conduta import db
 
 
 def test_toda_area_e_especialidade_resolve_para_ela_mesma():

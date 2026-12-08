@@ -4,7 +4,7 @@ Tela "Uso da plataforma" do admin (db.metricas_uso) e os erros que o app manda
 os testes pedem `excluir_testes=False` para enxergar a própria conta.
 """
 
-import db
+from conduta import db
 
 
 def _conta(metricas, usuario_id):
@@ -12,7 +12,7 @@ def _conta(metricas, usuario_id):
 
 
 def test_metricas_contam_resposta_revisao_e_cartao(usuario_teste, questao_teste):
-    import repeticao_espacada as sr
+    from conduta import repeticao_espacada as sr
 
     db.registrar_resposta(questao_teste, "A", True, usuario_id=usuario_teste)
     sr.registrar_revisao(questao_teste, 4, usuario_id=usuario_teste, origem="revisao", correta=True, alternativa="A")

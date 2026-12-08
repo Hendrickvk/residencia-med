@@ -11,9 +11,9 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-import conquistas
-import db
-import progressao
+from conduta import conquistas
+from conduta import db
+from conduta import progressao
 from api.main import app
 from tests.conftest import confirmar_email
 

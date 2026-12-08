@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from api.main import app
 
-import db
+from conduta import db
 
 
 def test_nome_e_cor_gravam_e_cor_invalida_cai_no_padrao():

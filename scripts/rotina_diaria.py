@@ -25,8 +25,8 @@ import sys
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
-import db  # noqa: E402
-import repeticao_espacada as sr  # noqa: E402
+from conduta import db  # noqa: E402
+from conduta import repeticao_espacada as sr  # noqa: E402
 from api.email import enviar_email  # noqa: E402
 from api.email_modelo import lembrete_revisao, relatorio_diario  # noqa: E402
 

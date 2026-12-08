@@ -7,7 +7,7 @@ de domínio estimado) e desempenho por tipo de pergunta.
 
 import datetime
 
-import db
+from conduta import db
 
 
 def _tentativa(pontos, tema, area=1, especialidade=10):

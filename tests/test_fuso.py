@@ -10,7 +10,7 @@ import datetime
 
 import pytest
 
-import db
+from conduta import db
 
 NOITE = datetime.datetime(2026, 9, 25, 22, 30)  # 01h30 de 26/09 em UTC
 

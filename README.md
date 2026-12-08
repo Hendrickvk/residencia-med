@@ -15,13 +15,15 @@ As questões são das provas oficiais publicadas pelo INEP, pela FUVEST e pela C
 
 ## Como é feito
 
-| Parte | O que é |
-|---|---|
-| `frontend/` | O app dos alunos: React 19, Vite, TypeScript e Tailwind CSS 3. |
-| `api/` | A API, em FastAPI. A sessão fica num cookie httpOnly. |
-| `db.py`, `repeticao_espacada.py` | Toda a regra de negócio — filtros, revisão espaçada (SM-2), ofensiva, painel —, usada igual pela API e pelo admin. |
-| `app.py`, `ui.py`, `auth.py` | As telas de administração, em Streamlit: banco de questões, importação e uso da plataforma. |
-| `scripts/` | Importação de provas oficiais, rotina diária (relatório e lembretes), backup e manutenção do banco. |
+```
+api/          API em FastAPI (rotas em api/routers/); a sessão fica num cookie httpOnly
+conduta/      Regra de negócio: banco, filtros, revisão espaçada (SM-2), progressão e conquistas
+admin/        Telas de administração, em Streamlit: banco de questões, importação e uso
+frontend/     App dos alunos: React 19, Vite, TypeScript e Tailwind CSS 3
+scripts/      Rotina diária, backup do banco, importação de provas e páginas públicas
+tests/        Testes da API e da regra de negócio (pytest)
+deploy/       Serviços do systemd, Caddyfile e modelo do .env de produção
+```
 
 O banco é Postgres (Neon), o e-mail sai pelo Brevo, e a produção roda num servidor da Oracle Cloud atrás do Caddy, com HTTPS.
 
@@ -30,14 +32,14 @@ O banco é Postgres (Neon), o e-mail sai pelo Brevo, e a produção roda num ser
 Precisa de Python 3, Node.js e um banco Postgres. A conexão vem de `DATABASE_URL`, como variável de ambiente ou em `.streamlit/secrets.toml` (fora do git).
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 uvicorn api.main:app --reload     # API em http://localhost:8000
 
 cd frontend
 npm install
 npm run dev                       # app em http://localhost:5173
 
-streamlit run app.py              # admin em http://localhost:8501
+streamlit run admin/app.py        # admin em http://localhost:8501
 ```
 
 Outras variáveis, todas opcionais para desenvolver:
@@ -76,6 +78,8 @@ sudo -u residenciamed git pull
 sudo -u residenciamed .venv/bin/pip install -r requirements.txt   # só se o requirements.txt mudou
 sudo systemctl restart residencia-api residencia-streamlit
 ```
+
+Se algum arquivo de `deploy/*.service` mudou, copie-o antes para `/etc/systemd/system/` e rode `sudo systemctl daemon-reload`.
 
 **Front:** o build sai daqui, não do servidor (a máquina tem pouca memória), e entra com troca atômica:
 

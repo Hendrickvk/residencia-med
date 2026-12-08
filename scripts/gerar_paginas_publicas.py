@@ -350,7 +350,7 @@ def montar(edicoes, questoes_da_edicao):
 
 
 def _questoes_do_banco(banca, edicao):
-    import db
+    from conduta import db
     from api.serialize import questao_publica
     with db.get_conn() as conn:
         linhas = conn.execute(
@@ -370,7 +370,7 @@ def main():
     if not (saida / "index.html").exists():
         sys.exit(f"{saida} não tem index.html: rode `npm run build` antes.")
 
-    import db
+    from conduta import db
     paginas, mapa = montar(db.listar_edicoes_oficiais(), _questoes_do_banco)
     for caminho, conteudo in paginas.items():
         destino = saida / caminho.strip("/") / "index.html"

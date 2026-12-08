@@ -4,7 +4,7 @@ serve o front, que desenha, e o banco, que valida; este teste prende o que os
 dois dependem que seja verdade, sem tocar no banco.
 """
 
-import db
+from conduta import db
 
 
 def _luminancia(hexa):

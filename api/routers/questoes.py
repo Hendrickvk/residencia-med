@@ -2,7 +2,7 @@ import hashlib
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
-import db
+from conduta import db
 from api.deps import usuario_atual
 from api.schemas import RelatoIn
 

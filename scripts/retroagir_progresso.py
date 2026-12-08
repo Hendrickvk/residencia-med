@@ -1,6 +1,6 @@
 """
 Refaz a progressão a partir do histórico (HISTORICO.md, Gamificação): quem já
-estudou não pode começar do zero. Usa as mesmas regras puras de `progressao.py`,
+estudou não pode começar do zero. Usa as mesmas regras puras de `conduta/progressao.py`,
 sobre o que já está gravado: `revisao_eventos`, `revisao_cartao_eventos`, a meta de
 revisão de cada dia, as provas oficiais terminadas e, para as respostas anteriores
 aos eventos, `respostas`.
@@ -26,9 +26,9 @@ import sys
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
-import conquistas  # noqa: E402
-import db  # noqa: E402
-import progressao  # noqa: E402
+from conduta import conquistas  # noqa: E402
+from conduta import db  # noqa: E402
+from conduta import progressao  # noqa: E402
 
 
 class Simulacao(Exception):

@@ -9,8 +9,8 @@ fica seguro no Postgres independente disso).
 import streamlit as st
 import bcrypt
 
-import db
-import ui
+from conduta import db
+from admin import ui
 
 
 def hash_senha(senha: str) -> str:

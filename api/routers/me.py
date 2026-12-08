@@ -5,8 +5,8 @@ import hashlib
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
-import db
-import progressao
+from conduta import db
+from conduta import progressao
 from api.deps import eh_admin, usuario_atual
 from api.schemas import (
     ErroFrontIn, FotoIn, LembreteIn, MeOut, MetaRevisaoIn, NovidadesIn, PerfilIn, ProvaAlvoIn, TemaIn,

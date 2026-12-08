@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from api.main import app
 
-import db
+from conduta import db
 
 
 def test_novidade_lida_fica_gravada_na_conta():

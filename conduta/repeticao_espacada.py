@@ -25,11 +25,11 @@ import datetime
 import itertools
 import statistics
 
-import db
-import progressao
-from db import get_conn, listar_questoes_marcadas, obter_questao, questao_esta_marcada, desmarcar_questao
-from db import estado_revisao_cartao as db_estado_cartao
-from db import gravar_revisao_cartao as db_gravar_cartao
+from conduta import db
+from conduta import progressao
+from conduta.db import get_conn, listar_questoes_marcadas, obter_questao, questao_esta_marcada, desmarcar_questao
+from conduta.db import estado_revisao_cartao as db_estado_cartao
+from conduta.db import gravar_revisao_cartao as db_gravar_cartao
 
 # Nota abaixo de 3 (errou): a questão volta ainda na mesma sessão de estudo.
 MINUTOS_APOS_ERRO = 10
@@ -631,7 +631,7 @@ def avaliar_revisao(questao_id, qualidade: int, *, usuario_id, alternativa=None,
     certa não aceita nota de erro (mínimo 3). Sem `alternativa` (telas
     antigas do Streamlit), vale a nota como veio.
 
-    Mantém o efeito colateral que `app.py` sempre aplicava junto: se a
+    Mantém o efeito colateral que `admin/app.py` sempre aplicava junto: se a
     questão estava marcada para revisão manual e a nota não foi 1, a
     marcação é removida — a revisão automática do SM-2 assumiu o lugar dela.
 

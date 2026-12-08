@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, Query
 
-import db
+from conduta import db
 from api.deps import usuario_atual
 
 router = APIRouter(tags=["busca"])

@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from api.main import app
 
-import db
+from conduta import db
 
 ROTEIRO = [{"tipo": "fala", "linhas": ["conexão nova no sistema."]}, {"tipo": "veredito"}]
 

@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-import db
-import progressao
-import repeticao_espacada as sr
+from conduta import db
+from conduta import progressao
+from conduta import repeticao_espacada as sr
 from api.deps import usuario_atual, usuario_confirmado
 from api.schemas import RespostaSimuladoIn, SimuladoIn, SimuladoOficialIn, TempoSimuladoIn
 from api.serialize import questoes_publicas
