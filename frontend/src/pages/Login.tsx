@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { EntrarComGoogle } from "../components/EntrarComGoogle";
 import { Marca } from "../components/shell/Marca";
 import { ApiError } from "../lib/api";
 import { useAuthActions } from "../lib/auth";
@@ -14,7 +15,14 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [confirmar, setConfirmar] = useState("");
-  const [erro, setErro] = useState<string | null>(null);
+  // Volta do Google com problema (api/routers/google.py). "cancelado" é ela
+  // ter desistido na tela do Google: não é erro e não ganha mensagem.
+  const [erro, setErro] = useState<string | null>(() => {
+    const google = new URLSearchParams(location.search).get("google");
+    if (google === "limite") return "Muitas contas criadas deste endereço. Tente de novo mais tarde.";
+    if (google === "erro") return "Não deu para entrar com o Google. Tente de novo.";
+    return null;
+  });
   const [enviando, setEnviando] = useState(false);
   // Terceiro estado da tela, além de entrar/criar: pedir o link de
   // redefinição. Fica aqui em vez de virar rota porque é o mesmo cartão.
@@ -56,7 +64,7 @@ export default function Login() {
       <div className="flex w-full max-w-[400px] animate-entrar flex-col gap-8">
         <div className="flex flex-col items-center gap-3 text-center">
           <Marca grande />
-          <p className="text-corpo text-ink-2">Sua plataforma de estudos para residência médica</p>
+          <p className="text-corpo text-ink-2">As provas oficiais do Revalida e do ENAMED, comentadas.</p>
         </div>
 
         <div className="flex flex-col gap-5 rounded-caso border border-line bg-surface p-6 md:p-7">
@@ -85,6 +93,8 @@ export default function Login() {
               </button>
             ))}
           </div>
+
+          {!esqueci && <EntrarComGoogle destino={destino} />}
 
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <label htmlFor="login-email" className="flex flex-col gap-1.5">
@@ -165,13 +175,22 @@ export default function Login() {
           </form>
         </div>
 
-        {/* Quem caiu direto aqui (link salvo, e-mail) acha o que é o Conduta. */}
-        <Link
-          to="/"
-          className="self-center text-apoio text-muted underline-offset-2 transition-colors duration-hover hover:text-ink hover:underline"
-        >
-          Conheça o Conduta
-        </Link>
+        {/* Quem caiu direto aqui (link salvo, e-mail) acha o que é o Conduta, e
+            quem ainda não quer conta pode responder um caso antes. */}
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+          <Link
+            to="/experimentar"
+            className="text-apoio text-muted underline-offset-2 transition-colors duration-hover hover:text-ink hover:underline"
+          >
+            Responder um caso sem cadastro
+          </Link>
+          <Link
+            to="/"
+            className="text-apoio text-muted underline-offset-2 transition-colors duration-hover hover:text-ink hover:underline"
+          >
+            Conheça o Conduta
+          </Link>
+        </div>
       </div>
     </div>
   );

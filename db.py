@@ -504,6 +504,15 @@ TIPOS_PERGUNTA = ("Diagnóstico", "Exames", "Conduta", "Conceitos")
 # do que metade do banco, então atrapalha quem raspa e não quem estuda.
 TETO_DIARIO_PRATICA = 500
 
+# Casos que um visitante sem conta recebe por dia (`/publico/caso`, pedido do
+# usuário em 2026-12-07: quem chega pela página pública responde antes de criar
+# conta, como nos concorrentes, que dão de 15 a 30). O teto é por IP; o teto
+# global soma todos os visitantes do dia, porque quem raspa troca de IP e o
+# conteúdo entregue sem conta é o mesmo que o /praticar/sessao protege.
+TETO_DIARIO_VISITANTE = 10
+TETO_GLOBAL_VISITANTES = 2000
+CHAVE_GLOBAL_VISITANTES = "__todos__"
+
 # Padrões procurados no nome normalizado (minúsculo, sem acento), do mais
 # específico para o mais geral: "cirurgia vascular" precisa vencer "cirurg",
 # e "ginecologia e obstetricia" precisa vencer "gineco". Especialidade None =
@@ -794,6 +803,18 @@ def init_db(forcar=False):
         )
         """)
 
+        # Cota diária do visitante sem conta (consumir_cota_visitante). A chave é
+        # um hash do dia com o IP, nunca o IP: não guarda quem visitou, só conta.
+        # A linha `__todos__` é o teto global do dia.
+        c.execute("""
+        CREATE TABLE IF NOT EXISTS cota_visitante (
+            chave TEXT NOT NULL,
+            dia DATE NOT NULL,
+            entregues INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (chave, dia)
+        )
+        """)
+
         # Quem reenvia depois de perder a resposta do servidor não pode gravar duas vezes
         # (registrar_envio). O envio é um uuid do cliente; o `usuario_id` na chave impede
         # uma conta de queimar o envio de outra.
@@ -935,6 +956,12 @@ def init_db(forcar=False):
         # aviso apareceria duas vezes. NULL = nunca viu nenhuma, e aí a tela
         # mostra a mais recente — inclusive para quem acabou de se cadastrar,
         # que é o comportamento normal de "o que há de novo".
+        # Entrar com o Google (desde 2026-12-07): o `sub` é o id da conta Google,
+        # que não muda quando a pessoa troca o e-mail lá. NULL = nunca entrou
+        # pelo Google. UNIQUE: uma conta Google abre uma conta Conduta só.
+        if "google_sub" not in colunas_usuarios:
+            c.execute("ALTER TABLE usuarios ADD COLUMN google_sub TEXT")
+            c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_google_sub ON usuarios (google_sub)")
         if "novidades_vistas" not in colunas_usuarios:
             c.execute("ALTER TABLE usuarios ADD COLUMN novidades_vistas TEXT")
         # Identidade da conta: nome e cor do avatar. Antes disto a plataforma
@@ -1735,6 +1762,84 @@ def consumir_cota_pratica(*, usuario_id, quantidade, teto=TETO_DIARIO_PRATICA, i
                 WHERE usuario_id = ? AND dia = ?
             """, (liberados, usuario_id, dia))
         return liberados
+
+
+def consumir_cota_visitante(chave, *, teto=None, teto_global=None):
+    """Reserva um caso da cota do dia de um visitante sem conta e devolve
+    quantos ainda restam depois dele, ou None se não há caso para dar (a cota
+    dele, ou a de todos os visitantes, acabou).
+
+    As duas linhas são travadas na mesma transação, sempre na mesma ordem
+    (global antes): duas abas, ou dois visitantes, pedindo ao mesmo tempo não
+    passam do teto. Dias anteriores a ontem são apagados aqui mesmo, porque a
+    tabela só existe para contar o dia."""
+    teto = TETO_DIARIO_VISITANTE if teto is None else teto
+    teto_global = TETO_GLOBAL_VISITANTES if teto_global is None else teto_global
+    dia = hoje_br()
+    with get_conn() as conn:
+        conn.execute("DELETE FROM cota_visitante WHERE dia < ?", (dia - datetime.timedelta(days=1),))
+        for k in (CHAVE_GLOBAL_VISITANTES, chave):
+            conn.execute("""
+                INSERT INTO cota_visitante (chave, dia, entregues) VALUES (?, ?, 0)
+                ON CONFLICT (chave, dia) DO NOTHING
+            """, (k, dia))
+        total = conn.execute("""
+            SELECT entregues FROM cota_visitante WHERE chave = ? AND dia = ? FOR UPDATE
+        """, (CHAVE_GLOBAL_VISITANTES, dia)).fetchone()["entregues"]
+        dele = conn.execute("""
+            SELECT entregues FROM cota_visitante WHERE chave = ? AND dia = ? FOR UPDATE
+        """, (chave, dia)).fetchone()["entregues"]
+        if dele >= teto or total >= teto_global:
+            return None
+        conn.execute("""
+            UPDATE cota_visitante SET entregues = entregues + 1
+            WHERE dia = ? AND chave IN (?, ?)
+        """, (dia, CHAVE_GLOBAL_VISITANTES, chave))
+        return teto - dele - 1
+
+
+def sortear_questao_visitante(excluir=(), *, questao_id=None):
+    """Um caso para o visitante sem conta: de prova oficial (`questoes_provas`),
+    sem figura — a rota da imagem pede sessão, e uma questão que depende da
+    figura não se responde sem ela. `excluir` são os ids que ele já viu hoje,
+    para não repetir dentro do mesmo dia.
+
+    `questao_id` pede uma questão certa (quem chega da página pública dela,
+    `/provas/<prova>/<n>/`). As mesmas condições valem: se ela tem figura ou
+    não é de prova oficial, volta None e quem chamou sorteia outra."""
+    excluir = [int(i) for i in excluir][:50]
+    condicoes = ["q.imagem IS NULL", "EXISTS (SELECT 1 FROM questoes_provas qp WHERE qp.questao_id = q.id)"]
+    params = []
+    if questao_id is not None:
+        condicoes.append("q.id = ?")
+        params.append(int(questao_id))
+    elif excluir:
+        condicoes.append(f"q.id NOT IN ({','.join(['?'] * len(excluir))})")
+        params.extend(excluir)
+    with get_conn() as conn:
+        row = conn.execute(
+            f"SELECT q.id FROM questoes q WHERE {' AND '.join(condicoes)} ORDER BY RANDOM() LIMIT 1",
+            params,
+        ).fetchone()
+    if row is None:
+        return None
+    return obter_questoes_por_ids([row["id"]], usuario_id=None)[0]
+
+
+def resumo_publico():
+    """Os números da página pública (decisão do usuário em 2026-12-07, que
+    revoga a de 26/09 de não mostrar contagem): cadernos oficiais e questões
+    comentadas. Uma prova aplicada com dois nomes (Revalida 2026/2 = ENAMED
+    2026) conta como dois cadernos, como aparece na lista de provas."""
+    with get_conn() as conn:
+        provas = conn.execute(
+            "SELECT COUNT(*) AS n FROM (SELECT DISTINCT banca, edicao FROM questoes_provas) t"
+        ).fetchone()["n"]
+        questoes = conn.execute(
+            "SELECT COUNT(*) AS n FROM questoes q WHERE explicacao IS NOT NULL AND explicacao <> '' "
+            "AND EXISTS (SELECT 1 FROM questoes_provas qp WHERE qp.questao_id = q.id)"
+        ).fetchone()["n"]
+    return {"provas": provas, "questoes": questoes}
 
 
 def dias_de_ofensiva(*, usuario_id):
@@ -3634,6 +3739,61 @@ def criar_usuario(email, senha_hash):
             return cur.lastrowid
     except psycopg2.errors.UniqueViolation:
         return None
+
+
+def conta_do_google_existe(sub, email):
+    """Se já há conta para este `sub` ou este e-mail: o limite de cadastros por
+    IP só vale para conta nova."""
+    with get_conn() as conn:
+        return conn.execute(
+            "SELECT 1 FROM usuarios WHERE google_sub = ? OR email = ?", (sub, email.strip().lower()),
+        ).fetchone() is not None
+
+
+def entrar_com_google(sub, email, senha_hash_nova, nome=None):
+    """Acha ou cria a conta de quem voltou do Google, numa transação só, e
+    devolve `(usuario, criada)`. `email` já vem verificado pelo Google.
+
+    1. Conta já ligada a este `sub`: é ela, mesmo que o e-mail tenha mudado.
+    2. Conta com o mesmo e-mail: liga o `sub` e marca o e-mail confirmado (o
+       Google acabou de provar que ele é dela). **Se ela ainda não tinha
+       confirmado, a senha é trocada por `senha_hash_nova` e as sessões caem**:
+       sem isso, quem cadastrou o e-mail de outra pessoa com uma senha sua
+       esperaria a dona entrar pelo Google e continuaria entrando com aquela
+       senha na conta dela. Conta confirmada mantém a senha: o e-mail já
+       provou que a senha é da dona.
+    3. Nenhuma: cria, confirmada, com `senha_hash_nova` (aleatória, que
+       ninguém conhece — para ter senha, ela usa o "esqueci minha senha") e o
+       primeiro nome da conta Google, que ela troca no Perfil.
+    """
+    email = email.strip().lower()
+    agora = agora_br()
+    with get_conn() as conn:
+        usuario = conn.execute("SELECT * FROM usuarios WHERE google_sub = ?", (sub,)).fetchone()
+        if usuario is not None:
+            return usuario, False
+        usuario = conn.execute("SELECT * FROM usuarios WHERE email = ? FOR UPDATE", (email,)).fetchone()
+        if usuario is not None:
+            if usuario["email_confirmado_em"] is None:
+                conn.execute(
+                    "UPDATE usuarios SET google_sub = ?, email_confirmado_em = ?, senha_hash = ?,"
+                    " token_version = token_version + 1 WHERE id = ?",
+                    (sub, agora, senha_hash_nova, usuario["id"]),
+                )
+                conn.execute(
+                    "UPDATE confirmacao_tokens SET usado_em = ? WHERE usuario_id = ? AND usado_em IS NULL",
+                    (agora, usuario["id"]),
+                )
+            else:
+                conn.execute("UPDATE usuarios SET google_sub = ? WHERE id = ?", (sub, usuario["id"]))
+            return conn.execute("SELECT * FROM usuarios WHERE id = ?", (usuario["id"],)).fetchone(), False
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO usuarios (email, senha_hash, criado_em, email_confirmado_em, google_sub, nome)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (email, senha_hash_nova, agora.isoformat(), agora, sub, (nome or "").strip()[:LIMITE_NOME] or None),
+        )
+        return conn.execute("SELECT * FROM usuarios WHERE id = ?", (cur.lastrowid,)).fetchone(), True
 
 
 def obter_usuario_por_email(email):
