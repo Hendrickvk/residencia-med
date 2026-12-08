@@ -12,6 +12,7 @@ import { Marca } from "../components/shell/Marca";
 
 const ATUALIZADA_EM = "8 de dezembro de 2026";
 const CONTATO_EMAIL = "contato@qualaconduta.com.br";
+const RESPONSAVEL = "Hendrick van Kampen";
 
 function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -49,7 +50,8 @@ export default function Privacidade() {
           <p>
             O Conduta é uma plataforma de estudo para as provas de residência médica e do Revalida. Esta página
             explica quais dados guardamos sobre você, para que eles servem e como pedir que sejam corrigidos ou
-            apagados. Seguimos a Lei Geral de Proteção de Dados (Lei 13.709/2018).
+            apagados. Seguimos a Lei Geral de Proteção de Dados (Lei 13.709/2018). O responsável pelos seus dados
+            (controlador, na linguagem da lei) é {RESPONSAVEL}, que mantém o Conduta.
           </p>
 
           <Secao titulo="O que guardamos quando você cria uma conta">
