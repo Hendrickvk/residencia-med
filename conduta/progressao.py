@@ -21,8 +21,8 @@ nunca pela nota, que é autoavaliada.
 import datetime
 import json
 
-import db
-from db import get_conn
+from conduta import db
+from conduta.db import get_conn
 
 XP_CERTO = 10
 XP_ERRADO = 5

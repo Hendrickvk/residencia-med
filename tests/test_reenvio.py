@@ -9,8 +9,8 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-import db
-import repeticao_espacada as sr
+from conduta import db
+from conduta import repeticao_espacada as sr
 from api.main import app
 from tests.conftest import confirmar_email
 

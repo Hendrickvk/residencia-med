@@ -2,7 +2,7 @@
 
 import pytest
 
-import db
+from conduta import db
 
 
 def test_relato_aparece_como_pendente_e_some_ao_resolver(usuario_teste, questao_teste):

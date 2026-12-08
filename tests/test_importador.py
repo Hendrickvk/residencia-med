@@ -9,8 +9,8 @@ import uuid
 
 import pandas as pd
 
-import db
-import importador_questoes as imp
+from conduta import db
+from conduta import importador_questoes as imp
 
 
 def _linha(**extra):

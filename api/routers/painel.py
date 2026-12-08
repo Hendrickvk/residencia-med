@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends
 
-import db
-import progressao
-import repeticao_espacada as sr
+from conduta import db
+from conduta import progressao
+from conduta import repeticao_espacada as sr
 from api.deps import usuario_atual
 
 router = APIRouter(prefix="/painel", tags=["painel"])

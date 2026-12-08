@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from api.main import app
 from api.security import COOKIE_NOME
 
-import db
+from conduta import db
 
 
 def _conta(client, senha="senha123"):

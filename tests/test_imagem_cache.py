@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from api.main import app
 
-import db
+from conduta import db
 
 # PNG 2x2 de verdade, para o media_type fazer sentido.
 PNG = base64.b64decode(

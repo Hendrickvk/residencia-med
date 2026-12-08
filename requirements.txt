@@ -9,9 +9,8 @@ zstandard>=0.22
 # sistema já traz, e o pacote é inofensivo.
 tzdata>=2024.1
 
-# API (MIGRACAO.md Fase 1) — o Streamlit acima continua rodando em paralelo
+# API (FastAPI); o Streamlit acima é o admin
 fastapi>=0.110
 uvicorn[standard]>=0.29
 pyjwt>=2.8
-pytest>=8.0
 httpx>=0.27

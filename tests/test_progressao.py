@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import db
-import progressao
-import repeticao_espacada as sr
+from conduta import db
+from conduta import progressao
+from conduta import repeticao_espacada as sr
 from api.main import app
 from api.routers.simulados import criar_oficial as criar_oficial_endpoint
 from api.routers.simulados import finalizar as finalizar_endpoint

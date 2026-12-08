@@ -67,7 +67,7 @@ def hoje_br() -> datetime.date:
 def emails_admin():
     """E-mails com poder administrativo, lidos da configuração.
 
-    Ficavam escritos no código — `api/deps.py` e `app.py` —, e o repositório é
+    Ficavam escritos no código — `api/deps.py` e `admin/app.py` —, e o repositório é
     público: além do spam, isso dizia a qualquer pessoa qual conta atacar para
     conseguir acesso administrativo. Sem configuração ninguém é admin, que é o
     lado seguro do erro. Mesma ordem de leitura do `_database_url`: st.secrets
@@ -2020,7 +2020,7 @@ def atualizar_tema_usuario(usuario_id, tema: str):
 # traduz para o tom mais próximo. É o que evita migrar o banco: uma migração
 # rodaria no primeiro `init_db` — o da suíte local, que usa o banco de produção
 # — e o front no ar ainda não conheceria as chaves novas.
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend", "src", "lib", "paleta.json"),
+with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend", "src", "lib", "paleta.json"),
           encoding="utf-8") as _arquivo_paleta:
     PALETA = json.load(_arquivo_paleta)
 CORES = frozenset(f"{f['chave']}-{i}" for f in PALETA["familias"] for i in range(1, len(f["tons"]) + 1))
@@ -3129,7 +3129,7 @@ def progresso_semana(*, usuario_id, limite=4):
         return {**resumo, "temas": []}
 
     # Import aqui, e não no topo: repeticao_espacada importa db (ciclo).
-    import repeticao_espacada
+    from conduta import repeticao_espacada
     retencao = repeticao_espacada.retencao_por_tema(usuario_id=usuario_id, desde=inicio)
     dominio_antes = {t["subtopico_id"]: d for t, d, _, _ in _dominio_dos_temas(antes, escolhidos)} if antes else {}
     dominio_agora = {t["subtopico_id"]: d for t, d, _, _ in _dominio_dos_temas(tentativas, escolhidos)}

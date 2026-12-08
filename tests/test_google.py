@@ -13,7 +13,7 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-import db
+from conduta import db
 from api.main import app
 from api.routers import google
 from api.security import COOKIE_NOME, hash_senha

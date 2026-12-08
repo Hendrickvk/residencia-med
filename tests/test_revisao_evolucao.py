@@ -6,8 +6,8 @@ especialidade, recuperados e consolidados — tudo definido em
 
 import datetime
 
-import db
-import repeticao_espacada as sr
+from conduta import db
+from conduta import repeticao_espacada as sr
 
 AGORA = datetime.datetime.now()
 

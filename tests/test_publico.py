@@ -10,7 +10,7 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-import db
+from conduta import db
 from api.main import app
 from api.routers import publico
 

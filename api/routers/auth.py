@@ -5,7 +5,7 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
-import db
+from conduta import db
 from api.deps import usuario_atual
 from api.email import enviar_email
 from api.email_modelo import montar_html

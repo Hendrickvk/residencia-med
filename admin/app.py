@@ -1,12 +1,19 @@
+import sys
+from pathlib import Path
+
+# `streamlit run admin/app.py` põe só a pasta admin/ no caminho de importação;
+# a raiz do repositório entra aqui para `conduta` e `admin` serem achados.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import streamlit as st
 import pandas as pd
 import json
 import datetime
 
-import db
-import importador_questoes as imp_q
-import auth
-import ui
+from conduta import db  # noqa: E402
+from conduta import importador_questoes as imp_q  # noqa: E402
+from admin import auth  # noqa: E402
+from admin import ui  # noqa: E402
 
 st.set_page_config(
     page_title="Conduta - Plataforma de Estudos",

@@ -10,9 +10,9 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-import db
-import progressao
-import repeticao_espacada as sr
+from conduta import db
+from conduta import progressao
+from conduta import repeticao_espacada as sr
 from api.main import app
 from api.routers.me import obter_me
 from tests.conftest import confirmar_email

@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from starlette.concurrency import run_in_threadpool
 
-import db
-import repeticao_espacada as sr
+from conduta import db
+from conduta import repeticao_espacada as sr
 from api.deps import usuario_atual
 from api.schemas import BaralhoIn, CartaoIn, NotaCartaoIn, PastaIn
 

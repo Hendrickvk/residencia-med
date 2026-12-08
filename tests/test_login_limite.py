@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from api.main import app
 from api.routers import auth
 
-import db
+from conduta import db
 
 
 def _conta(client):

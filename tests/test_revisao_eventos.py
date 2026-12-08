@@ -6,8 +6,8 @@ quando o aluno responde de novo na Revisão.
 
 import datetime
 
-import db
-import repeticao_espacada as sr
+from conduta import db
+from conduta import repeticao_espacada as sr
 
 
 def _eventos(usuario_id, questao_id):

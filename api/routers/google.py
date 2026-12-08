@@ -31,7 +31,7 @@ import jwt
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
 
-import db
+from conduta import db
 from api.routers.auth import (
     APP_URL, JANELA_SIGNUP_S, MAX_SIGNUPS_IP, _bloqueado, _chave_ip,
     _definir_cookie_sessao, _registrar_tentativa,

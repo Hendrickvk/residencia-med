@@ -9,7 +9,7 @@ linha de `questoes` (direto ou via JOIN) deve passar por aqui.
 
 import json
 
-import db
+from conduta import db
 
 
 def questao_publica(row: dict, provas=None) -> dict:

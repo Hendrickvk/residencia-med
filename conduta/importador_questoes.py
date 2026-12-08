@@ -22,7 +22,7 @@ area | especialidade | tema | enunciado | alternativa_a | alternativa_b
 import io
 import pandas as pd
 
-import db
+from conduta import db
 
 # Aceita variações comuns de nome de coluna / acentuação, para não travar
 # a importação por causa de um cabeçalho digitado diferente.

@@ -1,4 +1,4 @@
-import db
+from conduta import db
 
 
 def test_filtro_por_area_encontra_a_questao(usuario_teste, area_teste, questao_teste):

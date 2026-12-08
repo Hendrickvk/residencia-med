@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-import db
+from conduta import db
 from api.routers import (
     areas, auth, busca, cartoes, google, me, painel, praticar, progresso, publico, questoes, revisao, simulados,
 )
