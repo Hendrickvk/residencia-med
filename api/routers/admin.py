@@ -30,14 +30,16 @@ import json
 import time
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from conduta import db
 from api.routers.auth import APP_URL
 from api.security import COOKIE_NOME, VIA_GOOGLE, ler_sessao
+from api.serialize import questao_publica
 
 LEITURAS_POR_MINUTO = 120
 GRAVACOES_POR_MINUTO = 30
+QUESTOES_POR_PAGINA = 50
 METODOS_DE_LEITURA = {"GET", "HEAD", "OPTIONS"}
 
 # ponytail: contador na memória do processo, como o do login (auth.py).
@@ -173,6 +175,41 @@ def resolver_relato(relato_id: int, admin=Depends(admin_da_requisicao)):
     if not db.resolver_relato(relato_id, admin=admin):
         raise HTTPException(status.HTTP_409_CONFLICT, "Este relato já foi resolvido ou não existe mais.")
     return {"ok": True}
+
+
+@router.get("/questoes")
+def banco_de_questoes(
+    area_id: int | None = None,
+    especialidade_id: int | None = None,
+    banca: str | None = Query(None, max_length=40),
+    edicao: str | None = Query(None, max_length=40),
+    busca: str | None = Query(None, max_length=200),
+    pagina: int = Query(1, ge=1, le=10_000),
+):
+    total, linhas = db.listar_questoes_admin(
+        area_id=area_id, especialidade_id=especialidade_id, banca=banca, edicao=edicao, busca=busca,
+        limite=QUESTOES_POR_PAGINA, offset=(pagina - 1) * QUESTOES_POR_PAGINA,
+    )
+    return {"total": total, "por_pagina": QUESTOES_POR_PAGINA, "questoes": [dict(q) for q in linhas]}
+
+
+@router.get("/questoes/filtros")
+def filtros_do_banco():
+    return {
+        "areas": [{"id": a["id"], "nome": a["nome"]} for a in db.listar_areas()],
+        "especialidades": [dict(e) for e in db.listar_especialidades() if e["total_questoes"]],
+        "edicoes": [{"banca": e["banca"], "edicao": e["edicao"], "total": e["total"]}
+                    for e in db.listar_edicoes_oficiais()],
+    }
+
+
+@router.get("/questoes/{questao_id}")
+def questao_do_banco(questao_id: int):
+    questao = db.obter_questao(questao_id)
+    if questao is None:
+        # 410 e não 404: neste router, 404 quer dizer "você não é admin".
+        raise HTTPException(status.HTTP_410_GONE, "Não há questão com este id.")
+    return questao_publica(questao, db.provas_das_questoes([questao_id]))
 
 
 @router.post("/sair")

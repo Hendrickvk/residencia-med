@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { EstadoVazio } from "../../components/EstadoVazio";
-import { ImagemQuestao } from "../../components/ImagemQuestao";
-import { TextoDiscussao } from "../../components/TextoDiscussao";
-import { TextoEnunciado } from "../../components/TextoEnunciado";
 import { api, ApiError } from "../../lib/api";
 import { BOTAO_PEQUENO } from "../../lib/estilos";
 import { CabecalhoAdmin, EsqueletoAdmin } from "./CabecalhoAdmin";
 import { FalhaAdmin } from "./FalhaAdmin";
+import { QuestaoCompleta } from "./QuestaoCompleta";
 
 // Relatos de erro em questão (`/admin/relatos`). O relato da aluna é o sinal
 // mais barato de conteúdo errado: aqui ele vem com a questão inteira.
@@ -119,7 +118,10 @@ function CartaoRelato({ relato: r, ocupado, onResolver }: { relato: Relato; ocup
           {r.numero_prova ? ` · questão ${r.numero_prova}` : ""}
         </h2>
         <p className="text-apoio tabular-nums text-muted">
-          id {r.questao_id} · {r.usuario} em {diaHora(r.criado_em)}
+          <Link to={`/admin/questoes/${r.questao_id}`} className="underline hover:text-ink">
+            id {r.questao_id}
+          </Link>{" "}
+          · {r.usuario} em {diaHora(r.criado_em)}
         </p>
       </div>
       <p className={`text-corpo [overflow-wrap:anywhere] ${r.comentario ? "text-ink" : "text-muted"}`}>
@@ -132,26 +134,7 @@ function CartaoRelato({ relato: r, ocupado, onResolver }: { relato: Relato; ocup
         </summary>
         {aberta && (
           <div className="flex flex-col gap-4 pt-4">
-            <TextoEnunciado texto={r.enunciado} />
-            {r.tem_imagem && <ImagemQuestao questaoId={r.questao_id} alt={`Imagem da questão ${r.questao_id}`} />}
-            <ul className="flex flex-col gap-2">
-              {Object.entries(r.alternativas).map(([letra, texto]) => (
-                <li
-                  key={letra}
-                  className={`rounded-btn border px-3 py-2 text-corpo ${
-                    letra === r.resposta_correta ? "border-ink font-semibold text-ink" : "border-line-soft text-ink-2"
-                  }`}
-                >
-                  {letra}) {texto}
-                  {letra === r.resposta_correta && " (gabarito)"}
-                </li>
-              ))}
-            </ul>
-            {r.explicacao ? (
-              <TextoDiscussao texto={r.explicacao} />
-            ) : (
-              <p className="text-corpo text-muted">Sem explicação cadastrada.</p>
-            )}
+            <QuestaoCompleta questao={{ ...r, id: r.questao_id }} />
           </div>
         )}
       </details>

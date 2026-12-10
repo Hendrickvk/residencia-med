@@ -10,6 +10,7 @@ import { BOTAO_SECUNDARIO } from "../../lib/estilos";
 const ABAS = [
   { rotulo: "Uso", path: "/admin" },
   { rotulo: "Relatos", path: "/admin/relatos" },
+  { rotulo: "Banco", path: "/admin/questoes" },
 ];
 
 interface Props {
@@ -45,7 +46,7 @@ export function CabecalhoAdmin({ titulo, atualizando, onAtualizar }: Props) {
           <NavLink
             key={aba.path}
             to={aba.path}
-            end
+            end={aba.path === "/admin"}
             className={({ isActive }) =>
               `-mb-px border-b-2 py-2 text-corpo transition-colors duration-hover ${
                 isActive ? "border-ink font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
