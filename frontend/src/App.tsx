@@ -6,6 +6,7 @@ import Inicio from "./pages/Inicio";
 import Login from "./pages/Login";
 import Confirmar from "./pages/Confirmar";
 import Senha from "./pages/Senha";
+import NaoEncontrada from "./pages/NaoEncontrada";
 import { PermaneceNoStreamlit } from "./pages/PermaneceNoStreamlit";
 
 // O app por trás do login vem sob demanda. Quem chega pela página pública — o
@@ -21,10 +22,11 @@ const Privacidade = lazy(() => import("./pages/Privacidade"));
 // (scripts/gerar_paginas_publicas.py), e o Caddy só as acha com a barra no fim.
 // Sem a barra o pedido cai aqui: põe a barra e recarrega, para o servidor
 // entregar a página. Com a barra e ainda aqui, a página não existe (ou o
-// script não rodou): vai para a home, sem recarregar de novo.
+// script não rodou): diz isso, sem recarregar de novo. Não manda para a home —
+// o Google lia esse Navigate como redirecionamento e tirava a página do índice.
 function PaginaDeProva() {
   const { pathname, search } = useLocation();
-  if (pathname.endsWith("/")) return <Navigate to="/" replace />;
+  if (pathname.endsWith("/")) return <NaoEncontrada />;
   window.location.replace(`${pathname}/${search}`);
   return null;
 }
