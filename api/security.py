@@ -55,16 +55,44 @@ def verificar_senha(senha: str, hash_armazenado: str) -> bool:
     return bcrypt.checkpw(senha.encode("utf-8"), hash_armazenado.encode("utf-8"))
 
 
-def criar_token(usuario_id: int, token_version: int) -> str:
+# Como a sessão foi aberta. Vai assinado no token porque o admin só abre com
+# sessão do Google (ADMIN_EMAILS + Google): senha nunca abre o admin, nem a
+# senha certa — ela é o que se perde num vazamento de outro site, e o Google
+# tem o segundo fator da conta.
+VIA_SENHA = "senha"
+VIA_GOOGLE = "google"
+
+
+def criar_token(usuario_id: int, token_version: int, *, via: str = VIA_SENHA, sid: str | None = None) -> str:
     """`tv` é a versão de sessão da conta (`usuarios.token_version`), conferida
     a cada requisição em `deps.usuario_atual`. É o que torna o logout uma
     revogação de verdade: o JWT é stateless e vale 12 h, então sem isso apagar
-    o cookie não faz nada contra um token já copiado."""
+    o cookie não faz nada contra um token já copiado.
+
+    `via` diz se a sessão veio da senha ou do Google; `sid` só existe na
+    sessão de admin e aponta para `admin_sessoes` (lá fica o sha256 dele)."""
     expira_em = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=JWT_EXPIRA_HORAS)
-    return jwt.encode(
-        {"sub": str(usuario_id), "tv": int(token_version), "exp": expira_em},
-        JWT_SECRET, algorithm=JWT_ALGORITHM,
-    )
+    payload = {"sub": str(usuario_id), "tv": int(token_version), "via": via, "exp": expira_em}
+    if sid:
+        payload["sid"] = sid
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def ler_sessao(token: str) -> dict | None:
+    """O token inteiro: `id`, `tv`, `via` e `sid`. Token de antes do `via`
+    conta como senha — o lado seguro, já que senha não abre o admin — e
+    continua valendo para o resto do app, sem derrubar ninguém."""
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        via = payload.get("via")
+        return {
+            "id": int(payload["sub"]),
+            "tv": int(payload["tv"]),
+            "via": via if via in (VIA_SENHA, VIA_GOOGLE) else VIA_SENHA,
+            "sid": payload.get("sid") if isinstance(payload.get("sid"), str) else None,
+        }
+    except (jwt.PyJWTError, KeyError, TypeError, ValueError):
+        return None
 
 
 def decodificar_token(token: str) -> tuple[int, int] | None:
@@ -72,8 +100,5 @@ def decodificar_token(token: str) -> tuple[int, int] | None:
     antes desta mudança: cai como inválido, de propósito — o lado seguro é
     todo mundo refazer o login uma vez, não uma sessão antiga passar sem
     conferência."""
-    try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        return int(payload["sub"]), int(payload["tv"])
-    except (jwt.PyJWTError, KeyError, TypeError, ValueError):
-        return None
+    sessao = ler_sessao(token)
+    return None if sessao is None else (sessao["id"], sessao["tv"])

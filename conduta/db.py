@@ -1309,6 +1309,62 @@ def init_db(forcar=False):
         c.execute("CREATE INDEX IF NOT EXISTS idx_questoes_especialidade_id ON questoes(especialidade_id)")
         c.execute("ALTER TABLE questoes ADD COLUMN IF NOT EXISTS tipo_pergunta TEXT")  # TIPOS_PERGUNTA
 
+        # Admin no app (desde 2026-12): a sessão de admin é um registro no
+        # servidor, além do cookie, porque o JWT vale 12 h e o admin cai com
+        # 2 h sem uso — e isso só se mede guardando o último uso. Nasce no
+        # login pelo Google de quem está no ADMIN_EMAILS; o cookie leva o id
+        # aleatório, e aqui fica só o sha256 dele, como nos tokens de senha.
+        c.execute("""
+        CREATE TABLE IF NOT EXISTS admin_sessoes (
+            sid_hash TEXT PRIMARY KEY,
+            usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            criada_em TIMESTAMP NOT NULL,
+            ultimo_uso TIMESTAMP NOT NULL,
+            encerrada_em TIMESTAMP,
+            ip TEXT
+        )
+        """)
+        # Auditoria do admin: quem fez o quê, em quê, como estava antes e como
+        # ficou. Sem FK para `usuarios` de propósito — apagar a conta não pode
+        # apagar o rastro do que ela fez — e só aceita INSERT: o gatilho abaixo
+        # recusa UPDATE, DELETE e TRUNCATE. Não segura quem tem o dono da
+        # tabela na mão (esse apaga o gatilho); segura o código do próprio app,
+        # que é de onde viria um "conserto" que reescreve a história.
+        c.execute("""
+        CREATE TABLE IF NOT EXISTS admin_acoes (
+            id BIGSERIAL PRIMARY KEY,
+            em TIMESTAMP NOT NULL,
+            usuario_id INTEGER,
+            email TEXT NOT NULL,
+            acao TEXT NOT NULL,
+            alvo TEXT,
+            antes JSONB,
+            depois JSONB,
+            ip TEXT
+        )
+        """)
+        c.execute("CREATE INDEX IF NOT EXISTS idx_admin_acoes_em ON admin_acoes (em)")
+        # Só cria o gatilho se ainda não existe: a API e o Streamlit rodam o
+        # init_db ao subir, e dois CREATE OR REPLACE FUNCTION ao mesmo tempo
+        # esbarram em "tuple concurrently updated".
+        if c.execute("SELECT 1 FROM pg_trigger WHERE tgname = 'admin_acoes_so_insercao'").fetchone() is None:
+            c.execute("""
+            CREATE OR REPLACE FUNCTION admin_acoes_recusa_alteracao() RETURNS trigger
+            LANGUAGE plpgsql AS $$
+            BEGIN
+                RAISE EXCEPTION 'admin_acoes aceita apenas INSERT';
+            END
+            $$
+            """)
+            c.execute("""
+            CREATE TRIGGER admin_acoes_so_insercao BEFORE UPDATE OR DELETE ON admin_acoes
+            FOR EACH ROW EXECUTE FUNCTION admin_acoes_recusa_alteracao()
+            """)
+            c.execute("""
+            CREATE TRIGGER admin_acoes_sem_truncate BEFORE TRUNCATE ON admin_acoes
+            FOR EACH STATEMENT EXECUTE FUNCTION admin_acoes_recusa_alteracao()
+            """)
+
         # Seed da taxonomia: grandes áreas, especialidades e temas. Antes
         # daqui entravam especialidades soltas como áreas ("Cardiologia",
         # "Cirurgia Geral"...), o que misturava dois níveis no mesmo filtro.
@@ -3942,3 +3998,90 @@ def redefinir_senha(usuario_id, senha_hash, token_id):
         # alguém: a sessão desse alguém morre aqui, na mesma transação.
         invalidar_sessoes(usuario_id, conn)
         return token_id
+
+
+# ---------------------------------------------------------------------------
+# Admin no app: sessão com prazo de ociosidade e auditoria só de inserção
+# ---------------------------------------------------------------------------
+# O JWT do cookie vale 12 h para todo mundo; o poder de admin vale enquanto
+# houver uso a cada 2 h. Passou disso, a conta continua logada como aluna e o
+# admin pede um novo login pelo Google.
+ADMIN_OCIOSIDADE = datetime.timedelta(hours=2)
+# Sessões encerradas ou vencidas não servem para nada depois de um mês, e a
+# tabela só cresceria. A auditoria (`admin_acoes`) não entra nesta limpeza.
+ADMIN_SESSOES_GUARDA = datetime.timedelta(days=30)
+
+
+def _json_auditoria(valor):
+    """Serializa o antes/depois da auditoria. Datas viram ISO e bytes (a figura
+    da questão) viram base64: a auditoria guarda a questão inteira, e é ela que
+    permite desfazer um arquivamento ou uma edição à mão."""
+    if valor is None:
+        return None
+
+    def _padrao(obj):
+        if isinstance(obj, (datetime.datetime, datetime.date)):
+            return obj.isoformat()
+        if isinstance(obj, (bytes, bytearray, memoryview)):
+            import base64
+            return {"base64": base64.b64encode(bytes(obj)).decode("ascii")}
+        raise TypeError(f"tipo não serializável na auditoria: {type(obj).__name__}")
+
+    return json.dumps(valor, ensure_ascii=False, default=_padrao)
+
+
+def registrar_acao_admin(*, usuario_id, email, acao, alvo=None, antes=None, depois=None, ip=None, conn=None):
+    """Uma linha na auditoria. Quem grava algo no admin passa a própria
+    conexão, para a linha entrar na mesma transação da mudança: se uma falha,
+    as duas falham, e não existe mudança sem rastro nem rastro sem mudança."""
+    sql = """
+        INSERT INTO admin_acoes (em, usuario_id, email, acao, alvo, antes, depois, ip)
+        VALUES (?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?)
+    """
+    params = (agora_br(), usuario_id, email, acao, None if alvo is None else str(alvo),
+              _json_auditoria(antes), _json_auditoria(depois), ip)
+    if conn is not None:
+        conn.execute(sql, params)
+        return
+    with get_conn() as c:
+        c.execute(sql, params)
+
+
+def abrir_sessao_admin(usuario_id, sid_hash, *, email, ip):
+    """Cria a sessão de admin e registra o login na auditoria, juntos."""
+    agora = agora_br()
+    with get_conn() as conn:
+        conn.execute(
+            "DELETE FROM admin_sessoes WHERE usuario_id = ? AND ultimo_uso < ?",
+            (usuario_id, agora - ADMIN_SESSOES_GUARDA),
+        )
+        conn.execute(
+            "INSERT INTO admin_sessoes (sid_hash, usuario_id, criada_em, ultimo_uso, ip) VALUES (?, ?, ?, ?, ?)",
+            (sid_hash, usuario_id, agora, agora, ip),
+        )
+        registrar_acao_admin(usuario_id=usuario_id, email=email, acao="login", ip=ip, conn=conn)
+
+
+def usar_sessao_admin(sid_hash, usuario_id) -> bool:
+    """Confere e renova a sessão numa ida só ao banco: vale se é desta conta,
+    não foi encerrada e foi usada há menos de `ADMIN_OCIOSIDADE`. Vencida, não
+    renova — o prazo conta do último uso *válido*."""
+    agora = agora_br()
+    with get_conn() as conn:
+        linha = conn.execute(
+            """
+            UPDATE admin_sessoes SET ultimo_uso = ?
+            WHERE sid_hash = ? AND usuario_id = ? AND encerrada_em IS NULL AND ultimo_uso > ?
+            RETURNING sid_hash
+            """,
+            (agora, sid_hash, usuario_id, agora - ADMIN_OCIOSIDADE),
+        ).fetchone()
+    return linha is not None
+
+
+def encerrar_sessao_admin(sid_hash):
+    with get_conn() as conn:
+        conn.execute(
+            "UPDATE admin_sessoes SET encerrada_em = ? WHERE sid_hash = ? AND encerrada_em IS NULL",
+            (agora_br(), sid_hash),
+        )
