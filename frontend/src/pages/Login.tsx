@@ -4,7 +4,7 @@ import { EntrarComGoogle } from "../components/EntrarComGoogle";
 import { Marca } from "../components/shell/Marca";
 import { ApiError } from "../lib/api";
 import { useAuthActions } from "../lib/auth";
-import { BOTAO_PRIMARIO, CAMPO } from "../lib/estilos";
+import { BOTAO_DESTAQUE, BOTAO_PRIMARIO, CAMPO, CARTAO_CASO } from "../lib/estilos";
 
 export default function Login() {
   const location = useLocation();
@@ -67,12 +67,13 @@ export default function Login() {
           <p className="text-corpo text-ink-2">As provas oficiais do Revalida e do ENAMED, comentadas.</p>
         </div>
 
-        <div className="flex flex-col gap-5 rounded-caso border border-line bg-surface p-6 md:p-7">
-          {/* Fundo da aba ativa desliza entre as duas colunas (iguais). */}
-          <div role="tablist" aria-label="Acesso" className="relative grid grid-cols-2 gap-1 rounded-btn bg-ground p-1">
+        <div className={`flex flex-col gap-5 ${CARTAO_CASO} p-6 md:p-7`}>
+          {/* Fundo da aba ativa desliza entre as duas colunas (iguais). É o mesmo
+              seletor da página inicial: trilho cinza e uma pílula branca com sombra. */}
+          <div role="tablist" aria-label="Acesso" className="relative grid grid-cols-2 gap-1 rounded-[12px] bg-line-soft p-1">
             <span
               aria-hidden="true"
-              className="absolute inset-y-1 left-1 w-[calc(50%-6px)] rounded-col border border-line bg-surface transition-transform duration-desliza ease-suave"
+              className="absolute inset-y-1 left-1 w-[calc(50%-6px)] rounded-[9px] bg-surface shadow-[0_1px_3px_rgb(20_20_20/0.14),0_1px_1px_rgb(20_20_20/0.06)] transition-transform duration-desliza ease-suave dark:border dark:border-line dark:shadow-none"
               style={{ transform: aba === "criar" ? "translateX(calc(100% + 4px))" : "none" }}
             />
             {(["entrar", "criar"] as const).map((valor) => (
@@ -85,8 +86,8 @@ export default function Login() {
                   setAba(valor);
                   setErro(null);
                 }}
-                className={`relative h-9 rounded-col text-[14px] font-semibold transition-colors duration-toggle ${
-                  aba === valor ? "text-ink" : "text-muted hover:text-ink"
+                className={`relative h-11 rounded-[9px] text-[15px] font-semibold transition duration-toggle active:scale-[0.97] ${
+                  aba === valor ? "text-ink" : "text-ink-2 hover:text-ink"
                 }`}
               >
                 {valor === "entrar" ? "Entrar" : "Criar conta"}
@@ -155,7 +156,12 @@ export default function Login() {
               </p>
             )}
 
-            <button type="submit" disabled={enviando} className={`${BOTAO_PRIMARIO} mt-1 w-full`}>
+            {/* Criar conta é o mesmo convite amarelo da página inicial; entrar segue tinta. */}
+            <button
+              type="submit"
+              disabled={enviando}
+              className={`${aba === "criar" && !esqueci ? BOTAO_DESTAQUE : BOTAO_PRIMARIO} mt-1 w-full`}
+            >
               {esqueci ? "Enviar o link" : aba === "entrar" ? "Entrar" : "Criar conta"}
             </button>
 

@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { relatarErro } from "../lib/erros";
-import { BOTAO_PRIMARIO } from "../lib/estilos";
+import { BOTAO_PRIMARIO, CARTAO_CASO } from "../lib/estilos";
 
 interface Props {
   children: ReactNode;
@@ -31,7 +31,7 @@ export class BarreiraErro extends Component<Props, State> {
     if (!this.state.erro) return this.props.children;
     return (
       <div className="flex min-h-dvh items-center justify-center bg-ground p-4">
-        <div className="flex w-full max-w-md flex-col gap-4 rounded-caso border border-line bg-surface p-6">
+        <div className={`flex w-full max-w-md flex-col gap-4 ${CARTAO_CASO} p-6`}>
           <h1 className="text-subtitulo">Esta tela quebrou.</h1>
           <p className="text-corpo text-ink-2">
             Recarregue a página para continuar.
