@@ -114,6 +114,9 @@ export default function AdminBanco() {
         <Link to="/admin/questoes/nova" className={BOTAO_PEQUENO}>
           Nova questão
         </Link>
+        <Link to="/admin/questoes/importar" className={BOTAO_PEQUENO}>
+          Importar planilha
+        </Link>
         <label className="flex items-center gap-2 text-corpo text-ink-2">
           <input type="checkbox" checked={arquivadas} onChange={(e) => mudar({ arquivadas: e.target.checked ? "1" : "" })} />
           Ver as arquivadas
