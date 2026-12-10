@@ -18,7 +18,7 @@ As questões são das provas oficiais publicadas pelo INEP, pela FUVEST e pela C
 ```
 api/          API em FastAPI (rotas em api/routers/); a sessão fica num cookie httpOnly
 conduta/      Regra de negócio: banco, filtros, revisão espaçada (SM-2), progressão e conquistas
-admin/        Telas de administração, em Streamlit: banco de questões, importação e uso
+admin/        Admin antigo, em Streamlit; sai depois que o admin do app (`/admin`) assentar
 frontend/     App dos alunos: React 19, Vite, TypeScript e Tailwind CSS 3
 scripts/      Rotina diária, backup do banco, importação de provas e páginas públicas
 tests/        Testes da API e da regra de negócio (pytest)
@@ -39,7 +39,7 @@ cd frontend
 npm install
 npm run dev                       # app em http://localhost:5173
 
-streamlit run admin/app.py        # admin em http://localhost:8501
+streamlit run admin/app.py        # admin antigo em http://localhost:8501
 ```
 
 Outras variáveis, todas opcionais para desenvolver:

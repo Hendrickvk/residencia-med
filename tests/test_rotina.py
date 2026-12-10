@@ -5,6 +5,7 @@ do dia para o admin.
 """
 
 import datetime
+import importlib
 import uuid
 
 from fastapi.testclient import TestClient
@@ -95,3 +96,10 @@ def test_questao_que_a_maioria_erra_na_mesma_alternativa_fica_suspeita(questao_t
         with db.get_conn() as conn:
             for conta in contas:
                 conn.execute("DELETE FROM usuarios WHERE id = ?", (conta,))
+
+
+def test_o_relatorio_aponta_para_o_admin_do_app(monkeypatch):
+    monkeypatch.delenv("ADMIN_URL", raising=False)
+    monkeypatch.setenv("APP_URL", "https://exemplo.test/")
+    from scripts import rotina_diaria
+    assert importlib.reload(rotina_diaria).ADMIN_URL == "https://exemplo.test/admin"

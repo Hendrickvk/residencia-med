@@ -295,6 +295,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                           <NavLink
                             key={item.path}
                             to={item.path}
+                            end
                             onClick={() => setContaAberta(false)}
                             className="flex items-center gap-2.5 rounded-btn px-2.5 py-2 text-corpo text-ink-2 transition duration-hover hover:bg-ground hover:text-ink"
                           >

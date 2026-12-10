@@ -45,10 +45,10 @@ export function direcaoDaNavegacao(de: string, para: string): "frente" | "tras" 
   return null;
 }
 
-// Telas administrativas que ficam no Streamlit (MIGRACAO.md §5). Aparecem só
-// no menu da conta, e só para admin (DESIGN_TRIAGEM.md §5).
+// Atalhos do admin: aparecem só no menu da conta, e só para admin
+// (DESIGN_TRIAGEM.md §5). As outras telas dele são abas dentro destas.
 export const ACERVO: ItemNav[] = [
-  { label: "Banco de questões", path: "/banco", icon: Database },
-  { label: "Nova questão", path: "/nova-questao", icon: FilePlus2 },
-  { label: "Importar planilha", path: "/importar", icon: UploadCloud },
+  { label: "Banco de questões", path: "/admin/questoes", icon: Database },
+  { label: "Nova questão", path: "/admin/questoes/nova", icon: FilePlus2 },
+  { label: "Importar planilha", path: "/admin/questoes/importar", icon: UploadCloud },
 ];
