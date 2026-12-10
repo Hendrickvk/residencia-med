@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { EstadoVazio } from "../../components/EstadoVazio";
 import { api, ApiError } from "../../lib/api";
+import { BOTAO_PEQUENO } from "../../lib/estilos";
 import { CabecalhoAdmin, EsqueletoAdmin } from "./CabecalhoAdmin";
 import { FalhaAdmin } from "./FalhaAdmin";
 import { QuestaoCompleta } from "./QuestaoCompleta";
@@ -54,9 +55,16 @@ export default function AdminQuestao() {
   return (
     <div className="flex flex-col gap-7">
       <CabecalhoAdmin titulo={`Questão ${id}.`} atualizando={isFetching} onAtualizar={() => void refetch()} />
-      <Link to={`/admin/questoes${filtros ? `?${filtros}` : ""}`} className="self-start text-corpo text-ink underline">
-        Voltar ao banco
-      </Link>
+      <div className="flex flex-wrap items-center gap-4">
+        <Link to={`/admin/questoes${filtros ? `?${filtros}` : ""}`} className="text-corpo text-ink underline">
+          Voltar ao banco
+        </Link>
+        {data && !semQuestao && (
+          <Link to={`/admin/questoes/${id}/editar`} state={{ filtros }} className={BOTAO_PEQUENO}>
+            Editar
+          </Link>
+        )}
+      </div>
       {semQuestao || !data ? (
         <EstadoVazio mensagem="Não há questão com este id." />
       ) : (

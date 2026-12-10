@@ -24,6 +24,8 @@ Limites por conta: 120 leituras e 30 gravações por minuto; ações pesadas
 memória do processo, como os do login — a API roda num processo só.
 """
 
+import base64
+import binascii
 import datetime
 import hashlib
 import json
@@ -34,6 +36,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from conduta import db
 from api.routers.auth import APP_URL
+from api.schemas import IMAGEM_MAX_BYTES, QuestaoAdminIn
 from api.security import COOKIE_NOME, VIA_GOOGLE, ler_sessao
 from api.serialize import questao_publica
 
@@ -201,6 +204,105 @@ def filtros_do_banco():
         "edicoes": [{"banca": e["banca"], "edicao": e["edicao"], "total": e["total"]}
                     for e in db.listar_edicoes_oficiais()],
     }
+
+
+@router.get("/questoes/formulario")
+def opcoes_do_formulario():
+    """As escolhas do formulário de questão. Grande área, especialidade e tema
+    são fixos (db.TAXONOMIA e db.TEMAS) e não se criam pela tela."""
+    return {
+        "areas": [{"id": a["id"], "nome": a["nome"]} for a in db.listar_areas()],
+        "especialidades": [{"id": e["id"], "area_id": e["area_id"], "nome": e["nome"]}
+                           for e in db.listar_especialidades()],
+        "temas": [dict(t) for t in db.listar_todos_os_temas()],
+        "tipos": list(db.TIPOS_PERGUNTA),
+    }
+
+
+def _invalida(mensagem: str) -> HTTPException:
+    return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, mensagem)
+
+
+def _ler_imagem(texto: str) -> tuple[bytes, str]:
+    """A figura enviada, com o tipo decidido pelo conteúdo: o que o navegador
+    diz sobre o arquivo não conta. SVG e GIF ficam de fora."""
+    try:
+        dados = base64.b64decode(texto, validate=True)
+    except (binascii.Error, ValueError):
+        raise _invalida("A imagem chegou corrompida. Escolha o arquivo de novo.")
+    if len(dados) > IMAGEM_MAX_BYTES:
+        raise _invalida("A imagem passa de 2 MB.")
+    if dados.startswith(b"\x89PNG\r\n\x1a\n"):
+        return dados, "image/png"
+    if dados.startswith(b"\xff\xd8\xff"):
+        return dados, "image/jpeg"
+    if dados[:4] == b"RIFF" and dados[8:12] == b"WEBP":
+        return dados, "image/webp"
+    raise _invalida("A imagem precisa ser PNG, JPEG ou WebP.")
+
+
+def _campos_da_questao(dados: QuestaoAdminIn, atual) -> dict:
+    """Valida o formulário e devolve as colunas a gravar. `atual` é a questão
+    que está sendo editada, ou None."""
+    enunciado = dados.enunciado.strip()
+    if not enunciado:
+        raise _invalida("Escreva o enunciado.")
+    alternativas = {letra: dados.alternativas.get(letra, "").strip() for letra in "ABCDE"}
+    alternativas = {letra: texto for letra, texto in alternativas.items() if texto}
+    if not set("ABCD") <= alternativas.keys():
+        raise _invalida("Preencha as alternativas A a D.")
+    if any(len(texto) > 2_000 for texto in alternativas.values()):
+        raise _invalida("Uma alternativa passa de 2.000 caracteres.")
+    if dados.resposta_correta not in alternativas:
+        raise _invalida("O gabarito precisa ser uma das alternativas preenchidas.")
+    if dados.tipo_pergunta not in db.TIPOS_PERGUNTA:
+        raise _invalida("Escolha o tipo de pergunta.")
+
+    if dados.area_id not in [a["id"] for a in db.listar_areas()]:
+        raise _invalida("Escolha a área.")
+    if dados.especialidade_id is not None and dados.especialidade_id not in [
+            e["id"] for e in db.listar_especialidades(dados.area_id)]:
+        raise _invalida("A especialidade não é dessa área.")
+    # Uma questão antiga pode apontar para um assunto fora da lista fixa: manter
+    # o que já está gravado não é escolher um tema novo.
+    mantem_tema = atual is not None and (dados.subtopico_id, dados.area_id) == (atual["subtopico_id"], atual["area_id"])
+    if dados.subtopico_id is not None and not mantem_tema and dados.subtopico_id not in [
+            t["id"] for t in db.listar_temas(dados.area_id, dados.especialidade_id)]:
+        raise _invalida("O tema não é dessa área ou especialidade.")
+
+    banca, ano = dados.banca.strip(), dados.ano
+    # Em questão de caderno oficial, banca e ano vêm da prova e não se editam:
+    # os filtros leem estas colunas e os cadernos, e os dois têm de concordar.
+    if atual is not None and db.provas_das_questoes([atual["id"]]):
+        banca, ano = atual["banca"], atual["ano"]
+
+    return {
+        "area_id": dados.area_id, "especialidade_id": dados.especialidade_id, "subtopico_id": dados.subtopico_id,
+        "enunciado": enunciado, "alternativas": alternativas, "resposta_correta": dados.resposta_correta,
+        "explicacao": dados.explicacao.strip(), "banca": banca, "ano": ano, "tipo_pergunta": dados.tipo_pergunta,
+    }
+
+
+@router.post("/questoes", status_code=status.HTTP_201_CREATED)
+def criar_questao(dados: QuestaoAdminIn, admin=Depends(admin_da_requisicao)):
+    campos = _campos_da_questao(dados, None)
+    imagem = _ler_imagem(dados.imagem_base64) if dados.imagem_base64 else None
+    if db.questao_ja_existe(campos["area_id"], campos["enunciado"]):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Já há uma questão com este enunciado nesta área.")
+    return {"id": db.salvar_questao_admin(None, campos, admin=admin, imagem=imagem)}
+
+
+@router.put("/questoes/{questao_id}")
+def editar_questao(questao_id: int, dados: QuestaoAdminIn, admin=Depends(admin_da_requisicao)):
+    atual = db.obter_questao(questao_id)
+    if atual is None:
+        raise HTTPException(status.HTTP_410_GONE, "Não há questão com este id.")
+    campos = _campos_da_questao(dados, atual)
+    imagem = _ler_imagem(dados.imagem_base64) if dados.imagem_base64 else None
+    if db.salvar_questao_admin(questao_id, campos, admin=admin, imagem=imagem,
+                               remover_imagem=dados.remover_imagem) is None:
+        raise HTTPException(status.HTTP_410_GONE, "Não há questão com este id.")
+    return {"id": questao_id}
 
 
 @router.get("/questoes/{questao_id}")
