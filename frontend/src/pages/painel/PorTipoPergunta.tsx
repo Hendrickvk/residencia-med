@@ -3,6 +3,7 @@ import { formatarPctBR } from "../../lib/format";
 import { atraso } from "../../lib/movimento";
 import { CLASSES_NIVEL, MINIMO_AMOSTRA, nivelTriagem } from "../../lib/triagem";
 import type { DesempenhoTipo } from "../../lib/types";
+import { CARTAO } from "../../lib/estilos";
 
 // Diferença, em pontos percentuais, a partir da qual um tipo vira "ponto fraco".
 const DIFERENCA_RELEVANTE = 15;
@@ -24,7 +25,7 @@ export function PorTipoPergunta({ tipos, onPraticar }: Props) {
   const pontoFraco = pior && melhor && pct(melhor) - pct(pior) >= DIFERENCA_RELEVANTE;
 
   return (
-    <section className="flex flex-col gap-4 rounded-card border border-line bg-surface p-6">
+    <section className={`flex flex-col gap-4 ${CARTAO} p-6`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="rotulo text-muted">Por tipo de pergunta</span>
       </div>

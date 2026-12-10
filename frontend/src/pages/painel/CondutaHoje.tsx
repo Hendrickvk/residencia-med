@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Brain, Check, Layers, type LucideIcon, PencilLine } from "lucide-react";
 import { useState } from "react";
 import { plural } from "../../lib/cartoes";
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "../../lib/estilos";
+import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO } from "../../lib/estilos";
 import { atraso } from "../../lib/movimento";
 import { estimarDuracao } from "../../lib/prazo";
 import { definirMetaRevisao } from "../../lib/revisao";
@@ -116,7 +116,7 @@ export function CondutaHoje({ revisao, cartoesHoje, prioridade, onRevisar, onEst
   const primario = passos.find((p) => p.estado === "pendente" && p.acao)?.chave;
 
   return (
-    <section className="rounded-card border border-line bg-surface">
+    <section className={`${CARTAO}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line-soft px-5 py-3.5 sm:px-6">
         <h2 className="rotulo text-muted">Conduta de hoje</h2>
         {/* A meta mora aqui porque é ela que decide quantos casos entram na

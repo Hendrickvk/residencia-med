@@ -3,6 +3,7 @@ import { EtiquetaPct } from "../../components/EtiquetaPct";
 import { formatarPctBR } from "../../lib/format";
 import { atraso } from "../../lib/movimento";
 import type { ProgressoSemana as Dados, TemaDaSemana } from "../../lib/types";
+import { CARTAO } from "../../lib/estilos";
 
 // Mesma quantidade das prioridades, o outro atalho de tema do Painel.
 const QUANTIDADE = 10;
@@ -21,7 +22,7 @@ function dataCurta(iso: string): string {
 export function ProgressoSemana({ semana, onPraticar }: Props) {
   const pct = semana.novas ? (100 * semana.acertos) / semana.novas : 0;
   return (
-    <section className="flex flex-col gap-4 rounded-card border border-line bg-surface p-6">
+    <section className={`flex flex-col gap-4 ${CARTAO} p-6`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="rotulo text-muted">O que mudou nesta semana</span>
         <span className="text-apoio text-muted">

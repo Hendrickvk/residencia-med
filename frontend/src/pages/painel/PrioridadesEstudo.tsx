@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import { BOTAO_SECUNDARIO } from "../../lib/estilos";
+import { BOTAO_SECUNDARIO, CARTAO } from "../../lib/estilos";
 import { formatarPctBR } from "../../lib/format";
 import { atraso } from "../../lib/movimento";
 import { CLASSES_NIVEL, MINIMO_AMOSTRA, nivelTriagem } from "../../lib/triagem";
@@ -17,7 +17,7 @@ interface Props {
 // servidor; aqui só se mostra o motivo de cada tema estar na lista.
 export function PrioridadesEstudo({ prioridades, onPraticar }: Props) {
   return (
-    <section className="flex flex-col gap-4 rounded-card border border-line bg-surface p-6">
+    <section className={`flex flex-col gap-4 ${CARTAO} p-6`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="rotulo text-muted">Onde você ganha mais pontos</span>
       </div>
