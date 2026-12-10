@@ -24,6 +24,7 @@ Limites por conta: 120 leituras e 30 gravações por minuto; ações pesadas
 memória do processo, como os do login — a API roda num processo só.
 """
 
+import datetime
 import hashlib
 import time
 from urllib.parse import urlsplit
@@ -130,6 +131,24 @@ def sessao_admin(admin=Depends(admin_da_requisicao)):
     return {
         "email": admin["email"],
         "ociosidade_minutos": int(db.ADMIN_OCIOSIDADE.total_seconds() // 60),
+    }
+
+
+@router.get("/uso")
+def uso_da_plataforma():
+    """Quem estuda, quanto e com o quê, as questões suspeitas e os erros que o
+    app mandou. É a tela "Uso da plataforma" do Streamlit; as contas dos testes
+    ficam de fora."""
+    metricas = db.metricas_uso()
+    # Os 14 dias inteiros, também os sem ninguém: dia vazio é informação.
+    por_dia = {d["dia"]: d["ativas"] for d in metricas["ativas_por_dia"]}
+    hoje = db.hoje_br()
+    dias = [hoje - datetime.timedelta(days=n) for n in range(13, -1, -1)]
+    return {
+        **metricas,
+        "ativas_por_dia": [{"dia": d, "ativas": por_dia.get(d, 0)} for d in dias],
+        "suspeitas": db.questoes_suspeitas(),
+        "erros": [dict(e) for e in db.erros_front_recentes()],
     }
 
 

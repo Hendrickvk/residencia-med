@@ -2767,7 +2767,7 @@ def metricas_uso(*, dias=30, excluir_testes=True):
             SELECT momento::date AS dia, COUNT(DISTINCT usuario_id) AS ativas
             FROM atividade WHERE momento >= ? AND usuario_id IN ({marcadores})
             GROUP BY 1 ORDER BY 1
-        """, [agora - datetime.timedelta(days=13)] + ids).fetchall()
+        """, [datetime.datetime.combine(agora.date() - datetime.timedelta(days=13), datetime.time.min)] + ids).fetchall()
         simulados = conn.execute(
             f"SELECT COUNT(*) AS n FROM simulados WHERE finalizado_em IS NOT NULL "
             f"AND finalizado_em::timestamp >= ? AND usuario_id IN ({marcadores})", [semana] + ids,
