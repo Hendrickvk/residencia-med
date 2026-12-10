@@ -45,7 +45,14 @@ qualaconduta.com.br {
 
 	handle {
 		root * /var/www/residencia-med/frontend/dist
-		try_files {path} /index.html
+		# As páginas das provas são pastas com index.html dentro
+		# (scripts/gerar_paginas_publicas.py). O `{path}` sozinho não acha
+		# pasta: o Caddy limpa a barra do fim e o padrão passa a casar só com
+		# arquivo — até 10/12 todo /provas/.../ recebia o app, e o Google via
+		# a página redirecionar para a home. O `{path}/` acha a
+		# pasta; sem a barra no pedido, o file_server responde 308 para a
+		# versão com barra, que é a do canonical e a do sitemap.
+		try_files {path} {path}/ /index.html
 		file_server
 	}
 }
@@ -77,11 +84,13 @@ admin.qualaconduta.com.br {
 	reverse_proxy 127.0.0.1:8501
 }
 
-# Endereços antigos e o `www` caem no endereço novo. Redirect temporário (302)
-# de propósito: um 301 fica em cache no navegador e atrapalharia se o endereço
-# mudar de novo.
+# Endereços antigos e o `www` caem no endereço novo. Redirect permanente (301)
+# desde 10/12: com o 302, o Google tratava o `www` como endereço vivo que só
+# está de passagem e o Search Console reclamava de "Página com
+# redirecionamento". O domínio é definitivo, e o risco do cache do 301 no
+# navegador passou a valer menos que o índice.
 www.qualaconduta.com.br, conduta.duckdns.org {
-	redir https://qualaconduta.com.br{uri}
+	redir https://qualaconduta.com.br{uri} permanent
 }
 
 admin.conduta.duckdns.org {
