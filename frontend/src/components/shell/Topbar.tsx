@@ -28,6 +28,19 @@ interface TopbarProps {
   onRever?: () => void;
 }
 
+// A sombra sob a barra de cima só aparece depois que a página rola, como na
+// página inicial: parada no topo, a barra e a página são uma coisa só.
+function useRolou() {
+  const [rolou, setRolou] = useState(false);
+  useEffect(() => {
+    const medir = () => setRolou(window.scrollY > 4);
+    medir();
+    window.addEventListener("scroll", medir, { passive: true });
+    return () => window.removeEventListener("scroll", medir);
+  }, []);
+  return rolou;
+}
+
 // Sublinhado único que desliza até a aba ativa, em vez de um por aba que só
 // liga e desliga. Mede a aba marcada com aria-current (o NavLink põe) depois
 // de cada troca de rota e sempre que a barra muda de largura (fonte
@@ -70,6 +83,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
   const { ativo: emFoco, setSlot } = useFoco();
   const [contaAberta, setContaAberta] = useState(false);
   const menuConta = usePresenca(contaAberta);
+  const rolou = useRolou();
   const { navRef, posicao: posicaoAba, pronto: indicadorPronto } = useIndicadorAba(!emFoco);
   const prova = textoProva(me?.prova_alvo ?? null);
   const abaAtual = indiceDaAba(useLocation().pathname);
@@ -109,7 +123,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface">
+    <header className="vidro-topo top-0 z-30" data-rolou={rolou || undefined}>
       <div className="flex h-16 items-center gap-4 px-4 md:px-6 xl:gap-6 xl:px-10">
         {/* Saída universal: vale também no modo foco, em que as abas somem.
             Nada se perde ao sair — respostas e avaliações são gravadas na hora
@@ -369,7 +383,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
           {/* Pílula solta, como nos apps de celular: não toca as bordas, e o
               conteúdo passa por baixo dela. O destaque do item ativo desliza
               de uma aba à outra. */}
-          <div className="pointer-events-auto mx-auto max-w-md rounded-full border border-line bg-surface p-1.5 shadow-[0_8px_24px_-8px_rgb(0_0_0_/_0.35)]">
+          <div className="vidro-pilula pointer-events-auto mx-auto max-w-md rounded-full border border-line p-1.5 shadow-flutua">
           <div className="relative grid grid-cols-5">
             {NAV.map((item) => (
               <NavLink

@@ -9,14 +9,16 @@
  * cores escolhidas pela pessoa, aplicadas por estilo inline.
  */
 :root {
-  --ground: #f2f3ef;
+  /* Os neutros da página inicial (pages/inicio/landing.css): papel e tinta um
+     pouco mais quentes. `--muted` sobe para 4,9:1 sobre o papel (era 4,4:1). */
+  --ground: #f3f2ee;
   --surface: #ffffff;
-  --ink: #111315;
-  --ink-2: #3e4247;
-  --muted: #6c7178;
-  --faint: #8a8f96;
-  --line: #dfe1dc;
-  --line-soft: #ecede9;
+  --ink: #141414;
+  --ink-2: #45433f;
+  --muted: #6b6963;
+  --faint: #8a877f;
+  --line: #dad7cf;
+  --line-soft: #ecebe6;
   --on-ink: #ffffff;
 
   /* Escala de triagem (§2). */
@@ -95,6 +97,16 @@
   }
   body {
     @apply bg-ground font-sans text-corpo text-ink antialiased;
+  }
+  /* Títulos e números grandes ficam na Archivo, como na página inicial; o
+     resto do texto vai na Inter (font-sans). Os papéis abaixo dependem do eixo
+     de largura da Archivo, que a Inter não tem. */
+  h1,
+  .text-titulo,
+  .text-subtitulo,
+  .text-bloco,
+  .font-extrabold {
+    font-family: theme("fontFamily.display");
   }
   :focus-visible {
     outline: 2px solid var(--focus);
@@ -190,6 +202,7 @@
  */
 @layer components {
   .rotulo {
+    font-family: theme("fontFamily.display");
     font-size: 13px;
     line-height: 1.2;
     font-weight: 700;
@@ -198,6 +211,7 @@
     letter-spacing: 0.06em;
   }
   .num-xl {
+    font-family: theme("fontFamily.display");
     font-size: 88px;
     line-height: 0.88;
     font-weight: 800;
@@ -206,6 +220,7 @@
     font-variant-numeric: tabular-nums;
   }
   .num-lg {
+    font-family: theme("fontFamily.display");
     font-size: 60px;
     line-height: 0.85;
     font-weight: 800;
@@ -214,6 +229,7 @@
     font-variant-numeric: tabular-nums;
   }
   .num-md {
+    font-family: theme("fontFamily.display");
     font-size: 30px;
     line-height: 1.05;
     font-weight: 800;
@@ -226,6 +242,7 @@
      — a largura padrão (estreita) cansava em blocos longos. Escolhida numa
      comparação lado a lado com Literata e Atkinson Hyperlegible (DESIGN_TRIAGEM.md §3). */
   .leitura-enunciado {
+    font-family: theme("fontFamily.display");
     font-size: 17.5px;
     line-height: 1.75;
     font-weight: 400;
@@ -233,6 +250,7 @@
     letter-spacing: 0.005em;
   }
   .leitura-discussao {
+    font-family: theme("fontFamily.display");
     font-size: 16.5px;
     line-height: 1.75;
     font-weight: 400;
@@ -240,6 +258,7 @@
     letter-spacing: 0.005em;
   }
   .marca-texto {
+    font-family: theme("fontFamily.display");
     font-size: 21px;
     line-height: 1;
     font-weight: 800;
@@ -315,5 +334,61 @@
   .presenca {
     opacity: 0;
     transform: translateY(var(--presenca-y, 8px));
+  }
+}
+
+/* Barra de cima de vidro, como a da página inicial: o conteúdo passa por baixo
+   embaçado, e em vez de um fio fixo aparece uma sombra leve só depois que a
+   página rola ([data-rolou]). O vidro fica num ::before, e não no próprio
+   cabeçalho: `backdrop-filter` no cabeçalho viraria o bloco de contenção dos
+   `fixed` de dentro dele (a pílula de abas, o fundo que fecha os menus). */
+.vidro-topo {
+  position: sticky;
+  isolation: isolate;
+}
+.vidro-topo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--ground) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+.vidro-topo::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 14px;
+  pointer-events: none;
+  background: linear-gradient(rgb(20 20 20 / 0.07), rgb(20 20 20 / 0));
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.dark .vidro-topo::after {
+  background: linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0));
+}
+.vidro-topo[data-rolou]::after {
+  opacity: 1;
+}
+/* A pílula de abas do celular, do mesmo material: mais opaca que o topo,
+   porque fica sobre texto que rola. */
+.vidro-pilula {
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .vidro-topo::before {
+    background: var(--ground);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .vidro-pilula {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

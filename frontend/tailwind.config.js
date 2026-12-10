@@ -32,8 +32,12 @@ export default {
         prata: "var(--prata)",
         ouro: "var(--ouro)",
       },
+      // Como na página inicial: Inter no texto e nos controles, Archivo nos
+      // títulos e nos números grandes, IBM Plex Mono nos números de tabela.
       fontFamily: {
-        sans: ["Archivo", "Arial Narrow", "Arial", "sans-serif"],
+        sans: ["Inter", "system-ui", "Arial", "sans-serif"],
+        display: ["Archivo", "Arial Narrow", "Arial", "sans-serif"],
+        mono: ["IBM Plex Mono", "ui-monospace", "monospace"],
       },
       fontSize: {
         titulo: ["44px", { lineHeight: "1.04", letterSpacing: "-0.03em", fontWeight: "800" }],
@@ -42,13 +46,20 @@ export default {
         corpo: ["15.5px", { lineHeight: "1.55", fontWeight: "400" }],
         apoio: ["13.5px", { lineHeight: "1.45", fontWeight: "400" }],
       },
+      // Raios da página inicial: 8px nos botões, 14px no cartão do caso.
       borderRadius: {
-        etq: "3px",
-        col: "4px",
-        btn: "5px",
-        card: "6px",
-        caso: "8px",
+        etq: "4px",
+        col: "6px",
+        btn: "8px",
+        card: "10px",
+        caso: "14px",
         pill: "999px",
+      },
+      // A sombra do cartão do caso na página inicial: um fio embaixo e uma
+      // sombra larga e difusa, em vez de borda. `flutua` é a da pílula de abas.
+      boxShadow: {
+        caso: "0 1px 0 rgb(20 20 20 / 0.06), 0 12px 32px -12px rgb(20 20 20 / 0.18)",
+        flutua: "0 8px 24px -8px rgb(0 0 0 / 0.35)",
       },
       transitionDuration: {
         hover: "120ms",
