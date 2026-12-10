@@ -31,7 +31,7 @@ from api.email import enviar_email  # noqa: E402
 from api.email_modelo import lembrete_revisao, relatorio_diario  # noqa: E402
 
 APP_URL = os.environ.get("APP_URL", "https://qualaconduta.com.br").rstrip("/")
-ADMIN_URL = os.environ.get("ADMIN_URL", "https://admin.qualaconduta.com.br").rstrip("/")
+ADMIN_URL = os.environ.get("ADMIN_URL", f"{APP_URL}/admin").rstrip("/")
 
 
 def lembretes(hoje, enviar):

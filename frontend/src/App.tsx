@@ -1,13 +1,11 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { EsqueletoApp, RequireAuth } from "./components/RequireAuth";
-import { ACERVO } from "./lib/nav";
 import Inicio from "./pages/Inicio";
 import Login from "./pages/Login";
 import Confirmar from "./pages/Confirmar";
 import Senha from "./pages/Senha";
 import NaoEncontrada from "./pages/NaoEncontrada";
-import { PermaneceNoStreamlit } from "./pages/PermaneceNoStreamlit";
 
 // O app por trás do login vem sob demanda. Quem chega pela página pública — o
 // link compartilhado, quase sempre no celular — baixava o app inteiro (533 KB)
@@ -145,11 +143,6 @@ export default function App() {
           <Route path="/admin/questoes/nova" element={<AdminFormulario />} />
           <Route path="/admin/questoes/:id/editar" element={<AdminFormulario />} />
           <Route path="/admin/questoes/importar" element={<AdminImportar />} />
-          {/* Fase 7 do MIGRACAO.md §5: as telas do Acervo ficam no Streamlit
-              e não ganham rota React própria. */}
-          {ACERVO.map((item) => (
-            <Route key={item.path} path={item.path} element={<PermaneceNoStreamlit titulo={item.label} />} />
-          ))}
           <Route path="*" element={<Navigate to="/painel" replace />} />
         </Route>
       </Route>

@@ -6,8 +6,8 @@ from conduta import db
 from api.deps import usuario_atual
 from api.schemas import RelatoIn
 
-# Cadastro, edição, importação e imagens de questões são telas do Streamlit
-# (app.py), que chama db.py direto — por isso não existem rotas de escrita aqui.
+# Só leitura e relato: cadastro, edição, importação e imagens de questões são
+# do admin (api/routers/admin.py).
 router = APIRouter(prefix="/questoes", tags=["questoes"])
 
 
