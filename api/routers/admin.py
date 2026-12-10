@@ -37,7 +37,7 @@ from starlette.concurrency import run_in_threadpool
 
 from conduta import db, importador_questoes
 from api.routers.auth import APP_URL
-from api.schemas import IMAGEM_MAX_BYTES, QuestaoAdminIn
+from api.schemas import IMAGEM_MAX_BYTES, MarcaExplicacaoIn, QuestaoAdminIn
 from api.security import COOKIE_NOME, VIA_GOOGLE, ler_sessao
 from api.serialize import questao_publica
 
@@ -395,6 +395,24 @@ async def importar_planilha(request: Request, admin=Depends(admin_da_requisicao)
         db.importar_questoes_admin, analise["prontas"], admin=admin, arquivo=hashlib.sha256(dados).hexdigest()
     )
     return _resumo(analise)
+
+
+@router.get("/revisao/edicoes")
+def edicoes_da_revisao():
+    return {"edicoes": db.edicoes_para_revisar()}
+
+
+@router.get("/revisao")
+def revisao_da_edicao(banca: str = Query(..., max_length=40), edicao: str = Query(..., max_length=40)):
+    return {"questoes": db.marcas_da_edicao(banca, edicao)}
+
+
+@router.put("/revisao/{questao_id}")
+def marcar_explicacao(questao_id: int, dados: MarcaExplicacaoIn, admin=Depends(admin_da_requisicao)):
+    nota = dados.nota.replace("\x00", "").strip()
+    if not db.marcar_explicacao(questao_id, dados.status, nota, admin=admin):
+        raise HTTPException(status.HTTP_410_GONE, "Não há questão com este id.")
+    return {"ok": True}
 
 
 @router.post("/sair")

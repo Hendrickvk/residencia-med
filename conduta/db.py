@@ -1335,6 +1335,17 @@ def init_db(forcar=False):
         # recusa UPDATE, DELETE e TRUNCATE. Não segura quem tem o dono da
         # tabela na mão (esse apaga o gatilho); segura o código do próprio app,
         # que é de onde viria um "conserto" que reescreve a história.
+        # Marcas da revisão das explicações (admin no app): uma por questão, a
+        # última vale. O histórico fica em `admin_acoes`.
+        c.execute("""
+        CREATE TABLE IF NOT EXISTS revisao_explicacoes (
+            questao_id INTEGER PRIMARY KEY REFERENCES questoes(id) ON DELETE CASCADE,
+            status TEXT NOT NULL CHECK (status IN ('ok', 'ajustar')),
+            nota TEXT NOT NULL DEFAULT '',
+            em TIMESTAMP NOT NULL
+        )
+        """)
+
         c.execute("""
         CREATE TABLE IF NOT EXISTS admin_acoes (
             id BIGSERIAL PRIMARY KEY,
@@ -1543,6 +1554,54 @@ def salvar_questao_admin(questao_id, campos: dict, *, admin, imagem=None, remove
             antes=None if antes is None else dict(antes), depois=dict(depois), ip=admin["ip"], conn=conn,
         )
     return questao_id
+
+
+def edicoes_para_revisar() -> list:
+    """As edições oficiais com quantas explicações já foram revisadas."""
+    with get_conn() as conn:
+        return conn.execute("""
+            SELECT qp.banca, qp.edicao, COUNT(*) AS total,
+                   COUNT(r.questao_id) AS revisadas,
+                   COUNT(*) FILTER (WHERE r.status = 'ajustar') AS ajustar
+            FROM questoes_provas qp
+            JOIN questoes q ON q.id = qp.questao_id AND q.arquivada_em IS NULL
+            LEFT JOIN revisao_explicacoes r ON r.questao_id = q.id
+            GROUP BY qp.banca, qp.edicao
+            ORDER BY qp.edicao DESC, qp.banca
+        """).fetchall()
+
+
+def marcas_da_edicao(banca, edicao) -> list:
+    """As questões da edição na ordem do caderno, cada uma com a sua marca."""
+    with get_conn() as conn:
+        return conn.execute("""
+            SELECT q.id, qp.numero_prova AS numero, r.status, r.nota, r.em
+            FROM questoes_provas qp
+            JOIN questoes q ON q.id = qp.questao_id AND q.arquivada_em IS NULL
+            LEFT JOIN revisao_explicacoes r ON r.questao_id = q.id
+            WHERE qp.banca = ? AND qp.edicao = ?
+            ORDER BY qp.numero_prova
+        """, (banca, edicao)).fetchall()
+
+
+def marcar_explicacao(questao_id, status, nota, *, admin) -> bool:
+    """Grava a marca e a auditoria juntas. False se a questão não existe."""
+    with get_conn() as conn:
+        if conn.execute("SELECT 1 FROM questoes WHERE id = ? FOR UPDATE", (questao_id,)).fetchone() is None:
+            return False
+        antes = conn.execute(
+            "SELECT status, nota FROM revisao_explicacoes WHERE questao_id = ?", (questao_id,)
+        ).fetchone()
+        conn.execute("""
+            INSERT INTO revisao_explicacoes (questao_id, status, nota, em) VALUES (?, ?, ?, ?)
+            ON CONFLICT (questao_id) DO UPDATE SET status = excluded.status, nota = excluded.nota, em = excluded.em
+        """, (questao_id, status, nota, agora_br()))
+        registrar_acao_admin(
+            usuario_id=admin["id"], email=admin["email"], acao="revisar_explicacao", alvo=questao_id,
+            antes=None if antes is None else dict(antes), depois={"status": status, "nota": nota},
+            ip=admin["ip"], conn=conn,
+        )
+    return True
 
 
 def enunciados_existentes(enunciados) -> set:
