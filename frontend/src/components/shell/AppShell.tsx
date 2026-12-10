@@ -22,8 +22,8 @@ import { Topbar } from "./Topbar";
 // `overflow-x-clip`: a tela que entra de lado passa 12px da borda durante a
 // entrada, e sem isto o celular ganhava rolagem lateral por 200ms. `clip`, e
 // não `hidden`, para não virar contêiner de rolagem (quebraria o `sticky` de
-// dentro). Abaixo de 1024px o fim da página reserva a barra de abas do rodapé
-// (56px e a área segura), menos no modo foco, em que ela some. Componente à
+// dentro). Abaixo de 1024px o fim da página reserva a pílula de abas do rodapé
+// (e a área segura), menos no modo foco, em que ela some. Componente à
 // parte porque o modo foco só se lê de dentro do `FocoProvider`.
 function Principal({ children }: { children: ReactNode }) {
   const { ativo: emFoco } = useFoco();

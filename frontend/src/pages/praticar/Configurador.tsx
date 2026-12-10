@@ -253,7 +253,7 @@ export default function Configurador({ onIniciar, areaInicial }: Props) {
           </div>
         )}
 
-        {/* No celular o rodapé gruda acima da barra de abas (56px + área segura):
+        {/* No celular o rodapé gruda acima da pílula de abas (e da área segura):
             o formulário é longo, e o botão ficava abaixo da dobra — e a contagem,
             que responde a cada filtro, fora de vista enquanto se mexia nele.
             `-mx-6` estica a faixa até a borda do cartão (`p-6` no celular). */}
