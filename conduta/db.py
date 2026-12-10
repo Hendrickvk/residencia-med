@@ -1545,6 +1545,43 @@ def salvar_questao_admin(questao_id, campos: dict, *, admin, imagem=None, remove
     return questao_id
 
 
+def enunciados_existentes(enunciados) -> set:
+    """{(area_id, enunciado)} dos que já estão no banco, arquivadas inclusive."""
+    if not enunciados:
+        return set()
+    with get_conn() as conn:
+        linhas = conn.execute(
+            "SELECT area_id, enunciado FROM questoes WHERE enunciado = ANY(?)", (list(enunciados),)
+        ).fetchall()
+    return {(l["area_id"], l["enunciado"]) for l in linhas}
+
+
+def importar_questoes_admin(questoes, *, admin, arquivo=None) -> list:
+    """Grava o lote importado numa transação só, com uma linha de auditoria que
+    lista os ids: entra tudo ou nada. Devolve os ids."""
+    colunas = ["area_id", "especialidade_id", "subtopico_id", "enunciado", "alternativas",
+               "resposta_correta", "explicacao", "banca", "ano", "tipo_pergunta", "criada_em"]
+    criada_em = agora_br().isoformat()
+    ids = []
+    with get_conn() as conn:
+        for inicio in range(0, len(questoes), 200):
+            lote = questoes[inicio:inicio + 200]
+            valores = []
+            for q in lote:
+                linha = {**q, "alternativas": json.dumps(q["alternativas"], ensure_ascii=False), "criada_em": criada_em}
+                valores.extend(linha[c] for c in colunas)
+            marcas = "(" + ", ".join("?" * len(colunas)) + ")"
+            ids += [l["id"] for l in conn.execute(
+                f"INSERT INTO questoes ({', '.join(colunas)}) VALUES {', '.join([marcas] * len(lote))} RETURNING id",
+                valores,
+            ).fetchall()]
+        registrar_acao_admin(
+            usuario_id=admin["id"], email=admin["email"], acao="importar_questoes", alvo=len(ids),
+            depois={"arquivo_sha256": arquivo, "ids": ids}, ip=admin["ip"], conn=conn,
+        )
+    return ids
+
+
 def arquivar_questao_admin(questao_id, *, arquivar: bool, admin) -> bool:
     """Arquiva (ou traz de volta) uma questão, com a auditoria na mesma
     transação: ao arquivar, a questão inteira, imagem inclusive. Devolve False

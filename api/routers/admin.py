@@ -32,9 +32,10 @@ import json
 import time
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from starlette.concurrency import run_in_threadpool
 
-from conduta import db
+from conduta import db, importador_questoes
 from api.routers.auth import APP_URL
 from api.schemas import IMAGEM_MAX_BYTES, QuestaoAdminIn
 from api.security import COOKIE_NOME, VIA_GOOGLE, ler_sessao
@@ -332,6 +333,68 @@ def arquivar_questao(questao_id: int, admin=Depends(admin_da_requisicao)):
 @router.post("/questoes/{questao_id}/restaurar")
 def restaurar_questao(questao_id: int, admin=Depends(admin_da_requisicao)):
     return _mudar_arquivo(questao_id, False, admin)
+
+
+@router.get("/questoes/importar/modelo")
+def modelo_de_planilha():
+    return Response(
+        importador_questoes.gerar_template_bytes(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="modelo_importacao_questoes.xlsx"'},
+    )
+
+
+async def _arquivo_enviado(request: Request) -> bytes:
+    """O corpo é o arquivo cru, lido aos pedaços para parar no teto."""
+    maximo = importador_questoes.ARQUIVO_MAX_BYTES
+    grande = HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Arquivo grande demais. O teto é 5 MB.")
+    if int(request.headers.get("content-length") or 0) > maximo:
+        raise grande
+    dados = bytearray()
+    async for bloco in request.stream():
+        dados += bloco
+        if len(dados) > maximo:
+            raise grande
+    return bytes(dados)
+
+
+def _analisar(dados: bytes) -> dict:
+    try:
+        return importador_questoes.analisar(importador_questoes.ler_arquivo(dados))
+    except importador_questoes.PlanilhaInvalida as erro:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(erro))
+
+
+def _resumo(analise: dict) -> dict:
+    return {
+        "total": analise["total"],
+        "novas": len(analise["prontas"]),
+        "duplicadas": analise["duplicadas"],
+        "erros": [{"linha": linha, "motivo": motivo} for linha, motivo in analise["erros"]],
+    }
+
+
+@router.post("/questoes/importar/previa")
+async def previa_da_importacao(request: Request):
+    """Lê e confere a planilha sem gravar nada."""
+    analise = await run_in_threadpool(_analisar, await _arquivo_enviado(request))
+    amostra = [
+        {k: q[k] for k in ("linha", "area", "enunciado", "resposta_correta")} for q in analise["prontas"][:20]
+    ]
+    return {**_resumo(analise), "amostra": amostra}
+
+
+@router.post("/questoes/importar", dependencies=[Depends(limite_extra("importar", 10, 3600))])
+async def importar_planilha(request: Request, admin=Depends(admin_da_requisicao)):
+    """Confere de novo (o banco pode ter mudado desde a prévia) e grava."""
+    dados = await _arquivo_enviado(request)
+    analise = await run_in_threadpool(_analisar, dados)
+    if not analise["prontas"]:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Não há questão nova para importar nesse arquivo.")
+    await run_in_threadpool(
+        db.importar_questoes_admin, analise["prontas"], admin=admin, arquivo=hashlib.sha256(dados).hexdigest()
+    )
+    return _resumo(analise)
 
 
 @router.post("/sair")

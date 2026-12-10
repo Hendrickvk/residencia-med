@@ -19,10 +19,25 @@ area | especialidade | tema | enunciado | alternativa_a | alternativa_b
 - `resposta_correta` deve ser a letra (A, B, C, D ou E).
 """
 
+import csv
 import io
-import pandas as pd
+import zipfile
+
+import openpyxl
 
 from conduta import db
+
+# Tetos da importação pelo app: o servidor tem pouca memória.
+ARQUIVO_MAX_BYTES = 5 * 1024 * 1024
+LINHAS_MAX = 2000
+# Um .xlsx é um zip: 5 MB podem abrir em centenas.
+_XLSX_ABERTO_MAX_BYTES = 40 * 1024 * 1024
+# Planilha com formatação sobrando traz milhares de linhas vazias.
+_LINHAS_LIDAS_MAX = 20_000
+
+
+class PlanilhaInvalida(ValueError):
+    """A planilha inteira não serve; a mensagem vai para a tela."""
 
 # Aceita variações comuns de nome de coluna / acentuação, para não travar
 # a importação por causa de um cabeçalho digitado diferente.
@@ -68,128 +83,185 @@ COLUNAS_OBRIGATORIAS = [
 ]
 
 
-def _normalizar_colunas(df: pd.DataFrame) -> pd.DataFrame:
-    novas_colunas = {}
-    for col in df.columns:
-        chave = str(col).strip().lower().replace(" ", "_")
-        novas_colunas[col] = COLUNAS_ACEITAS.get(chave, chave)
-    return df.rename(columns=novas_colunas)
+def _nome_da_coluna(cabecalho) -> str:
+    chave = str(cabecalho if cabecalho is not None else "").strip().lower().replace(" ", "_")
+    return COLUNAS_ACEITAS.get(chave, chave)
 
 
-def ler_planilha(arquivo, nome_arquivo: str) -> pd.DataFrame:
-    """`arquivo` pode ser um caminho ou um objeto tipo arquivo (ex: o que
-    vem do st.file_uploader do Streamlit)."""
+def _texto(valor) -> str:
+    if valor is None:
+        return ""
+    if isinstance(valor, float) and valor.is_integer():
+        valor = int(valor)  # o Excel guarda 2024 como 2024.0
+    return str(valor).replace("\x00", "").strip()
+
+
+def _linhas_do_csv(dados: bytes):
+    try:
+        texto = dados.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        texto = dados.decode("cp1252", errors="replace")  # CSV salvo pelo Excel no Windows
+    cabecalho = texto.split("\n", 1)[0]
+    separador = ";" if cabecalho.count(";") > cabecalho.count(",") else ","
+    csv.field_size_limit(ARQUIVO_MAX_BYTES)
+    return csv.reader(io.StringIO(texto, newline=""), delimiter=separador)
+
+
+def _linhas_do_xlsx(dados: bytes):
+    with zipfile.ZipFile(io.BytesIO(dados)) as z:
+        if sum(parte.file_size for parte in z.infolist()) > _XLSX_ABERTO_MAX_BYTES:
+            raise PlanilhaInvalida("A planilha é grande demais depois de descompactada.")
+    pasta = openpyxl.load_workbook(io.BytesIO(dados), read_only=True, data_only=True)
+    yield from pasta.worksheets[0].iter_rows(values_only=True)
+
+
+def ler_arquivo(dados: bytes) -> list:
+    """O arquivo enviado pelo app, como [(número da linha, {coluna: texto})].
+    O formato sai do conteúdo (um .xlsx começa com a assinatura de zip)."""
+    try:
+        brutas = iter(_linhas_do_xlsx(dados) if dados[:4] == b"PK\x03\x04" else _linhas_do_csv(dados))
+        colunas = [_nome_da_coluna(c) for c in next(brutas, [])]
+        faltando = [c for c in COLUNAS_OBRIGATORIAS if c not in colunas]
+        if faltando:
+            raise PlanilhaInvalida("Faltam colunas obrigatórias na planilha: " + ", ".join(faltando))
+        linhas = []
+        for numero, bruta in enumerate(brutas, start=2):
+            if numero > _LINHAS_LIDAS_MAX:
+                raise PlanilhaInvalida("A planilha tem linhas demais. Apague as vazias do fim.")
+            valores = [_texto(v) for v in bruta]
+            if not any(valores):
+                continue
+            if len(linhas) >= LINHAS_MAX:
+                raise PlanilhaInvalida(f"A planilha passa de {LINHAS_MAX} linhas. Divida em mais arquivos.")
+            linhas.append((numero, dict(zip(colunas, valores))))
+    except PlanilhaInvalida:
+        raise
+    except Exception:
+        raise PlanilhaInvalida("Não consegui ler o arquivo. Envie um .xlsx ou um .csv.")
+    if not linhas:
+        raise PlanilhaInvalida("A planilha não tem nenhuma linha preenchida.")
+    return linhas
+
+
+def ler_planilha(arquivo, nome_arquivo: str):
+    """Para o admin no Streamlit. `arquivo` pode ser um caminho ou um objeto
+    tipo arquivo (o que vem do st.file_uploader)."""
+    import pandas as pd
+
     if nome_arquivo.lower().endswith(".csv"):
         df = pd.read_csv(arquivo, dtype=str, keep_default_na=False)
     else:
         df = pd.read_excel(arquivo, dtype=str)
         df = df.fillna("")
-    return _normalizar_colunas(df)
+    return df.rename(columns={col: _nome_da_coluna(col) for col in df.columns})
 
 
-def validar_planilha(df: pd.DataFrame):
+def validar_planilha(df):
     """Retorna lista de colunas obrigatórias que estão faltando."""
     faltando = [c for c in COLUNAS_OBRIGATORIAS if c not in df.columns]
     return faltando
 
 
-def importar(df: pd.DataFrame):
-    """
-    Importa todas as linhas válidas da planilha para o banco.
+def analisar(linhas) -> dict:
+    """Confere cada linha sem gravar nada. Devolve {"total", "prontas",
+    "duplicadas": [número da linha], "erros": [(número, motivo)]}; cada item de
+    `prontas` tem a `linha`, o nome da `area` e os campos da questão."""
+    prontas, duplicadas, erros = [], [], []
+    ids_da_classe, temas_da_area = {}, {}
 
-    Retorna um relatório:
-        {
-            "total": int,
-            "importadas": int,
-            "duplicadas": int,
-            "erros": [ (numero_da_linha, motivo), ... ],
-        }
-    """
-    relatorio = {"total": len(df), "importadas": 0, "duplicadas": 0, "erros": []}
+    for linha_num, row in linhas:
+        v = {chave: _texto(row.get(chave)) for chave in set(COLUNAS_ACEITAS.values())}
+        alternativas = {letra: v[f"alternativa_{letra.lower()}"] for letra in "ABCDE"}
+        if not alternativas["E"]:
+            del alternativas["E"]
+        resposta_correta = v["resposta_correta"].upper()
+        ano = None
+        if v["ano"]:
+            try:
+                ano = int(float(v["ano"]))
+            except (ValueError, OverflowError):
+                ano = 0
 
-    for i, row in df.iterrows():
-        linha_num = i + 2  # +2 = cabeçalho (linha 1) + índice 0-based
-
-        area_nome = str(row.get("area", "")).strip()
-        enunciado = str(row.get("enunciado", "")).strip()
-        alt_a = str(row.get("alternativa_a", "")).strip()
-        alt_b = str(row.get("alternativa_b", "")).strip()
-        alt_c = str(row.get("alternativa_c", "")).strip()
-        alt_d = str(row.get("alternativa_d", "")).strip()
-        alt_e = str(row.get("alternativa_e", "")).strip()
-        resposta_correta = str(row.get("resposta_correta", "")).strip().upper()
-        explicacao = str(row.get("explicacao", "")).strip()
-        banca = str(row.get("banca", "")).strip()
-        especialidade_nome = str(row.get("especialidade", "")).strip()
-        subtopico_nome = str(row.get("subtopico", "")).strip()
-        tipo_pergunta = str(row.get("tipo_pergunta", "")).strip()
-        ano_raw = str(row.get("ano", "")).strip()
-
-        if not area_nome:
-            relatorio["erros"].append((linha_num, "Área em branco"))
-            continue
-        if not enunciado:
-            relatorio["erros"].append((linha_num, "Enunciado em branco"))
-            continue
-        if not all([alt_a, alt_b, alt_c, alt_d]):
-            relatorio["erros"].append((linha_num, "Faltam alternativas A a D"))
-            continue
-
-        alternativas = {"A": alt_a, "B": alt_b, "C": alt_c, "D": alt_d}
-        if alt_e:
-            alternativas["E"] = alt_e
-
-        if resposta_correta not in alternativas:
-            relatorio["erros"].append(
-                (linha_num, f"resposta_correta inválida: '{resposta_correta}' (use A-{'E' if alt_e else 'D'})")
-            )
+        motivo = None
+        if not v["area"]:
+            motivo = "Área em branco"
+        elif not v["enunciado"]:
+            motivo = "Enunciado em branco"
+        elif not all(alternativas[letra] for letra in "ABCD"):
+            motivo = "Faltam alternativas A a D"
+        elif resposta_correta not in alternativas:
+            motivo = (f"resposta_correta inválida: '{resposta_correta[:20]}' "
+                      f"(use A-{'E' if 'E' in alternativas else 'D'})")
+        elif v["tipo_pergunta"] not in db.TIPOS_PERGUNTA:
+            motivo = "tipo inválido: '%s' (use %s)" % (v["tipo_pergunta"][:40], ", ".join(db.TIPOS_PERGUNTA))
+        elif ano is not None and not 1990 <= ano <= 2100:
+            motivo = f"ano inválido: '{v['ano'][:20]}'"
+        elif len(v["enunciado"]) > 20_000 or len(v["explicacao"]) > 30_000 or len(v["banca"]) > 40:
+            motivo = "Texto longo demais (enunciado 20.000, explicação 30.000, banca 40 caracteres)"
+        elif any(len(texto) > 5_000 for texto in alternativas.values()):
+            motivo = "Alternativa com mais de 5.000 caracteres"
+        if motivo:
+            erros.append((linha_num, motivo))
             continue
 
-        if tipo_pergunta not in db.TIPOS_PERGUNTA:
-            relatorio["erros"].append(
-                (linha_num, "tipo inválido: '%s' (use %s)" % (tipo_pergunta, ", ".join(db.TIPOS_PERGUNTA)))
-            )
+        classe = db.classificar_area_especialidade(v["area"], v["especialidade"] or None)
+        if classe is None:
+            erros.append((linha_num, f"Área '{v['area'][:60]}' não corresponde a nenhuma grande área ou especialidade"))
             continue
-
-        try:
-            ano = int(float(ano_raw)) if ano_raw else None
-        except ValueError:
-            ano = None
-
-        ids = db.resolver_area_especialidade(area_nome, especialidade=especialidade_nome or None)
-        if ids is None:
-            relatorio["erros"].append(
-                (linha_num, f"Área '{area_nome}' não corresponde a nenhuma grande área ou especialidade")
-            )
-            continue
-        area_id, especialidade_id = ids
+        if classe not in ids_da_classe:
+            ids_da_classe[classe] = db.resolver_area_especialidade(v["area"], v["especialidade"] or None)
+        area_id, especialidade_id = ids_da_classe[classe]
         subtopico_id = None
-        if subtopico_nome:
-            tema = db.obter_tema(area_id, subtopico_nome)
+        if v["subtopico"]:
+            if area_id not in temas_da_area:
+                temas_da_area[area_id] = {db.normalizar_nome(t["nome"]): t for t in db.listar_temas(area_id)}
+            tema = temas_da_area[area_id].get(db.normalizar_nome(v["subtopico"]))
             if tema is None:
-                relatorio["erros"].append((linha_num, f"Tema '{subtopico_nome}' não é um dos temas da área"))
+                erros.append((linha_num, f"Tema '{v['subtopico'][:60]}' não é um dos temas da área"))
                 continue
             subtopico_id = tema["id"]
             especialidade_id = especialidade_id or tema["especialidade_id"]
 
-        if db.questao_ja_existe(area_id, enunciado):
-            relatorio["duplicadas"] += 1
-            continue
+        prontas.append({
+            "linha": linha_num, "area": classe[0], "area_id": area_id, "especialidade_id": especialidade_id,
+            "subtopico_id": subtopico_id, "enunciado": v["enunciado"], "alternativas": alternativas,
+            "resposta_correta": resposta_correta, "explicacao": v["explicacao"], "banca": v["banca"],
+            "ano": ano, "tipo_pergunta": v["tipo_pergunta"],
+        })
 
+    # Duplicada: mesmo enunciado na mesma área, no banco ou antes no arquivo.
+    vistas = db.enunciados_existentes([q["enunciado"] for q in prontas])
+    novas = []
+    for q in prontas:
+        chave = (q["area_id"], q["enunciado"])
+        if chave in vistas:
+            duplicadas.append(q["linha"])
+        else:
+            vistas.add(chave)
+            novas.append(q)
+
+    return {"total": len(linhas), "prontas": novas, "duplicadas": duplicadas, "erros": erros}
+
+
+def importar(df):
+    """Grava as linhas válidas (admin no Streamlit). Retorna
+    {"total", "importadas", "duplicadas", "erros": [(linha, motivo)]}."""
+    # +2 = cabeçalho (linha 1) + índice 0-based
+    analise = analisar([(i + 2, row) for i, row in enumerate(df.to_dict("records"))])
+    for q in analise["prontas"]:
         db.criar_questao(
-            area_id, subtopico_id, enunciado, alternativas,
-            resposta_correta, explicacao, banca, ano, especialidade_id=especialidade_id,
-            tipo_pergunta=tipo_pergunta,
+            q["area_id"], q["subtopico_id"], q["enunciado"], q["alternativas"], q["resposta_correta"],
+            q["explicacao"], q["banca"], q["ano"], especialidade_id=q["especialidade_id"],
+            tipo_pergunta=q["tipo_pergunta"],
         )
-        relatorio["importadas"] += 1
-
-    return relatorio
+    return {"total": analise["total"], "importadas": len(analise["prontas"]),
+            "duplicadas": len(analise["duplicadas"]), "erros": analise["erros"]}
 
 
 def gerar_template_bytes() -> bytes:
     """Gera um .xlsx modelo (com um exemplo preenchido) para o usuário
     baixar, preencher e reimportar."""
-    df = pd.DataFrame([{
+    exemplo = {
         "area": "Clínica Médica",
         "especialidade": "Cardiologia",
         "tema": "Arritmias",
@@ -206,8 +278,12 @@ def gerar_template_bytes() -> bytes:
                        "independentemente do tempo de anticoagulação.",
         "banca": "ENAMED",
         "ano": 2024,
-    }])
+    }
+    pasta = openpyxl.Workbook()
+    aba = pasta.active
+    aba.title = "questoes"
+    aba.append(list(exemplo))
+    aba.append(list(exemplo.values()))
     buffer = io.BytesIO()
-    with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
-        df.to_excel(writer, index=False, sheet_name="questoes")
+    pasta.save(buffer)
     return buffer.getvalue()
