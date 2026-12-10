@@ -2803,7 +2803,9 @@ def listar_relatos(*, pendentes=True, limite=200):
         return conn.execute(f"""
             SELECT r.id, r.questao_id, r.parte, r.comentario, r.criado_em, r.resolvido_em,
                    u.email AS usuario, q.banca, q.edicao, q.numero_prova,
-                   substr(q.enunciado, 1, 90) AS trecho
+                   substr(q.enunciado, 1, 90) AS trecho,
+                   q.enunciado, q.alternativas, q.resposta_correta, q.explicacao,
+                   (q.imagem IS NOT NULL) AS tem_imagem
             FROM relatos_questao r
             JOIN usuarios u ON u.id = r.usuario_id
             JOIN questoes q ON q.id = r.questao_id
@@ -2820,12 +2822,29 @@ def contar_relatos_pendentes():
         ).fetchone()["n"]
 
 
-def resolver_relato(relato_id):
+def resolver_relato(relato_id, *, admin=None) -> bool:
+    """Marca o relato como resolvido; a aluna é avisada no próximo acesso.
+    Devolve False se ele não existe ou já estava resolvido. Com `admin`
+    (o dict do router), a auditoria entra na mesma transação."""
+    agora = agora_br()
     with get_conn() as conn:
-        conn.execute(
-            "UPDATE relatos_questao SET resolvido_em = ? WHERE id = ?",
-            (agora_br(), relato_id),
-        )
+        relato = conn.execute(
+            """
+            UPDATE relatos_questao SET resolvido_em = ?
+            WHERE id = ? AND resolvido_em IS NULL
+            RETURNING questao_id, parte
+            """,
+            (agora, relato_id),
+        ).fetchone()
+        if relato is None:
+            return False
+        if admin is not None:
+            registrar_acao_admin(
+                usuario_id=admin["id"], email=admin["email"], acao="resolver_relato", alvo=relato_id,
+                antes={"resolvido_em": None}, depois={**dict(relato), "resolvido_em": agora},
+                ip=admin["ip"], conn=conn,
+            )
+    return True
 
 
 def relatos_resolvidos_a_avisar(usuario_id):
