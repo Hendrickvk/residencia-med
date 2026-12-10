@@ -41,6 +41,12 @@
 
   --focus: #2d6cd2;
 
+  /* O amarelo dos botões da página inicial: só no convite a criar conta, nas
+     páginas abertas. Não é nível de triagem (o "Urgente" é --t3). */
+  --destaque: #f2b705;
+  --destaque-hover: #ffc82e;
+  --on-destaque: #141414;
+
   /* Véu do baralho (lib/paleta.ts): quanto do tom do meio da família entra
      misturado ao papel. Por tema, porque a mesma proporção some no escuro. */
   --veu-pasta: 20%;
@@ -82,6 +88,10 @@
   --veu-pasta: 30%;
 
   --focus: #5b8fea;
+
+  --destaque: #f2b705;
+  --destaque-hover: #ffc82e;
+  --on-destaque: #141414;
 
   --bronze: #cf9a66;
   --prata: #aab2ba;

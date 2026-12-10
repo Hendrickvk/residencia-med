@@ -12,7 +12,7 @@ import { CriarCartao } from "../../components/CriarCartao";
 import { RelatarErro } from "../../components/RelatarErro";
 import { TextoDiscussao } from "../../components/TextoDiscussao";
 import { api, ApiError } from "../../lib/api";
-import { ACAO_DA_VEZ, BOTAO_PRIMARIO, PRESSAO } from "../../lib/estilos";
+import { ACAO_DA_VEZ, BOTAO_PRIMARIO, CARTAO_CASO, PRESSAO } from "../../lib/estilos";
 import { BarraFoco } from "../../lib/foco";
 import { formatarMMSS } from "../../lib/format";
 import { zerarGanhos } from "../../lib/ganhos";
@@ -432,7 +432,7 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
             </div>
           </div>
 
-          <div className="flex flex-col gap-6 rounded-caso border border-line bg-surface p-6 md:px-11 md:py-9">
+          <div className={`flex flex-col gap-6 ${CARTAO_CASO} p-6 md:px-11 md:py-9`}>
             {/* Sem limite em ch: o texto vai até a borda das alternativas, e é a coluna
                 de 680px que mantém a linha curta (DESIGN_TRIAGEM.md §5). */}
             <TextoEnunciado texto={questaoAtual.enunciado} />

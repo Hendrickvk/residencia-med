@@ -74,3 +74,16 @@ export function rolarParaTopo() {
 export function atraso(indice: number, passoMs = 35, tetoMs = 420): React.CSSProperties {
   return { animationDelay: `${Math.min(indice * passoMs, tetoMs)}ms` };
 }
+
+// A sombra sob a barra de cima só aparece depois que a página rola, como na
+// página inicial: parada no topo, a barra e a página são uma coisa só.
+export function useRolou() {
+  const [rolou, setRolou] = useState(false);
+  useEffect(() => {
+    const medir = () => setRolou(window.scrollY > 4);
+    medir();
+    window.addEventListener("scroll", medir, { passive: true });
+    return () => window.removeEventListener("scroll", medir);
+  }, []);
+  return rolou;
+}

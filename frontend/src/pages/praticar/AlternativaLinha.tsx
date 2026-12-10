@@ -12,22 +12,23 @@ interface Props {
   disabled: boolean;
 }
 
-// Nos estados com borda de 2px o padding perde 1px, para a linha não crescer
-// na hora da revelação (DESIGN_TRIAGEM.md §4).
+// Como as alternativas da página inicial: linhas cheias, sem borda, e a
+// revelação marcada por uma faixa de 3px à esquerda. Faixa e contorno são
+// sombra interna, então nenhum estado muda o tamanho da linha.
 const caixa: Record<EstadoAlternativa, string> = {
-  normal: "border border-line bg-surface py-3 pl-3 pr-3.5 text-ink hover:border-muted",
-  selecionada: "border-2 border-ink bg-surface py-[11px] pl-[11px] pr-[13px] text-ink",
-  correta: "border-2 border-t4 bg-t4-soft py-[11px] pl-[11px] pr-[13px] text-ink",
-  errada: "border-2 border-t1 bg-t1-soft py-[11px] pl-[11px] pr-[13px] text-ink",
-  neutra: "border border-line bg-surface py-3 pl-3 pr-3.5 text-muted",
+  normal: "bg-ground text-ink hover:bg-line-soft active:bg-line",
+  selecionada: "bg-surface text-ink shadow-[inset_0_0_0_2px_var(--ink)]",
+  correta: "bg-t4-soft text-ink shadow-[inset_3px_0_0_var(--t4)]",
+  errada: "bg-t1-soft text-ink shadow-[inset_3px_0_0_var(--t1)]",
+  neutra: "bg-ground text-muted",
 };
 
 const quadrado: Record<EstadoAlternativa, string> = {
-  normal: "bg-ground text-muted",
+  normal: "bg-surface text-muted",
   selecionada: "bg-ink text-onink",
   correta: "bg-t4 text-t4-on",
   errada: "bg-t1 text-t1-on",
-  neutra: "bg-ground text-faint",
+  neutra: "bg-surface text-faint",
 };
 
 // Estados em que a letra "carimba": remontar o quadrado (chave) replay a
@@ -56,7 +57,7 @@ export function AlternativaLinha({ letra, texto, estado, percentual, onClick, di
       onClick={onClick}
       disabled={disabled}
       aria-pressed={estado === "selecionada"}
-      className={`grid w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3.5 rounded-card text-left text-corpo transition-[background-color,border-color,color,transform] duration-toggle ease-brand ${caixa[estado]} ${
+      className={`grid w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3.5 rounded-card py-3 pl-3 pr-3.5 text-left text-corpo transition-[background-color,box-shadow,color,transform] duration-toggle ease-brand ${caixa[estado]} ${
         disabled ? "cursor-default" : "cursor-pointer active:scale-[0.99]"
       }`}
     >

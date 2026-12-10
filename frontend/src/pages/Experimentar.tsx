@@ -10,8 +10,8 @@ import { TextoDiscussao } from "../components/TextoDiscussao";
 import { TextoEnunciado } from "../components/TextoEnunciado";
 import { ApiError } from "../lib/api";
 import { useMe } from "../lib/auth";
-import { ACAO_DA_VEZ, BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "../lib/estilos";
-import { rolarParaTopo } from "../lib/movimento";
+import { ACAO_DA_VEZ, BOTAO_DESTAQUE, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO_CASO } from "../lib/estilos";
+import { rolarParaTopo, useRolou } from "../lib/movimento";
 import { buscarCasoVisitante, guardarVisto, type CasoVisitante } from "../lib/publico";
 import { seloDasProvas } from "../lib/simulados";
 import { AlternativaLinha, type EstadoAlternativa } from "./praticar/AlternativaLinha";
@@ -37,6 +37,7 @@ export default function Experimentar() {
   const [confirmado, setConfirmado] = useState(false);
   const [placar, setPlacar] = useState({ certos: 0, feitos: 0 });
   const [avancou, setAvancou] = useState(false);
+  const rolou = useRolou();
   // `?q=<id>`: veio da página pública de uma questão (`/provas/<prova>/<n>/`)
   // e quer responder aquela. Vale só para o primeiro caso; os próximos são sorteados.
   const [params] = useSearchParams();
@@ -116,22 +117,25 @@ export default function Experimentar() {
 
   return (
     <div className="min-h-screen bg-ground text-ink">
-      <header className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 md:px-10">
-        <Link to="/" className="flex items-center gap-2.5" aria-label="Conduta, página inicial">
-          <Simbolo />
-          <span className="marca-texto">Conduta</span>
-        </Link>
-        <nav className="flex items-center gap-1.5 sm:gap-2" aria-label="Acesso">
-          <Link
-            to="/login"
-            className="rounded-btn px-3 py-2 text-[15px] font-medium text-ink-2 transition-colors duration-hover ease-brand hover:text-ink"
-          >
-            Entrar
+      {/* O topo da página inicial: vidro, e a sombra só depois que a página rola. */}
+      <header className="vidro-topo top-0 z-30" data-rolou={rolou || undefined}>
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 md:px-10">
+          <Link to="/" className="flex items-center gap-2.5" aria-label="Conduta, página inicial">
+            <Simbolo />
+            <span className="marca-texto">Conduta</span>
           </Link>
-          <Link to="/login?criar" className={`${BOTAO_PRIMARIO} h-10 px-4`}>
-            Criar conta grátis
-          </Link>
-        </nav>
+          <nav className="flex items-center gap-1.5 sm:gap-2" aria-label="Acesso">
+            <Link
+              to="/login"
+              className="rounded-btn px-3 py-2 text-[15px] font-medium text-ink-2 transition-colors duration-hover ease-brand hover:bg-line-soft hover:text-ink"
+            >
+              Entrar
+            </Link>
+            <Link to="/login?criar" className={`${BOTAO_DESTAQUE} h-10 px-4`}>
+              Criar conta grátis
+            </Link>
+          </nav>
+        </div>
       </header>
 
       <main className="mx-auto max-w-[680px] px-4 pb-16 pt-4 md:pt-8">
@@ -173,7 +177,7 @@ export default function Experimentar() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-6 rounded-caso border border-line bg-surface p-6 md:px-11 md:py-9">
+            <div className={`flex flex-col gap-6 ${CARTAO_CASO} p-6 md:px-11 md:py-9`}>
               <TextoEnunciado texto={questao.enunciado} />
 
               <div className="flex flex-col gap-2">
@@ -260,7 +264,7 @@ function Convite() {
 
 function Fim({ placar, mensagem }: { placar: { certos: number; feitos: number }; mensagem: string }) {
   return (
-    <section className="flex animate-entrar flex-col items-start gap-5 rounded-caso border border-line bg-surface p-6 md:p-10">
+    <section className={`flex animate-entrar flex-col items-start gap-5 ${CARTAO_CASO} p-6 md:p-10`}>
       {placar.feitos > 0 ? (
         <>
           <span className="rotulo text-muted">Seu resultado hoje</span>
@@ -281,7 +285,7 @@ function Fim({ placar, mensagem }: { placar: { certos: number; feitos: number };
         mostra onde você perde pontos. Ou volte amanhã para mais casos sem cadastro.
       </p>
       <div className="flex flex-wrap gap-3">
-        <Link to="/login?criar" className={BOTAO_PRIMARIO}>
+        <Link to="/login?criar" className={BOTAO_DESTAQUE}>
           Criar conta grátis
           <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
         </Link>

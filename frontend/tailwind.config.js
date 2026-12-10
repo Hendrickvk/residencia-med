@@ -23,6 +23,7 @@ export default {
         line: { DEFAULT: "var(--line)", soft: "var(--line-soft)" },
         onink: "var(--on-ink)",
         focus: "var(--focus)",
+        destaque: { DEFAULT: "var(--destaque)", hover: "var(--destaque-hover)", on: "var(--on-destaque)" },
         t1: nivel(1),
         t2: nivel(2),
         t3: nivel(3),
