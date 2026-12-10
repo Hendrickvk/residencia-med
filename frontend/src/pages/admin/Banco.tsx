@@ -39,6 +39,7 @@ export default function AdminBanco() {
   const especialidade = params.get("especialidade") ?? "";
   const prova = params.get("prova") ?? "";
   const buscaNoEndereco = params.get("busca") ?? "";
+  const arquivadas = params.get("arquivadas") === "1";
   const pagina = Math.max(1, Number(params.get("pagina")) || 1);
   const [banca, edicao] = prova.split("|");
 
@@ -73,7 +74,7 @@ export default function AdminBanco() {
     staleTime: 5 * 60_000,
   });
   const lista = useQuery({
-    queryKey: ["admin", "banco", area, especialidade, prova, buscaNoEndereco, pagina],
+    queryKey: ["admin", "banco", area, especialidade, prova, buscaNoEndereco, arquivadas, pagina],
     queryFn: () =>
       api.get<Lista>("/admin/questoes", {
         area_id: area,
@@ -81,6 +82,7 @@ export default function AdminBanco() {
         banca,
         edicao,
         busca: buscaNoEndereco,
+        arquivadas: arquivadas || undefined,
         pagina,
       }),
     // A lista anterior fica na tela enquanto a nova chega, e o campo de busca
@@ -108,9 +110,15 @@ export default function AdminBanco() {
     <div className="flex flex-col gap-7">
       <CabecalhoAdmin titulo="Banco de questões." atualizando={isFetching} onAtualizar={atualizar} />
 
-      <Link to="/admin/questoes/nova" className={`${BOTAO_PEQUENO} self-start`}>
-        Nova questão
-      </Link>
+      <div className="flex flex-wrap items-center gap-4">
+        <Link to="/admin/questoes/nova" className={BOTAO_PEQUENO}>
+          Nova questão
+        </Link>
+        <label className="flex items-center gap-2 text-corpo text-ink-2">
+          <input type="checkbox" checked={arquivadas} onChange={(e) => mudar({ arquivadas: e.target.checked ? "1" : "" })} />
+          Ver as arquivadas
+        </label>
+      </div>
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <input

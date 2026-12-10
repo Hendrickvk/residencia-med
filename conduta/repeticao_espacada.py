@@ -293,7 +293,7 @@ def questoes_para_revisar_hoje(*, usuario_id):
             JOIN questoes q ON q.id = r.questao_id
             JOIN areas a ON a.id = q.area_id
             LEFT JOIN especialidades e ON e.id = q.especialidade_id
-            WHERE r.usuario_id = ? AND r.proxima_revisao <= ?
+            WHERE r.usuario_id = ? AND r.proxima_revisao <= ? AND q.arquivada_em IS NULL
             ORDER BY r.proxima_revisao ASC
         """, (usuario_id, _agora())).fetchall()
 
@@ -348,6 +348,7 @@ def contar_fila_revisao(*, usuario_id):
                 UNION
                 SELECT questao_id FROM questoes_marcadas WHERE usuario_id = ?
             ) fila
+            WHERE questao_id NOT IN (SELECT id FROM questoes WHERE arquivada_em IS NOT NULL)
         """, (usuario_id, _agora(), usuario_id)).fetchone()["total"]
 
 
@@ -437,6 +438,7 @@ def previsao_revisoes(*, usuario_id, meta, dias=7):
             SELECT (proxima_revisao::date) AS dia, COUNT(*) AS total FROM revisao
             WHERE usuario_id = ? AND proxima_revisao > ? AND proxima_revisao < ?
               AND questao_id NOT IN (SELECT questao_id FROM questoes_marcadas WHERE usuario_id = ?)
+              AND questao_id NOT IN (SELECT id FROM questoes WHERE arquivada_em IS NOT NULL)
             GROUP BY (proxima_revisao::date)
         """, (usuario_id, agora, fim, usuario_id)).fetchall()
     por_dia = {str(l["dia"])[:10]: l["total"] for l in linhas}
@@ -519,6 +521,7 @@ def estagios_casos(*, usuario_id):
                    COUNT(*) FILTER (WHERE repeticoes > 0 AND intervalo_dias < ?) AS consolidando,
                    COUNT(*) FILTER (WHERE repeticoes > 0 AND intervalo_dias >= ?) AS consolidado
             FROM revisao WHERE usuario_id = ?
+              AND questao_id NOT IN (SELECT id FROM questoes WHERE arquivada_em IS NOT NULL)
         """, (INTERVALO_CONSOLIDADO_DIAS, INTERVALO_CONSOLIDADO_DIAS, usuario_id)).fetchone()
     return {chave: linha[chave] for chave in ("aprendendo", "consolidando", "consolidado")}
 
@@ -679,6 +682,7 @@ def proxima_leva_revisao(*, usuario_id):
         return conn.execute("""
             SELECT (proxima_revisao::date) AS dia, COUNT(*) AS total
             FROM revisao WHERE usuario_id = ? AND proxima_revisao > ?
+              AND questao_id NOT IN (SELECT id FROM questoes WHERE arquivada_em IS NOT NULL)
             GROUP BY (proxima_revisao::date) ORDER BY dia ASC LIMIT 1
         """, (usuario_id, _agora())).fetchone()
 

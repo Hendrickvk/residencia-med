@@ -1308,6 +1308,11 @@ def init_db(forcar=False):
                 )
         c.execute("CREATE INDEX IF NOT EXISTS idx_questoes_especialidade_id ON questoes(especialidade_id)")
         c.execute("ALTER TABLE questoes ADD COLUMN IF NOT EXISTS tipo_pergunta TEXT")  # TIPOS_PERGUNTA
+        # Arquivar no lugar de excluir (admin no app): a questão deixa de ser
+        # servida e contada, e o histórico de quem a respondeu fica. Toda
+        # consulta que oferece questão filtra `arquivada_em IS NULL`
+        # (tests/test_admin_arquivar.py percorre os caminhos).
+        c.execute("ALTER TABLE questoes ADD COLUMN IF NOT EXISTS arquivada_em TIMESTAMP")
 
         # Admin no app (desde 2026-12): a sessão de admin é um registro no
         # servidor, além do cookie, porque o JWT vale 12 h e o admin cai com
@@ -1406,7 +1411,8 @@ def listar_especialidades(area_id=None):
     cada uma tem — as telas escondem do filtro as que estão vazias."""
     query = """
         SELECT e.id, e.area_id, e.nome,
-               (SELECT COUNT(*) FROM questoes q WHERE q.especialidade_id = e.id) AS total_questoes
+               (SELECT COUNT(*) FROM questoes q WHERE q.especialidade_id = e.id\
+                 AND q.arquivada_em IS NULL) AS total_questoes
         FROM especialidades e
     """
     params = []
@@ -1428,7 +1434,7 @@ def listar_temas(area_id, especialidade_id=None):
     query = """
         SELECT s.*, COUNT(q.id) AS total_questoes
         FROM subtopicos s
-        LEFT JOIN questoes q ON q.subtopico_id = s.id
+        LEFT JOIN questoes q ON q.subtopico_id = s.id AND q.arquivada_em IS NULL
         WHERE s.area_id = ? AND s.origem IS NULL
     """
     params = [area_id]
@@ -1539,10 +1545,29 @@ def salvar_questao_admin(questao_id, campos: dict, *, admin, imagem=None, remove
     return questao_id
 
 
+def arquivar_questao_admin(questao_id, *, arquivar: bool, admin) -> bool:
+    """Arquiva (ou traz de volta) uma questão, com a auditoria na mesma
+    transação: ao arquivar, a questão inteira, imagem inclusive. Devolve False
+    se ela não existe ou já está como se pediu."""
+    agora = agora_br()
+    with get_conn() as conn:
+        antes = conn.execute("SELECT * FROM questoes WHERE id = ? FOR UPDATE", (questao_id,)).fetchone()
+        if antes is None or (antes["arquivada_em"] is not None) == arquivar:
+            return False
+        conn.execute("UPDATE questoes SET arquivada_em = ? WHERE id = ?", (agora if arquivar else None, questao_id))
+        registrar_acao_admin(
+            usuario_id=admin["id"], email=admin["email"],
+            acao="arquivar_questao" if arquivar else "restaurar_questao", alvo=questao_id,
+            antes=dict(antes) if arquivar else {"arquivada_em": antes["arquivada_em"]},
+            depois={"arquivada_em": agora if arquivar else None}, ip=admin["ip"], conn=conn,
+        )
+    return True
+
+
 def listar_anos():
     with get_conn() as conn:
         rows = conn.execute(
-            "SELECT DISTINCT ano FROM questoes WHERE ano IS NOT NULL ORDER BY ano DESC"
+            "SELECT DISTINCT ano FROM questoes WHERE ano IS NOT NULL AND arquivada_em IS NULL ORDER BY ano DESC"
         ).fetchall()
         return [r["ano"] for r in rows]
 
@@ -1554,7 +1579,7 @@ def ids_questoes_filtro_pratica(*, usuario_id, area_id=None, subtopico_id=None,
     """Configurador de Praticar (REDESIGN.md §4.2): filtros combináveis além
     de área/especialidade/subtópico — banca, ano, e dois interruptores que
     olham o histórico de respostas do próprio usuário."""
-    condicoes = ["1=1"]
+    condicoes = ["q.arquivada_em IS NULL"]
     params = []
     if area_id:
         condicoes.append("q.area_id = ?")
@@ -1623,7 +1648,7 @@ def obter_questoes_por_ids(ids, *, usuario_id):
         LEFT JOIN especialidades e ON e.id = q.especialidade_id
         LEFT JOIN subtopicos s ON s.id = q.subtopico_id
         LEFT JOIN questoes_marcadas m ON m.questao_id = q.id AND m.usuario_id = ?
-        WHERE q.id IN ({placeholders})
+        WHERE q.id IN ({placeholders}) AND q.arquivada_em IS NULL
     """
     with get_conn() as conn:
         rows = conn.execute(query, [usuario_id] + ids).fetchall()
@@ -1632,7 +1657,7 @@ def obter_questoes_por_ids(ids, *, usuario_id):
 
 
 def _clausulas_filtro_questoes(area_id, subtopico_id, busca, especialidade_id=None, prefixo=""):
-    condicoes = ["1=1"]
+    condicoes = [f"{prefixo}arquivada_em IS NULL"]
     params = []
     for coluna, valor in (("area_id", area_id), ("especialidade_id", especialidade_id),
                           ("subtopico_id", subtopico_id)):
@@ -1667,12 +1692,12 @@ def contar_questoes_filtradas(area_id=None, subtopico_id=None, busca=None, espec
 
 
 def listar_questoes_admin(*, area_id=None, especialidade_id=None, banca=None, edicao=None, busca=None,
-                          limite=50, offset=0):
+                          arquivadas=False, limite=50, offset=0):
     """A lista do banco no admin. Devolve (total, linhas). Com `banca` e
     `edicao`, só as questões daquele caderno, na ordem dele; sem, das mais
     novas para as mais antigas. Um número na busca acha também a questão com
     aquele id, que é como relatos e suspeitas a apontam."""
-    condicoes, params = ["1=1"], []
+    condicoes, params = ["q.arquivada_em IS NOT NULL" if arquivadas else "q.arquivada_em IS NULL"], []
     juncao, parametros_juncao = "", []
     numero, ordem = "q.numero_prova", "q.id DESC"
     nome_banca, nome_edicao = "q.banca", "q.edicao"
@@ -1733,13 +1758,13 @@ def busca_global(termo, limite=10):
             FROM questoes q
             JOIN areas a ON a.id = q.area_id
             LEFT JOIN especialidades e ON e.id = q.especialidade_id
-            WHERE q.enunciado ILIKE ? ORDER BY q.criada_em DESC LIMIT ?
+            WHERE q.enunciado ILIKE ? AND q.arquivada_em IS NULL ORDER BY q.criada_em DESC LIMIT ?
         """, (f"%{termo}%", limite)).fetchall()
 
 
 def contar_questoes():
     with get_conn() as conn:
-        return conn.execute("SELECT COUNT(*) AS n FROM questoes").fetchone()["n"]
+        return conn.execute("SELECT COUNT(*) AS n FROM questoes WHERE arquivada_em IS NULL").fetchone()["n"]
 
 
 # Edições publicadas com o gabarito preliminar do INEP, por decisão do usuário em
@@ -1964,7 +1989,7 @@ def sortear_questao_visitante(excluir=(), *, questao_id=None):
     `/provas/<prova>/<n>/`). As mesmas condições valem: se ela tem figura ou
     não é de prova oficial, volta None e quem chamou sorteia outra."""
     excluir = [int(i) for i in excluir][:50]
-    condicoes = ["q.imagem IS NULL", "EXISTS (SELECT 1 FROM questoes_provas qp WHERE qp.questao_id = q.id)"]
+    condicoes = ["q.arquivada_em IS NULL", "q.imagem IS NULL", "EXISTS (SELECT 1 FROM questoes_provas qp WHERE qp.questao_id = q.id)"]
     params = []
     if questao_id is not None:
         condicoes.append("q.id = ?")
@@ -1989,10 +2014,12 @@ def resumo_publico():
     2026) conta como dois cadernos, como aparece na lista de provas."""
     with get_conn() as conn:
         provas = conn.execute(
-            "SELECT COUNT(*) AS n FROM (SELECT DISTINCT banca, edicao FROM questoes_provas) t"
+            "SELECT COUNT(*) AS n FROM (SELECT DISTINCT qp.banca, qp.edicao FROM questoes_provas qp "
+            "JOIN questoes q ON q.id = qp.questao_id WHERE q.arquivada_em IS NULL) t"
         ).fetchone()["n"]
         questoes = conn.execute(
             "SELECT COUNT(*) AS n FROM questoes q WHERE explicacao IS NOT NULL AND explicacao <> '' "
+            "AND q.arquivada_em IS NULL "
             "AND EXISTS (SELECT 1 FROM questoes_provas qp WHERE qp.questao_id = q.id)"
         ).fetchone()["n"]
     return {"provas": provas, "questoes": questoes}
@@ -2137,7 +2164,7 @@ def questoes_suspeitas(*, minimo_respostas=5, limite=30, excluir_testes=True):
             SELECT q.id, q.banca, q.edicao, q.numero_prova, q.resposta_correta,
                    p.respostas, p.acertos, e.resposta_dada AS errada_mais_marcada, e.n AS vezes_errada
             FROM por_questao p
-            JOIN questoes q ON q.id = p.questao_id
+            JOIN questoes q ON q.id = p.questao_id AND q.arquivada_em IS NULL
             LEFT JOIN erradas e ON e.questao_id = p.questao_id AND e.ordem = 1
         """, ("pytest_%", minimo_respostas)).fetchall()
     suspeitas = []
@@ -2999,7 +3026,7 @@ def resumo_questoes_marcadas(*, usuario_id):
             JOIN areas a ON a.id = q.area_id
             LEFT JOIN especialidades e ON e.id = q.especialidade_id
             LEFT JOIN subtopicos s ON s.id = q.subtopico_id
-            WHERE m.usuario_id = ?
+            WHERE m.usuario_id = ? AND q.arquivada_em IS NULL
             ORDER BY m.criada_em DESC
         """, (usuario_id,)).fetchall()
 
@@ -3012,7 +3039,7 @@ def listar_questoes_marcadas(*, usuario_id):
             JOIN questoes q ON q.id = m.questao_id
             JOIN areas a ON a.id = q.area_id
             LEFT JOIN especialidades e ON e.id = q.especialidade_id
-            WHERE m.usuario_id = ?
+            WHERE m.usuario_id = ? AND q.arquivada_em IS NULL
             ORDER BY m.criada_em DESC
         """, (usuario_id,)).fetchall()
 
@@ -3219,13 +3246,13 @@ def _tentativas_e_temas_inep(conn, usuario_id):
         SELECT s.id AS subtopico_id, s.nome AS tema, s.especialidade_id, e.nome AS especialidade,
                s.area_id, a.nome AS area, COUNT(*) AS questoes_provas,
                COUNT(DISTINCT qp.banca || ' ' || qp.edicao) AS provas,
-               (SELECT COUNT(*) FROM questoes q2 WHERE q2.subtopico_id = s.id) AS questoes_banco
+               (SELECT COUNT(*) FROM questoes q2 WHERE q2.subtopico_id = s.id AND q2.arquivada_em IS NULL) AS questoes_banco
         FROM questoes_provas qp
         JOIN questoes q ON q.id = qp.questao_id
         JOIN subtopicos s ON s.id = q.subtopico_id
         JOIN especialidades e ON e.id = s.especialidade_id
         JOIN areas a ON a.id = s.area_id
-        WHERE qp.banca IN ({bancas})
+        WHERE qp.banca IN ({bancas}) AND q.arquivada_em IS NULL
         GROUP BY s.id, e.nome, a.nome
         ORDER BY questoes_provas DESC, s.nome
     """, BANCAS_INEP).fetchall()
@@ -3241,8 +3268,9 @@ def prioridades_estudo(*, usuario_id, limite=3):
             return []
         bancas = ", ".join(["?"] * len(BANCAS_INEP))
         totais = conn.execute(f"""
-            SELECT COUNT(*) AS questoes, COUNT(DISTINCT banca || ' ' || edicao) AS provas
-            FROM questoes_provas WHERE banca IN ({bancas})
+            SELECT COUNT(*) AS questoes, COUNT(DISTINCT qp.banca || ' ' || qp.edicao) AS provas
+            FROM questoes_provas qp JOIN questoes q ON q.id = qp.questao_id
+            WHERE qp.banca IN ({bancas}) AND q.arquivada_em IS NULL
         """, BANCAS_INEP).fetchone()
     prioridades = priorizar_temas(tentativas, temas, totais["questoes"], limite)
     return [{**p, "total_provas": totais["provas"]} for p in prioridades]
@@ -3343,14 +3371,14 @@ def listar_bancas():
     with get_conn() as conn:
         rows = conn.execute("""
             SELECT DISTINCT banca FROM questoes
-            WHERE banca IS NOT NULL AND TRIM(banca) != ''
+            WHERE banca IS NOT NULL AND TRIM(banca) != '' AND arquivada_em IS NULL
             ORDER BY banca
         """).fetchall()
         return [r["banca"] for r in rows]
 
 
 def _clausulas_filtro_simulado(area_id, banca):
-    condicoes = ["1=1"]
+    condicoes = ["arquivada_em IS NULL"]
     params = []
     if area_id:
         condicoes.append("area_id = ?")
@@ -3396,7 +3424,7 @@ def listar_edicoes_oficiais():
         rows = conn.execute("""
             SELECT qp.banca, qp.edicao, MIN(q.ano) AS ano, COUNT(*) AS total
             FROM questoes_provas qp
-            JOIN questoes q ON q.id = qp.questao_id
+            JOIN questoes q ON q.id = qp.questao_id AND q.arquivada_em IS NULL
             GROUP BY qp.banca, qp.edicao
             ORDER BY qp.edicao DESC, qp.banca
         """).fetchall()
@@ -3410,9 +3438,10 @@ def ids_questoes_da_edicao(banca, edicao):
     "Revalida" digitado num script devolvia lista vazia sem erro."""
     with get_conn() as conn:
         rows = conn.execute("""
-            SELECT questao_id FROM questoes_provas
-            WHERE banca ILIKE ? AND edicao = ?
-            ORDER BY numero_prova
+            SELECT qp.questao_id FROM questoes_provas qp
+            JOIN questoes q ON q.id = qp.questao_id AND q.arquivada_em IS NULL
+            WHERE qp.banca ILIKE ? AND qp.edicao = ?
+            ORDER BY qp.numero_prova
         """, (banca, edicao)).fetchall()
     return [r["questao_id"] for r in rows]
 
@@ -3555,8 +3584,9 @@ def edicoes_oficiais_do_aluno(*, usuario_id):
     histórico vem cortado nos 10 últimos."""
     with get_conn() as conn:
         numeros = conn.execute("""
-            SELECT banca, edicao, questao_id FROM questoes_provas
-            ORDER BY banca, edicao, numero_prova
+            SELECT qp.banca, qp.edicao, qp.questao_id FROM questoes_provas qp
+            JOIN questoes q ON q.id = qp.questao_id AND q.arquivada_em IS NULL
+            ORDER BY qp.banca, qp.edicao, qp.numero_prova
         """).fetchall()
         feitos = conn.execute("""
             SELECT DISTINCT ON (UPPER(banca), edicao, bloco) UPPER(banca) AS banca, edicao, bloco,
