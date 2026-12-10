@@ -26,6 +26,7 @@ memória do processo, como os do login — a API roda num processo só.
 
 import datetime
 import hashlib
+import json
 import time
 from urllib.parse import urlsplit
 
@@ -150,6 +151,28 @@ def uso_da_plataforma():
         "suspeitas": db.questoes_suspeitas(),
         "erros": [dict(e) for e in db.erros_front_recentes()],
     }
+
+
+@router.get("/relatos")
+def relatos_pendentes():
+    """Os relatos de erro ainda abertos, cada um com a questão inteira, para
+    julgar sem sair da tela. A lista traz os 200 mais recentes; `total` diz
+    quantos há."""
+    return {
+        "total": db.contar_relatos_pendentes(),
+        "relatos": [
+            {**dict(r), "alternativas": json.loads(r["alternativas"])}
+            for r in db.listar_relatos(pendentes=True)
+        ],
+    }
+
+
+@router.post("/relatos/{relato_id}/resolver")
+def resolver_relato(relato_id: int, admin=Depends(admin_da_requisicao)):
+    # 409 e não 404: neste router, 404 quer dizer "você não é admin".
+    if not db.resolver_relato(relato_id, admin=admin):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Este relato já foi resolvido ou não existe mais.")
+    return {"ok": True}
 
 
 @router.post("/sair")

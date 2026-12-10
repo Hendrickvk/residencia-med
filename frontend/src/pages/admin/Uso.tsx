@@ -1,8 +1,7 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import { api, ApiError } from "../../lib/api";
-import { BOTAO_SECUNDARIO } from "../../lib/estilos";
+import { CabecalhoAdmin, EsqueletoAdmin } from "./CabecalhoAdmin";
 import { FalhaAdmin } from "./FalhaAdmin";
 
 // "Uso da plataforma" (`/admin`), no lugar da tela do Streamlit.
@@ -60,34 +59,7 @@ export default function AdminUso() {
     queryKey: ["admin", "uso"],
     queryFn: () => api.get<Uso>("/admin/uso"),
   });
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const [saindo, setSaindo] = useState(false);
-  const [falhouSair, setFalhouSair] = useState(false);
-
-  async function sairDoAdmin() {
-    setSaindo(true);
-    setFalhouSair(false);
-    try {
-      await api.post("/admin/sair");
-      // Os e-mails das contas não ficam em cache depois de sair.
-      queryClient.removeQueries({ queryKey: ["admin"] });
-      navigate("/painel");
-    } catch {
-      setSaindo(false);
-      setFalhouSair(true);
-    }
-  }
-
-  if (isLoading) {
-    return (
-      <div className="flex flex-col gap-7">
-        <div className="h-[46px] w-72 animate-pulse rounded-card bg-line-soft" />
-        <div className="h-[120px] animate-pulse rounded-caso bg-line-soft" />
-        <div className="h-[300px] animate-pulse rounded-caso bg-line-soft" />
-      </div>
-    );
-  }
+  if (isLoading) return <EsqueletoAdmin />;
 
   // Sessão recusada esconde o que já estava na tela; uma falha de rede, não.
   const recusado = error instanceof ApiError && (error.status === 401 || error.status === 404);
@@ -99,22 +71,7 @@ export default function AdminUso() {
 
   return (
     <div className="flex flex-col gap-7">
-      <div className="flex flex-wrap items-center justify-between gap-3.5">
-        <h1 className="text-titulo">Uso da plataforma.</h1>
-        <div className="flex gap-3">
-          <button type="button" onClick={() => void refetch()} disabled={isFetching} className={BOTAO_SECUNDARIO}>
-            {isFetching ? "Atualizando…" : "Atualizar"}
-          </button>
-          <button type="button" onClick={() => void sairDoAdmin()} disabled={saindo} className={BOTAO_SECUNDARIO}>
-            Sair do admin
-          </button>
-        </div>
-      </div>
-      {falhouSair && (
-        <p role="alert" className="text-apoio text-ink">
-          Não deu para sair do admin. Tente de novo.
-        </p>
-      )}
+      <CabecalhoAdmin titulo="Uso da plataforma." atualizando={isFetching} onAtualizar={() => void refetch()} />
       <p className="max-w-[70ch] text-corpo text-ink-2">
         Estudo é resposta, caso revisado ou cartão avaliado: a mesma régua da ofensiva. As contas dos testes ficam de
         fora.

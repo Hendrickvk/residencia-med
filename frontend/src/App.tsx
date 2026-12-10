@@ -57,6 +57,7 @@ const PaginaLoja = lazy(carregarLoja);
 const PaginaConquistas = lazy(carregarConquistas);
 const Simulado = lazy(TELAS.simulado);
 const AdminUso = lazy(() => import("./pages/admin/Uso"));
+const AdminRelatos = lazy(() => import("./pages/admin/Relatos"));
 
 // Quem abre direto numa tela do app (o app instalado abre em /painel) começa a
 // baixar a casca e a tela junto com o /me, em vez de esperar por ele. O erro
@@ -132,6 +133,7 @@ export default function App() {
           {/* Só para o ADMIN_EMAILS com sessão pelo Google: quem decide é a
               API (/admin), a tela só mostra o que ela responder. */}
           <Route path="/admin" element={<AdminUso />} />
+          <Route path="/admin/relatos" element={<AdminRelatos />} />
           {/* Fase 7 do MIGRACAO.md §5: as telas do Acervo ficam no Streamlit
               e não ganham rota React própria. */}
           {ACERVO.map((item) => (
