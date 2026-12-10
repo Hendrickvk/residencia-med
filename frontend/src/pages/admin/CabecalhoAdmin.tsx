@@ -15,8 +15,9 @@ const ABAS = [
 
 interface Props {
   titulo: string;
-  atualizando: boolean;
-  onAtualizar: () => void;
+  // Sem `onAtualizar` (o formulário), não há o que atualizar.
+  atualizando?: boolean;
+  onAtualizar?: () => void;
 }
 
 export function CabecalhoAdmin({ titulo, atualizando, onAtualizar }: Props) {
@@ -60,9 +61,11 @@ export function CabecalhoAdmin({ titulo, atualizando, onAtualizar }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3.5">
         <h1 className="text-titulo">{titulo}</h1>
         <div className="flex gap-3">
-          <button type="button" onClick={onAtualizar} disabled={atualizando} className={BOTAO_SECUNDARIO}>
-            {atualizando ? "Atualizando…" : "Atualizar"}
-          </button>
+          {onAtualizar && (
+            <button type="button" onClick={onAtualizar} disabled={atualizando} className={BOTAO_SECUNDARIO}>
+              {atualizando ? "Atualizando…" : "Atualizar"}
+            </button>
+          )}
           <button type="button" onClick={() => void sairDoAdmin()} disabled={saindo} className={BOTAO_SECUNDARIO}>
             Sair do admin
           </button>

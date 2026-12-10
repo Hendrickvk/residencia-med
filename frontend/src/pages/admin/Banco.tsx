@@ -108,6 +108,10 @@ export default function AdminBanco() {
     <div className="flex flex-col gap-7">
       <CabecalhoAdmin titulo="Banco de questões." atualizando={isFetching} onAtualizar={atualizar} />
 
+      <Link to="/admin/questoes/nova" className={`${BOTAO_PEQUENO} self-start`}>
+        Nova questão
+      </Link>
+
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <input
           type="search"

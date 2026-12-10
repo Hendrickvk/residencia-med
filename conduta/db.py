@@ -1487,6 +1487,58 @@ def atualizar_questao(questao_id, area_id, subtopico_id, enunciado, alternativas
         ))
 
 
+def listar_todos_os_temas():
+    """Os temas fixos de todas as áreas (sem os assuntos antigos, que têm
+    `origem`), para o formulário de questão do admin."""
+    with get_conn() as conn:
+        return conn.execute(
+            "SELECT id, area_id, especialidade_id, nome FROM subtopicos WHERE origem IS NULL ORDER BY nome"
+        ).fetchall()
+
+
+def salvar_questao_admin(questao_id, campos: dict, *, admin, imagem=None, remover_imagem=False):
+    """Cria (`questao_id=None`) ou edita uma questão pelo admin, com a auditoria
+    na mesma transação. `campos` são as colunas do formulário, já validadas;
+    `imagem` é (bytes, mime). A figura só entra na auditoria quando muda, para
+    a tabela não guardar uma cópia dela a cada vírgula corrigida. Devolve o id,
+    ou None se a questão a editar não existe."""
+    colunas = ["area_id", "especialidade_id", "subtopico_id", "enunciado", "alternativas",
+               "resposta_correta", "explicacao", "banca", "ano", "tipo_pergunta"]
+    valores = {c: campos[c] for c in colunas}
+    valores["alternativas"] = json.dumps(valores["alternativas"], ensure_ascii=False)
+    if imagem is not None:
+        valores["imagem"], valores["imagem_mime"] = psycopg2.Binary(imagem[0]), imagem[1]
+    elif remover_imagem:
+        valores["imagem"], valores["imagem_mime"] = None, None
+    mexe_na_imagem = "imagem" in valores
+    retrato = ", ".join(colunas + (["imagem", "imagem_mime"] if mexe_na_imagem else []))
+
+    with get_conn() as conn:
+        antes = None
+        if questao_id is None:
+            valores["criada_em"] = agora_br().isoformat()
+            questao_id = conn.execute(
+                f"INSERT INTO questoes ({', '.join(valores)}) VALUES ({', '.join('?' * len(valores))})",
+                list(valores.values()),
+            ).lastrowid
+            acao = "criar_questao"
+        else:
+            antes = conn.execute(f"SELECT {retrato} FROM questoes WHERE id = ? FOR UPDATE", (questao_id,)).fetchone()
+            if antes is None:
+                return None
+            conn.execute(
+                f"UPDATE questoes SET {', '.join(f'{c} = ?' for c in valores)} WHERE id = ?",
+                list(valores.values()) + [questao_id],
+            )
+            acao = "editar_questao"
+        depois = conn.execute(f"SELECT {retrato} FROM questoes WHERE id = ?", (questao_id,)).fetchone()
+        registrar_acao_admin(
+            usuario_id=admin["id"], email=admin["email"], acao=acao, alvo=questao_id,
+            antes=None if antes is None else dict(antes), depois=dict(depois), ip=admin["ip"], conn=conn,
+        )
+    return questao_id
+
+
 def listar_anos():
     with get_conn() as conn:
         rows = conn.execute(

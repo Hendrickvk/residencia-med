@@ -221,6 +221,28 @@ class TempoSimuladoIn(BaseModel):
     tempo_ms: int = Field(ge=0, le=600 * 60_000)
 
 
+# --- Admin: questão -----------------------------------------------------------
+
+# 2 MB de figura viram no máximo isto em base64.
+IMAGEM_MAX_BYTES = 2 * 1024 * 1024
+IMAGEM_MAX_BASE64 = (IMAGEM_MAX_BYTES + 2) // 3 * 4
+
+
+class QuestaoAdminIn(BaseModel):
+    area_id: int
+    especialidade_id: Optional[int] = None
+    subtopico_id: Optional[int] = None
+    enunciado: str = Field(max_length=20_000)
+    alternativas: dict[str, str]
+    resposta_correta: str = Field(max_length=1)
+    explicacao: str = Field("", max_length=30_000)
+    banca: str = Field("", max_length=40)
+    ano: Optional[int] = Field(None, ge=1990, le=2100)
+    tipo_pergunta: str = Field(max_length=40)
+    imagem_base64: Optional[str] = Field(None, max_length=IMAGEM_MAX_BASE64)
+    remover_imagem: bool = False
+
+
 # --- Relato de erro em questão ----------------------------------------------
 
 class RelatoIn(BaseModel):
