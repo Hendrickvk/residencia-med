@@ -132,6 +132,9 @@ def test_toda_rota_admin_existe_para_a_admin_do_google(contas, monkeypatch):
     """O lado de lá do teste acima: as mesmas rotas, com a admin de verdade,
     não dão 404 — senão o 404 acima poderia ser só rota que não existe."""
     for metodo, caminho in _rotas_admin():
+        # Uma conta nova por rota: sem zerar, o teto de cadastros por IP corta
+        # o login a partir da sexta e a rota "some" para o teste.
+        auth_router._TENTATIVAS_LOGIN.clear()
         with TestClient(app) as client:
             _entrar_pelo_google(client, monkeypatch, contas(admin=True))
             r = _pedir(client, metodo, caminho)

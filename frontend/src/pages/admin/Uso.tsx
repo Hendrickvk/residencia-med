@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { api, ApiError } from "../../lib/api";
 import { CabecalhoAdmin, EsqueletoAdmin } from "./CabecalhoAdmin";
 import { FalhaAdmin } from "./FalhaAdmin";
@@ -127,7 +128,9 @@ export default function AdminUso() {
             linhas={data.suspeitas.map((s) => ({
               chave: s.id,
               celulas: [
-                s.id,
+                <Link key={s.id} to={`/admin/questoes/${s.id}`} className="underline">
+                  {s.id}
+                </Link>,
                 [s.banca, s.edicao].filter(Boolean).join(" ") || "—",
                 s.numero_prova ?? "—",
                 s.resposta_correta,

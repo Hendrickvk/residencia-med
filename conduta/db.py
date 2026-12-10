@@ -1614,6 +1614,54 @@ def contar_questoes_filtradas(area_id=None, subtopico_id=None, busca=None, espec
         return conn.execute(query, params).fetchone()["n"]
 
 
+def listar_questoes_admin(*, area_id=None, especialidade_id=None, banca=None, edicao=None, busca=None,
+                          limite=50, offset=0):
+    """A lista do banco no admin. Devolve (total, linhas). Com `banca` e
+    `edicao`, só as questões daquele caderno, na ordem dele; sem, das mais
+    novas para as mais antigas. Um número na busca acha também a questão com
+    aquele id, que é como relatos e suspeitas a apontam."""
+    condicoes, params = ["1=1"], []
+    juncao, parametros_juncao = "", []
+    numero, ordem = "q.numero_prova", "q.id DESC"
+    nome_banca, nome_edicao = "q.banca", "q.edicao"
+    if banca and edicao:
+        juncao = "JOIN questoes_provas qp ON qp.questao_id = q.id AND qp.banca = ? AND qp.edicao = ?"
+        parametros_juncao = [banca, edicao]
+        numero, ordem = "qp.numero_prova", "qp.numero_prova, q.id"
+        nome_banca, nome_edicao = "qp.banca", "qp.edicao"
+    for coluna, valor in (("area_id", area_id), ("especialidade_id", especialidade_id)):
+        if valor:
+            condicoes.append(f"q.{coluna} = ?")
+            params.append(valor)
+    busca = (busca or "").strip()
+    if busca:
+        if busca.isdecimal() and len(busca) <= 9:
+            condicoes.append("(q.id = ? OR q.enunciado ILIKE ?)")
+            params += [int(busca), f"%{busca}%"]
+        else:
+            condicoes.append("q.enunciado ILIKE ?")
+            params.append(f"%{busca}%")
+    base = f"FROM questoes q {juncao} WHERE {' AND '.join(condicoes)}"
+    params = parametros_juncao + params
+    with get_conn() as conn:
+        total = conn.execute(f"SELECT COUNT(*) AS n {base}", params).fetchone()["n"]
+        linhas = conn.execute(f"""
+            SELECT p.*, a.nome AS area, e.nome AS especialidade
+            FROM (
+                SELECT q.id, q.area_id, q.especialidade_id, q.ano, {nome_banca} AS banca,
+                       {nome_edicao} AS edicao, {numero} AS numero_prova,
+                       substr(q.enunciado, 1, 160) AS trecho, (q.imagem IS NOT NULL) AS tem_imagem,
+                       ROW_NUMBER() OVER (ORDER BY {ordem}) AS posicao
+                {base}
+                ORDER BY {ordem} LIMIT ? OFFSET ?
+            ) p
+            JOIN areas a ON a.id = p.area_id
+            LEFT JOIN especialidades e ON e.id = p.especialidade_id
+            ORDER BY p.posicao
+        """, params + [limite, offset]).fetchall()
+    return total, linhas
+
+
 def questao_ja_existe(area_id, enunciado):
     """Checagem simples de duplicidade usada na importação em massa
     (mesma área + mesmo enunciado exato)."""
