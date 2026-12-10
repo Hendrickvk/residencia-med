@@ -62,6 +62,7 @@ const AdminBanco = lazy(() => import("./pages/admin/Banco"));
 const AdminQuestao = lazy(() => import("./pages/admin/Questao"));
 const AdminFormulario = lazy(() => import("./pages/admin/Formulario"));
 const AdminImportar = lazy(() => import("./pages/admin/Importar"));
+const AdminRevisao = lazy(() => import("./pages/admin/Revisao"));
 
 // Quem abre direto numa tela do app (o app instalado abre em /painel) começa a
 // baixar a casca e a tela junto com o /me, em vez de esperar por ele. O erro
@@ -138,6 +139,7 @@ export default function App() {
               API (/admin), a tela só mostra o que ela responder. */}
           <Route path="/admin" element={<AdminUso />} />
           <Route path="/admin/relatos" element={<AdminRelatos />} />
+          <Route path="/admin/explicacoes" element={<AdminRevisao />} />
           <Route path="/admin/questoes" element={<AdminBanco />} />
           <Route path="/admin/questoes/:id" element={<AdminQuestao />} />
           <Route path="/admin/questoes/nova" element={<AdminFormulario />} />

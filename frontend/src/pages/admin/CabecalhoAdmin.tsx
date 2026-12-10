@@ -11,6 +11,7 @@ const ABAS = [
   { rotulo: "Uso", path: "/admin" },
   { rotulo: "Relatos", path: "/admin/relatos" },
   { rotulo: "Banco", path: "/admin/questoes" },
+  { rotulo: "Explicações", path: "/admin/explicacoes" },
 ];
 
 interface Props {

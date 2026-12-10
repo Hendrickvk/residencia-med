@@ -1,5 +1,5 @@
 import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -250,3 +250,8 @@ class RelatoIn(BaseModel):
     # num lugar só (db.py) e não ser duplicada aqui como um pattern.
     parte: str
     comentario: Optional[str] = Field(default=None, max_length=1000)
+
+
+class MarcaExplicacaoIn(BaseModel):
+    status: Literal["ok", "ajustar"]
+    nota: str = Field("", max_length=2000)
