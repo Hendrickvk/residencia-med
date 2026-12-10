@@ -256,8 +256,10 @@ export default function Configurador({ onIniciar, areaInicial }: Props) {
         {/* No celular o rodapé gruda acima da pílula de abas (e da área segura):
             o formulário é longo, e o botão ficava abaixo da dobra — e a contagem,
             que responde a cada filtro, fora de vista enquanto se mexia nele.
-            `-mx-6` estica a faixa até a borda do cartão (`p-6` no celular). */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-6 max-sm:sticky max-sm:bottom-[calc(5.5rem_+_env(safe-area-inset-bottom))] max-sm:z-10 max-sm:-mx-6 max-sm:border-line max-sm:bg-surface max-sm:px-4 max-sm:py-3">
+            `-mx-6` estica a faixa até a borda do cartão (`p-6` no celular). O `after`
+            desce o fundo dela por trás da pílula, para o formulário não aparecer na
+            fresta entre as duas; no fim da página ele só cobre o `p-6` do cartão. */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-6 max-sm:sticky max-sm:bottom-[calc(5.5rem_+_env(safe-area-inset-bottom))] max-sm:z-10 max-sm:-mx-6 max-sm:border-line max-sm:bg-surface max-sm:px-4 max-sm:py-3 max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:top-full max-sm:after:h-6 max-sm:after:rounded-b-caso max-sm:after:bg-surface">
           {/* A contagem responde a cada filtro: antes só se descobria o tamanho
               do recorte depois de começar a sessão, ou no "nenhum caso". */}
           <span aria-live="polite" className="text-apoio tabular-nums text-muted">
