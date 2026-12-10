@@ -35,7 +35,7 @@ export function FilaPendenteAviso() {
       // Sobe ao entrar e desce ao sair, pelo mesmo caminho (`.presenca`, no
       // theme.css). Abaixo de 1024px o rodapé é da barra de abas e, na sessão,
       // da ação da vez: o aviso vai para baixo da barra superior e entra de cima.
-      className={`presenca fixed bottom-4 right-4 z-50 max-lg:bottom-auto max-lg:top-20 max-lg:[--presenca-y:-8px] flex items-center gap-2.5 rounded-card border border-line bg-surface px-4 py-3 text-apoio text-ink-2 transition-[opacity,transform] ${
+      className={`presenca fixed bottom-4 right-4 z-50 max-lg:bottom-auto max-lg:top-20 max-lg:[--presenca-y:-8px] flex items-center gap-2.5 rounded-card border border-line bg-surface shadow-flutua dark:shadow-none px-4 py-3 text-apoio text-ink-2 transition-[opacity,transform] ${
         saindo ? "duration-hover ease-brand" : "duration-toggle ease-suave"
       }`}
     >

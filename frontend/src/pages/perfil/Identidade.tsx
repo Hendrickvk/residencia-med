@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Avatar } from "../../components/Avatar";
 import { api, ApiError } from "../../lib/api";
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "../../lib/estilos";
+import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO } from "../../lib/estilos";
 import { FotoInvalida, MIME_SAIDA, prepararFoto } from "../../lib/foto";
 import { SeletorCor } from "../../components/SeletorCor";
 import { COR_PADRAO, normalizarCor } from "../../lib/paleta";
@@ -78,7 +78,7 @@ export function Identidade({ me }: { me: Me | undefined }) {
   }
 
   return (
-    <section className="flex flex-col gap-5 rounded-card border border-line bg-surface p-6">
+    <section className={`flex flex-col gap-5 ${CARTAO} p-6`}>
       <h2 className="text-bloco text-ink">Identidade</h2>
 
       <div className="flex items-center gap-4">

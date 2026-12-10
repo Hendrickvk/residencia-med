@@ -7,7 +7,7 @@ import { EstadoFalha } from "../../components/EstadoFalha";
 import { Moeda } from "../../components/Moeda";
 import { useMe } from "../../lib/auth";
 import { temaDaMoldura } from "../../lib/cosmeticos";
-import { BOTAO_SECUNDARIO } from "../../lib/estilos";
+import { BOTAO_SECUNDARIO, CARTAO_CASO } from "../../lib/estilos";
 import { formatarNumeroBR } from "../../lib/format";
 import { useProgresso } from "../../lib/progresso";
 import type { Progresso } from "../../lib/types";
@@ -90,7 +90,7 @@ export default function PaginaProgresso() {
       {/* Com o tema da moldura, este bloco vira um painel nas cores dela. Só ele: o resto da
           página, como as telas de estudo, segue o tema do app. */}
       <section
-        className={`flex flex-wrap items-start gap-7 ${tema ? "rounded-caso border border-line bg-surface p-4 text-ink sm:p-6" : ""}`}
+        className={`flex flex-wrap items-start gap-7 ${tema ? `${CARTAO_CASO} p-4 text-ink sm:p-6` : ""}`}
         style={tema?.variaveis as React.CSSProperties | undefined}
       >
         <div className="mx-auto w-full max-w-[300px] shrink-0 sm:mx-0">
@@ -126,7 +126,7 @@ export default function PaginaProgresso() {
           </div>
 
           {nivel.libera && (
-            <div className="flex flex-col gap-3 rounded-caso border border-line bg-surface px-5 py-4">
+            <div className={`flex flex-col gap-3 ${CARTAO_CASO} px-5 py-4`}>
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="text-bloco">O nível {nivel.libera.nivel} libera</h3>
                 <Link
@@ -188,7 +188,7 @@ export default function PaginaProgresso() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-bloco">Experiência por área</h2>
-        <div className="rounded-caso border border-line bg-surface">
+        <div className={`${CARTAO_CASO}`}>
           {areas.map((a) => (
             <div
               key={a.id}
@@ -226,7 +226,7 @@ export default function PaginaProgresso() {
             {maiorSequencia > 1 && `, a maior sequência com ${maiorSequencia}`}
           </span>
         </div>
-        <div className="flex flex-col gap-2.5 rounded-caso border border-line bg-surface p-4 md:p-5">
+        <div className={`flex flex-col gap-2.5 ${CARTAO_CASO} p-4 md:p-5`}>
           {/* A grade encolhe com a tela, até o limite em que os dias ficam do tamanho certo. */}
           <div
             role="img"

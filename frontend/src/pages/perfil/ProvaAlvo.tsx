@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../../lib/api";
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "../../lib/estilos";
+import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO } from "../../lib/estilos";
 import { textoProva } from "../../lib/format";
 import type { Me } from "../../lib/types";
 
@@ -37,7 +37,7 @@ export function ProvaAlvo({ me }: { me: Me | undefined }) {
   const contagem = textoProva(data || null);
 
   return (
-    <section className="flex flex-col gap-5 rounded-card border border-line bg-surface p-6">
+    <section className={`flex flex-col gap-5 ${CARTAO} p-6`}>
       <h2 className="text-bloco text-ink">A sua prova</h2>
 
       <form

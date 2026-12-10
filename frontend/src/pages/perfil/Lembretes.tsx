@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import { Interruptor } from "../../components/Interruptor";
 import { api } from "../../lib/api";
 import type { Me } from "../../lib/types";
+import { CARTAO } from "../../lib/estilos";
 
 // O lembrete de revisão por e-mail é opcional e nasce desligado: só a própria
 // aluna liga (decisão do usuário, 26/09 — "que não seja forçado"). Quem manda é
@@ -35,7 +36,7 @@ export function Lembretes({ me }: { me: Me | undefined }) {
   }
 
   return (
-    <section id="lembretes" className="flex flex-col gap-4 rounded-card border border-line bg-surface p-6">
+    <section id="lembretes" className={`flex flex-col gap-4 ${CARTAO} p-6`}>
       <h2 className="text-bloco text-ink">Lembretes</h2>
       <Interruptor ligado={ligado} onMudar={(ativo) => void mudar(ativo)}>
         Avisar por e-mail quando houver revisão vencida

@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { EstadoFalha } from "../../components/EstadoFalha";
 import { EstadoVazio } from "../../components/EstadoVazio";
 import { api } from "../../lib/api";
-import { BOTAO_PRIMARIO } from "../../lib/estilos";
+import { BOTAO_PRIMARIO, CARTAO } from "../../lib/estilos";
 import type { QuestaoMarcada } from "../../lib/types";
 
 interface Props {
@@ -81,7 +81,7 @@ export function Marcadas({ questoes, isLoading, isError, isPaused, onTentarDeNov
           {questoes.map((q) => (
             <li
               key={q.id}
-              className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4 sm:flex-row sm:items-start sm:gap-4"
+              className={`flex flex-col gap-2 ${CARTAO} p-4 sm:flex-row sm:items-start sm:gap-4`}
             >
               <div className="min-w-0 flex-1">
                 <div className="rotulo flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
