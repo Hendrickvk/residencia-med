@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, BadgeCheck, Flag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../components/Dialog";
+import { SegurarParaEntregar } from "../../components/SegurarParaEntregar";
 import { TextoEnunciado } from "../../components/TextoEnunciado";
 import { EstadoFalha } from "../../components/EstadoFalha";
 import { ImagemQuestao } from "../../components/ImagemQuestao";
@@ -374,7 +375,7 @@ function Conteudo({
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 rounded-caso border border-line bg-surface p-5">
+        <div className={`flex flex-col gap-3 ${CARTAO_CASO} p-5`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="rotulo text-muted">Ir para questão</span>
             <div className="flex flex-wrap items-center gap-4 text-apoio text-muted">
@@ -455,7 +456,7 @@ function Conteudo({
               branco. Essa ação não pode ser desfeita.
             </>
           ) : (
-            "Todas as questões foram respondidas. Confirmar o encerramento?"
+            "Todas as questões foram respondidas. Essa ação não pode ser desfeita."
           )}
         </p>
         <div className="mt-6 flex gap-2">
@@ -464,10 +465,26 @@ function Conteudo({
               Voltar à prova
             </button>
           )}
-          <button type="button" onClick={finalizarAgora} disabled={finalizando} className={`${BOTAO_PRIMARIO} flex-1`}>
-            {finalizando ? "Finalizando…" : erroFinalizar ? "Tentar de novo" : "Finalizar simulado"}
-          </button>
+          {/* Entregar a prova não se desfaz: em vez de um segundo clique, segurar,
+              como na página inicial. Tentar de novo depois de um erro, ou com o
+              tempo esgotado, é um clique só: aí a prova já está decidida. */}
+          {tempoAcabou || erroFinalizar || finalizando ? (
+            <button type="button" onClick={finalizarAgora} disabled={finalizando} className={`${BOTAO_PRIMARIO} flex-1`}>
+              {finalizando ? "Finalizando…" : erroFinalizar ? "Tentar de novo" : "Finalizar simulado"}
+            </button>
+          ) : (
+            <SegurarParaEntregar
+              onEntregar={() => void finalizarAgora()}
+              descritoPor="segurar-entregar"
+              className="flex-1"
+            />
+          )}
         </div>
+        {!tempoAcabou && !erroFinalizar && !finalizando && (
+          <p id="segurar-entregar" className="mt-2 text-right text-apoio text-muted">
+            Segure o botão por um segundo para entregar.
+          </p>
+        )}
       </Dialog>
     </>
   );

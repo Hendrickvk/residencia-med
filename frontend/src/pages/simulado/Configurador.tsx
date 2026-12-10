@@ -4,7 +4,7 @@ import { ApiError } from "../../lib/api";
 import { Dialog } from "../../components/Dialog";
 import { EtiquetaPct } from "../../components/EtiquetaPct";
 import { useAreas, useBancas } from "../../lib/catalogo";
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, PRESSAO } from "../../lib/estilos";
+import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO_CASO, PRESSAO } from "../../lib/estilos";
 import { formatarDuracaoMin } from "../../lib/format";
 import { atraso } from "../../lib/movimento";
 import {
@@ -102,7 +102,7 @@ export default function Configurador({ onIniciado }: Props) {
       {historico && historico.length > 0 && (
         <div className="flex animate-desvanecer flex-col gap-3">
           <h2 className="text-bloco">Simulados anteriores</h2>
-          <div className="rounded-caso border border-line bg-surface">
+          <div className={`${CARTAO_CASO}`}>
             {historico.map((h) => (
               <div
                 key={h.id}
@@ -211,7 +211,7 @@ function ProvasOficiais({
 
   if (!edicoes && isError) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-caso border border-line bg-surface px-6 py-5">
+      <div className={`flex flex-wrap items-center justify-between gap-3 ${CARTAO_CASO} px-6 py-5`}>
         <span className="text-corpo text-ink-2">Não foi possível carregar as provas oficiais.</span>
         <button type="button" onClick={() => refetch()} className={BOTAO_SECUNDARIO}>
           Tentar de novo
@@ -226,7 +226,7 @@ function ProvasOficiais({
 
   if (edicoes.length === 0) {
     return (
-      <p className="rounded-caso border border-line bg-surface px-6 py-5 text-corpo text-ink-2">
+      <p className={`${CARTAO_CASO} px-6 py-5 text-corpo text-ink-2`}>
         Nenhuma prova oficial completa no banco ainda. Use “Montar simulado”.
       </p>
     );
@@ -248,7 +248,7 @@ function ProvasOficiais({
               {g.nome}
               {g.orgao && <span className="text-apoio font-normal text-muted">{g.orgao}</span>}
             </h2>
-            <div className="rounded-caso border border-line bg-surface">
+            <div className={`${CARTAO_CASO}`}>
               {g.edicoes.map((e, i) => (
                 <LinhaEdicao key={e.edicao} edicao={e} indice={inicio + i} onFazer={() => setEscolhida(e)} />
               ))}
@@ -436,7 +436,7 @@ function MontarSimulado({ onIniciado }: { onIniciado: (id: number) => void }) {
   const semQuestoesSuficientes = disponiveis !== null && disponiveis < numQuestoes;
 
   return (
-    <div className="flex flex-col gap-7 rounded-caso border border-line bg-surface p-6 md:p-8">
+    <div className={`flex flex-col gap-7 ${CARTAO_CASO} p-6 md:p-8`}>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <label htmlFor="simulado-area" className="flex flex-col gap-1.5">
           <span className="rotulo text-muted">Área</span>

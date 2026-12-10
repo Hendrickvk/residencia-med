@@ -13,7 +13,7 @@ import { RelatarErro } from "../../components/RelatarErro";
 import { TextoDiscussao } from "../../components/TextoDiscussao";
 import { useMe } from "../../lib/auth";
 import { compartilharCartao, type DadosCartao, desenharCartao, nomeArquivoCartao } from "../../lib/cartaoResultado";
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "../../lib/estilos";
+import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO_CASO } from "../../lib/estilos";
 import { formatarMMSS, formatarNumeroBR, formatarPctBR } from "../../lib/format";
 import { lerGanhosDeProva, resumirGanhos } from "../../lib/ganhos";
 import { atraso } from "../../lib/movimento";
@@ -156,7 +156,7 @@ export default function Resultado({ simuladoId, onNovoSimulado }: Props) {
       {recompensa && <RecompensaSessao resumo={recompensa} />}
 
       {/* A primeira coluna mais larga: com uma casa decimal, "100,0%" não cabia num terço. */}
-      <div className="grid grid-cols-1 divide-y divide-line-soft rounded-caso border border-line bg-surface sm:grid-cols-[1.5fr_1fr_1fr] sm:divide-x sm:divide-y-0">
+      <div className={`grid grid-cols-1 divide-y divide-line-soft ${CARTAO_CASO} sm:grid-cols-[1.5fr_1fr_1fr] sm:divide-x sm:divide-y-0`}>
         <div className="flex flex-col gap-2 p-6">
           <span className="rotulo text-muted">Aproveitamento</span>
           <NumeroAnimado className="num-lg self-start" valor={pct} formatar={(v) => `${formatarPctBR(v, 1)}%`} />
@@ -215,7 +215,7 @@ export default function Resultado({ simuladoId, onNovoSimulado }: Props) {
       {areas.length > 0 && (
         <div className="flex flex-col gap-3">
           <h2 className="text-bloco">Desempenho por área {nesta}</h2>
-          <div className="rounded-caso border border-line bg-surface">
+          <div className={`${CARTAO_CASO}`}>
             {areas.map((d, i) => {
               const nv = nivelTriagem(d.pct_acerto);
               return (
@@ -250,7 +250,7 @@ export default function Resultado({ simuladoId, onNovoSimulado }: Props) {
               Com erro ou em branco {nesta}.
             </p>
           </div>
-          <div className="rounded-caso border border-line bg-surface">
+          <div className={`${CARTAO_CASO}`}>
             {(todosTemas ? temas : temas.slice(0, TEMAS_VISIVEIS)).map((t) => {
               const quantidade = Math.min(10, t.questoes_banco);
               return (
