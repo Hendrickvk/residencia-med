@@ -187,11 +187,12 @@ def banco_de_questoes(
     banca: str | None = Query(None, max_length=40),
     edicao: str | None = Query(None, max_length=40),
     busca: str | None = Query(None, max_length=200),
+    arquivadas: bool = False,
     pagina: int = Query(1, ge=1, le=10_000),
 ):
     total, linhas = db.listar_questoes_admin(
         area_id=area_id, especialidade_id=especialidade_id, banca=banca, edicao=edicao, busca=busca,
-        limite=QUESTOES_POR_PAGINA, offset=(pagina - 1) * QUESTOES_POR_PAGINA,
+        arquivadas=arquivadas, limite=QUESTOES_POR_PAGINA, offset=(pagina - 1) * QUESTOES_POR_PAGINA,
     )
     return {"total": total, "por_pagina": QUESTOES_POR_PAGINA, "questoes": [dict(q) for q in linhas]}
 
@@ -311,7 +312,26 @@ def questao_do_banco(questao_id: int):
     if questao is None:
         # 410 e não 404: neste router, 404 quer dizer "você não é admin".
         raise HTTPException(status.HTTP_410_GONE, "Não há questão com este id.")
-    return questao_publica(questao, db.provas_das_questoes([questao_id]))
+    return {**questao_publica(questao, db.provas_das_questoes([questao_id])), "arquivada_em": questao["arquivada_em"]}
+
+
+def _mudar_arquivo(questao_id: int, arquivar: bool, admin: dict):
+    if not db.arquivar_questao_admin(questao_id, arquivar=arquivar, admin=admin):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Essa questão já está arquivada ou não existe." if arquivar else "Essa questão não está arquivada.",
+        )
+    return {"ok": True}
+
+
+@router.post("/questoes/{questao_id}/arquivar", dependencies=[Depends(limite_extra("arquivar", 10, 3600))])
+def arquivar_questao(questao_id: int, admin=Depends(admin_da_requisicao)):
+    return _mudar_arquivo(questao_id, True, admin)
+
+
+@router.post("/questoes/{questao_id}/restaurar")
+def restaurar_questao(questao_id: int, admin=Depends(admin_da_requisicao)):
+    return _mudar_arquivo(questao_id, False, admin)
 
 
 @router.post("/sair")

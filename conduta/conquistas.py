@@ -224,7 +224,7 @@ def medir(usuario_id):
             WHERE usuario_id = ? ORDER BY registrado_em, id
         """, (usuario_id,)).fetchall()
         linha = conn.execute("""
-            SELECT (SELECT COUNT(*) FROM questoes) AS banco,
+            SELECT (SELECT COUNT(*) FROM questoes WHERE arquivada_em IS NULL) AS banco,
                    (SELECT COUNT(*) FROM revisao_cartao_eventos WHERE usuario_id = ?) AS cartoes,
                    (SELECT COUNT(*) FROM relatos_questao WHERE usuario_id = ? AND resolvido_em IS NOT NULL) AS relatos
         """, (usuario_id, usuario_id)).fetchone()
