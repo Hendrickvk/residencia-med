@@ -29,13 +29,13 @@ qualaconduta.com.br {
 	encode gzip
 	import seguranca
 
-	# O app carrega só a si mesmo e o Google Fonts: o CSS vem do
-	# `fonts.googleapis.com` e os arquivos da fonte do `fonts.gstatic.com` —
-	# faltando um dos dois a tipografia quebra. `unsafe-inline` em `style-src`
+	# O app carrega só a si mesmo, as fontes inclusive (frontend/public/fonts/,
+	# desde que saiu o Google Fonts): nada de outro domínio no `style-src` nem
+	# no `font-src`. `unsafe-inline` em `style-src`
 	# porque o React escreve atributos `style=` (barras da marca, animações);
 	# `script-src` fica sem ele, que é onde importa. `data:` em `img-src`
 	# porque o Vite embute imagem pequena como data URI no build.
-	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
 
 	# Front-end e API no MESMO host (MIGRACAO.md §1) — elimina CORS entre
 	# eles, porque viram same-origin de verdade.
