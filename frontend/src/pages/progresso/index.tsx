@@ -10,39 +10,9 @@ import { temaDaMoldura } from "../../lib/cosmeticos";
 import { BOTAO_SECUNDARIO, CARTAO_CASO } from "../../lib/estilos";
 import { formatarNumeroBR } from "../../lib/format";
 import { useProgresso } from "../../lib/progresso";
-import type { Progresso } from "../../lib/types";
+import { CalendarioEstudo } from "./CalendarioEstudo";
 import { TrilhaNiveis } from "./TrilhaNiveis";
 
-// O mapa cobre 26 semanas e fecha no sábado desta: como no GitHub e no Anki, cada
-// coluna é uma semana, de domingo a sábado.
-const DIAS_NO_MAPA = 26 * 7;
-
-// Em tons de tinta: t1–t5 só dizem nível de triagem (DESIGN_TRIAGEM.md §1). Classes
-// inteiras, porque o Tailwind só gera o que encontra escrito por extenso.
-const TONS = ["bg-line-soft", "bg-ink opacity-[.22]", "bg-ink opacity-[.42]", "bg-ink opacity-[.68]", "bg-ink"];
-
-function tomDoDia(xp: number): string {
-  if (xp <= 0) return TONS[0];
-  if (xp < 50) return TONS[1];
-  if (xp < 150) return TONS[2];
-  if (xp < 300) return TONS[3];
-  return TONS[4];
-}
-
-// Meio-dia, para a conta de dias não atravessar a meia-noite em nenhum fuso. `hoje`
-// vem do servidor, que é quem sabe que dia é em Brasília.
-function celulasDoMapa({ hoje, dias }: Pick<Progresso, "hoje" | "dias">) {
-  const porDia = new Map(dias.map((d) => [d.dia, d.xp]));
-  const agora = new Date(`${hoje}T12:00:00`);
-  const fim = new Date(agora);
-  fim.setDate(agora.getDate() + (6 - agora.getDay()));
-  return Array.from({ length: DIAS_NO_MAPA }, (_, i) => {
-    const dia = new Date(fim);
-    dia.setDate(fim.getDate() - (DIAS_NO_MAPA - 1 - i));
-    if (dia > agora) return { chave: i, classe: "" };
-    return { chave: i, classe: tomDoDia(porDia.get(dia.toISOString().slice(0, 10)) ?? 0) };
-  });
-}
 
 export default function PaginaProgresso() {
   const { data: me } = useMe();
@@ -218,34 +188,7 @@ export default function PaginaProgresso() {
         </p>
       </section>
 
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-          <h2 className="text-bloco">Dias de estudo</h2>
-          <span className="text-apoio tabular-nums text-muted">
-            {dias.length} dia{dias.length !== 1 ? "s" : ""} nos últimos 6 meses
-            {maiorSequencia > 1 && `, a maior sequência com ${maiorSequencia}`}
-          </span>
-        </div>
-        <div className={`flex flex-col gap-2.5 ${CARTAO_CASO} p-4 md:p-5`}>
-          {/* A grade encolhe com a tela, até o limite em que os dias ficam do tamanho certo. */}
-          <div
-            role="img"
-            aria-label={`${dias.length} dias de estudo nos últimos 6 meses`}
-            className="grid max-w-[420px] grid-flow-col grid-cols-[repeat(26,minmax(0,1fr))] grid-rows-7 gap-0.5"
-          >
-            {celulasDoMapa(data).map((celula) => (
-              <span key={celula.chave} className={`aspect-square rounded-[2px] ${celula.classe}`} />
-            ))}
-          </div>
-          <div className="flex items-center gap-1 text-apoio text-muted" aria-hidden="true">
-            Menos
-            {TONS.map((tom) => (
-              <span key={tom} className={`h-[11px] w-[11px] rounded-[2px] first:ml-1 last:mr-1 ${tom}`} />
-            ))}
-            Mais
-          </div>
-        </div>
-      </section>
+      <CalendarioEstudo hoje={data.hoje} dias={dias} maiorSequencia={maiorSequencia} ofensiva={ofensiva} />
     </div>
   );
 }

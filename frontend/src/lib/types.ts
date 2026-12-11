@@ -439,12 +439,23 @@ export interface AreaProgresso {
   pct: number;
 }
 
+// Um dia do calendário de estudo. As contagens vêm do servidor desde o
+// calendário (PR do calendário); um servidor mais antigo manda só o XP.
+export interface DiaEstudo {
+  dia: string;
+  xp: number;
+  casos?: number;
+  acertos?: number;
+  cartoes?: number;
+  meta?: boolean;
+}
+
 export interface Progresso {
   nivel: ProgressoNivel;
   patentes: { nome: string; nivel: number; moldura: string | null }[];
   areas: AreaProgresso[];
   hoje: string;
-  dias: { dia: string; xp: number }[];
+  dias: DiaEstudo[];
   maior_sequencia: number;
   vitrine: {
     obtidos: number;
