@@ -1,6 +1,7 @@
 import { queryClient } from "./queryClient";
 
-export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+// `?.`: fora do Vite (os testes do `node --test`) não há `import.meta.env`.
+export const API_URL = import.meta.env?.VITE_API_URL ?? "http://localhost:8000";
 
 export class ApiError extends Error {
   status: number;

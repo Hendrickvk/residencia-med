@@ -3,6 +3,7 @@ import { Link, Navigate } from "react-router-dom";
 import { useMe } from "../lib/auth";
 import { formatarInteiro, slugProva, useResumoPublico, type EdicaoPublica } from "../lib/publico";
 import { BANCAS_OFICIAIS } from "../lib/simulados";
+import { corDaBarra, pintarBarra } from "../lib/theme";
 import "./inicio/landing.css";
 import { ligarMovimento } from "./inicio/movimento";
 
@@ -69,11 +70,10 @@ const Pagina = memo(function Pagina() {
   // A barra do navegador no celular segue a cor da página, e não a do tema do
   // app: esta página é sempre clara.
   useEffect(() => {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const antes = meta?.getAttribute("content");
-    meta?.setAttribute("content", COR_PAPEL);
+    const antes = corDaBarra();
+    pintarBarra(COR_PAPEL);
     return () => {
-      if (meta && antes) meta.setAttribute("content", antes);
+      if (antes) pintarBarra(antes);
     };
   }, []);
 
