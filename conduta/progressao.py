@@ -244,7 +244,9 @@ def dias_a_proteger(estudo, protegidos, hoje, disponiveis):
     return buraco if len(buraco) <= disponiveis else []
 
 
-def _ganho(*, xp, moedas, areas, total):
+def _ganho(*, xp, moedas, areas, total, meta=False):
+    """`meta` marca o ganho que cumpriu a meta de revisão do dia: é o que acende o
+    destaque no resumo da sessão, uma vez por dia."""
     antes = progresso_do_xp(total - xp)
     depois = progresso_do_xp(total)
     return {
@@ -254,6 +256,7 @@ def _ganho(*, xp, moedas, areas, total):
         "antes": antes,
         "depois": depois,
         "trocou_patente": antes["patente"] != depois["patente"],
+        "meta": meta,
     }
 
 
@@ -271,6 +274,7 @@ def juntar(a, b):
         "antes": a["antes"],
         "depois": b["depois"],
         "trocou_patente": a["antes"]["patente"] != b["depois"]["patente"],
+        "meta": bool(a.get("meta") or b.get("meta")),
     }
 
 
@@ -407,7 +411,7 @@ def pontuar_meta_revisao(*, usuario_id, feitas, agora):
         )
     if total is None:
         return None
-    return _ganho(xp=XP_META_REVISAO, moedas=0, areas={}, total=total)
+    return _ganho(xp=XP_META_REVISAO, moedas=0, areas={}, total=total, meta=True)
 
 
 def fechar_simulado(simulado_id, *, usuario_id, ganhos, agora):

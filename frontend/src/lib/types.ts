@@ -420,6 +420,8 @@ export interface Ganho {
   antes: ProgressoNivel;
   depois: ProgressoNivel;
   trocou_patente: boolean;
+  // Este ganho cumpriu a meta de revisão do dia. Opcional: servidor antigo não manda.
+  meta?: boolean;
 }
 
 export interface ResumoGanhos {
@@ -428,6 +430,8 @@ export interface ResumoGanhos {
   areas: { nome: string; xp: number }[];
   antes: ProgressoNivel;
   depois: ProgressoNivel;
+  // A sessão cumpriu a meta de revisão de hoje (acende o destaque do resumo).
+  meta?: boolean;
 }
 
 export interface AreaProgresso {
