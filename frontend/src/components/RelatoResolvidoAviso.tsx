@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../lib/api";
-import { PRESSAO } from "../lib/estilos";
+import { CARTAO, PRESSAO } from "../lib/estilos";
 import { usePresenca } from "../lib/movimento";
 
 interface RelatoResolvido {
@@ -59,7 +59,7 @@ export function RelatoResolvidoAviso() {
         <div className="pb-7">
           <div
             role="status"
-            className="flex animate-entrar items-start gap-3 rounded-card border border-line bg-surface px-4 py-3"
+            className={`flex animate-entrar items-start gap-3 ${CARTAO} px-4 py-3`}
           >
             <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-pill bg-t5-soft text-t5">
               <Check size={13} strokeWidth={2.5} />

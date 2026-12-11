@@ -2,7 +2,7 @@ import { useState } from "react";
 import { MailCheck } from "lucide-react";
 import { api, ApiError } from "../lib/api";
 import { useMe } from "../lib/auth";
-import { BOTAO_SECUNDARIO } from "../lib/estilos";
+import { BOTAO_SECUNDARIO, CARTAO } from "../lib/estilos";
 
 // Faixa que aparece enquanto a conta não confirmou o e-mail. Fica acima da
 // tela inteira, e não só no Painel, porque o que ela explica é justamente por
@@ -33,7 +33,7 @@ export function ConfirmeSeuEmail() {
   return (
     <div
       role="status"
-      className="mb-7 flex animate-entrar flex-col gap-3 rounded-card border border-line bg-surface p-5 md:flex-row md:items-center md:justify-between md:gap-6"
+      className={`mb-7 flex animate-entrar flex-col gap-3 ${CARTAO} p-5 md:flex-row md:items-center md:justify-between md:gap-6`}
     >
       <div className="flex items-start gap-3">
         <MailCheck className="mt-0.5 shrink-0 text-ink-2" size={18} strokeWidth={2} aria-hidden="true" />

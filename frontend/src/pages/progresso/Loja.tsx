@@ -10,7 +10,7 @@ import { CenaDoTema } from "../../components/Tracos";
 import { ApiError } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { temaDaMoldura } from "../../lib/cosmeticos";
-import { BOTAO_PEQUENO, BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "../../lib/estilos";
+import { BOTAO_PEQUENO, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO, CARTAO_CASO } from "../../lib/estilos";
 import { formatarNumeroBR } from "../../lib/format";
 import { nomeExibido } from "../../lib/perfil";
 import { comprarItem, equiparItem, useLoja } from "../../lib/progresso";
@@ -140,7 +140,7 @@ function PreviaDoItem({ item, me }: { item: ItemLoja; me: Me | undefined }) {
 function CartaoDoItem({ item, me, saldo, acoes }: { item: ItemLoja; me: Me | undefined; saldo: number; acoes: Acoes }) {
   const tema = item.tipo === "moldura" ? temaDaMoldura(item.id) : null;
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-card border border-line bg-surface p-3 max-sm:w-[220px] max-sm:shrink-0 max-sm:snap-start">
+    <article className={`flex min-w-0 flex-col gap-3 ${CARTAO} p-3 max-sm:w-[220px] max-sm:shrink-0 max-sm:snap-start`}>
       <PreviaDoItem item={item} me={me} />
       {item.tipo === "moldura" && (
         <span className="flex flex-col">
@@ -277,7 +277,7 @@ export default function PaginaLoja() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-bloco">Para a ofensiva</h2>
-        <div className="rounded-caso border border-line bg-surface">
+        <div className={`${CARTAO_CASO}`}>
           <LinhaConsumivel
             icone={<Shield size={20} strokeWidth={2} />}
             nome="Proteção de ofensiva"

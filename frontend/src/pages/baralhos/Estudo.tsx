@@ -13,7 +13,7 @@ import {
   textoPrazo,
 } from "../../lib/cartoes";
 import { corCheia, corDeFundo } from "../../lib/paleta";
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "../../lib/estilos";
+import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO_CASO } from "../../lib/estilos";
 
 // As mesmas notas da Revisão de casos (repeticao_espacada.NOTAS_ACERTO): 1
 // para o erro, 3/4/5 para "com esforço, lembrei, fácil". Escala igual porque o
@@ -425,7 +425,7 @@ function FaceCartao({
 }) {
   return (
     <div
-      className={`col-start-1 row-start-1 flex min-h-[260px] flex-col gap-4 rounded-caso border border-line bg-surface p-7 [backface-visibility:hidden] ${
+      className={`col-start-1 row-start-1 flex min-h-[260px] flex-col gap-4 ${CARTAO_CASO} p-7 [backface-visibility:hidden] ${
         verso ? "[transform:rotateY(180deg)]" : ""
       }`}
     >
@@ -456,7 +456,7 @@ function ResumoSessao({
   }, []);
   return (
     <>
-    <div className="flex animate-entrar flex-col items-center gap-5 rounded-caso border border-line bg-surface px-6 py-10 text-center">
+    <div className={`flex animate-entrar flex-col items-center gap-5 ${CARTAO_CASO} px-6 py-10 text-center`}>
       {/* O visto na cor `on` do tom: branco fixo sumia nos tons claros. Carimba
           ao chegar, como a letra da alternativa escolhida: fim de sessão é
           raro, e é onde o movimento pode comemorar um pouco. */}

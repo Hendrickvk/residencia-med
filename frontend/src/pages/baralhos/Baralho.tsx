@@ -10,7 +10,7 @@ import {
   moverBaralho, obterBaralho,
 } from "../../lib/cartoes";
 import { corDeFundo } from "../../lib/paleta";
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "../../lib/estilos";
+import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO } from "../../lib/estilos";
 import Estudo from "./Estudo";
 import { ImportarCartoes } from "./ImportarCartoes";
 
@@ -138,7 +138,7 @@ export default function Baralho() {
       {!!cartoes?.length && (
         <ul className="flex flex-col gap-2.5">
           {cartoes.map((c) => (
-            <li key={c.id} className="flex items-start gap-4 rounded-card border border-line bg-surface p-4">
+            <li key={c.id} className={`flex items-start gap-4 ${CARTAO} p-4`}>
               <div className="min-w-0 flex-1">
                 <p className="whitespace-pre-line text-corpo font-semibold text-ink [overflow-wrap:anywhere]">{c.frente}</p>
                 <p className="mt-1 whitespace-pre-line text-corpo text-ink-2 [overflow-wrap:anywhere]">{c.verso}</p>

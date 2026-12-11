@@ -2,7 +2,7 @@ import { Lock } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "../../components/Avatar";
 import { ApiError } from "../../lib/api";
-import { BOTAO_PEQUENO } from "../../lib/estilos";
+import { BOTAO_PEQUENO, CARTAO_CASO } from "../../lib/estilos";
 import { equiparItem } from "../../lib/progresso";
 import type { Me, Progresso } from "../../lib/types";
 
@@ -54,7 +54,7 @@ export function TrilhaNiveis({ me, nivel, patentes }: Props) {
       )}
       <ol
         ref={trilha}
-        className="relative flex overflow-x-auto rounded-caso border border-line bg-surface px-2 py-4 lg:grid lg:grid-cols-8 lg:overflow-visible"
+        className={`relative flex overflow-x-auto ${CARTAO_CASO} px-2 py-4 lg:grid lg:grid-cols-8 lg:overflow-visible`}
       >
         {patentes.map((p, i) => {
           const alcancada = i <= indiceAtual;

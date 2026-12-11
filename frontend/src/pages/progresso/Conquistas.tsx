@@ -4,7 +4,7 @@ import { BarraNivel } from "../../components/BarraNivel";
 import { MedalhaConquista } from "../../components/Conquista";
 import { EstadoFalha } from "../../components/EstadoFalha";
 import { Moeda } from "../../components/Moeda";
-import { BOTAO_SECUNDARIO } from "../../lib/estilos";
+import { BOTAO_SECUNDARIO, CARTAO_CASO } from "../../lib/estilos";
 import { dataDaConquista } from "../../lib/format";
 import { avisarConquistas, usePaginaConquistas } from "../../lib/progresso";
 
@@ -56,7 +56,7 @@ export default function PaginaConquistas() {
               {serie.feitos} de {serie.qtd}
             </span>
           </div>
-          <ul className="grid grid-cols-2 overflow-hidden rounded-caso border border-line bg-surface md:grid-cols-3 xl:grid-cols-6">
+          <ul className={`grid grid-cols-2 overflow-hidden ${CARTAO_CASO} md:grid-cols-3 xl:grid-cols-6`}>
             {serie.itens.map((item) => (
               <li
                 key={item.id}

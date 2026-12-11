@@ -63,6 +63,8 @@ export default {
         flutua: "0 8px 24px -8px rgb(0 0 0 / 0.35)",
         // A mesma ideia em ponto menor, para os cartões que vêm em grupo.
         cartao: "0 1px 0 rgb(20 20 20 / 0.05), 0 6px 16px -10px rgb(20 20 20 / 0.16)",
+        // O cartão grande quando o mouse passa: sobe um pouco mais.
+        "caso-sobe": "0 1px 0 rgb(20 20 20 / 0.06), 0 18px 40px -14px rgb(20 20 20 / 0.24)",
       },
       transitionDuration: {
         hover: "120ms",

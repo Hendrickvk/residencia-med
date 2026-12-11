@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMe } from "../lib/auth";
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "../lib/estilos";
+import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO_CASO } from "../lib/estilos";
 import { formatarNumeroBR } from "../lib/format";
 import { resumirGanhos, useGanhos } from "../lib/ganhos";
 import { verificarConquistas } from "../lib/progresso";
@@ -30,7 +30,7 @@ export function RecompensaSessao({ resumo }: { resumo: ResumoGanhos }) {
     <>
       <section
         aria-label="O que esta sessão rendeu"
-        className="flex animate-entrar flex-col gap-5 rounded-caso border border-line bg-surface p-6"
+        className={`flex animate-entrar flex-col gap-5 ${CARTAO_CASO} p-6`}
       >
         <div className="flex flex-col gap-2.5">
           <div className="flex items-baseline gap-2">

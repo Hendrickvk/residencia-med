@@ -12,7 +12,7 @@ import {
 import { SeletorCor } from "../../components/SeletorCor";
 import { COR_PADRAO, corCheia, normalizarCor } from "../../lib/paleta";
 import { CartaoBaralho } from "./CartaoBaralho";
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "../../lib/estilos";
+import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO } from "../../lib/estilos";
 import Estudo from "./Estudo";
 
 const contarCartoes = (pasta: Pasta) => pasta.baralhos.reduce((n, b) => n + b.cartoes, 0);
@@ -105,7 +105,7 @@ export default function Baralhos() {
 
       <div className="flex flex-col gap-6">
         {pastas?.map((pasta) => (
-          <section key={pasta.id} className="overflow-hidden rounded-card border border-line bg-surface">
+          <section key={pasta.id} className={`overflow-hidden ${CARTAO}`}>
             {/* Cabeçalho no tom suave da cor: é o que faz cada pasta parecer
                 um objeto seu, e não mais uma linha de lista. A cor cheia fica
                 só na faixa, para o texto continuar sendo tinta sobre papel. */}

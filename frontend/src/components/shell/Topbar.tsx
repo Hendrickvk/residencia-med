@@ -215,7 +215,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                 {contaAberta && <div className="fixed inset-0 z-40" onClick={() => setContaAberta(false)} />}
                 {menuConta.montado && (
                   <div
-                    className={`absolute right-0 top-11 z-50 w-64 origin-top-right rounded-card border border-line bg-surface p-2 ${
+                    className={`absolute right-0 top-11 z-50 w-64 origin-top-right rounded-card border border-line bg-surface shadow-flutua dark:shadow-none p-2 ${
                       menuConta.saindo ? "pointer-events-none animate-sumir" : "animate-surgir"
                     }`}
                   >
