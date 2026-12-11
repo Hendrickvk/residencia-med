@@ -3,8 +3,9 @@ import { useState } from "react";
 import { ApiError } from "../../lib/api";
 import { Dialog } from "../../components/Dialog";
 import { EtiquetaPct } from "../../components/EtiquetaPct";
+import { Segmentado } from "../../components/Segmentado";
 import { useAreas, useBancas } from "../../lib/catalogo";
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO_CASO, PRESSAO } from "../../lib/estilos";
+import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO_CASO } from "../../lib/estilos";
 import { formatarDuracaoMin } from "../../lib/format";
 import { atraso } from "../../lib/movimento";
 import {
@@ -477,19 +478,16 @@ function MontarSimulado({ onIniciado }: { onIniciado: (id: number) => void }) {
       <div className="flex flex-col gap-2">
         <span className="rotulo text-muted">Número de questões</span>
         <div className="flex flex-wrap items-center gap-2">
-          {[...PRESETS, "personalizado" as const].map((p) => (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={preset === p}
-              onClick={() => setPreset(p)}
-              className={`h-10 min-w-[56px] rounded-btn border px-4 text-[15px] font-semibold tabular-nums transition duration-hover ease-brand ${PRESSAO} ${
-                preset === p ? "border-ink bg-ink text-onink" : "border-line bg-surface text-ink-2 hover:border-muted"
-              }`}
-            >
-              {p === "personalizado" ? "Outro" : p}
-            </button>
-          ))}
+          <Segmentado
+            rotulo="Número de questões"
+            numerico
+            opcoes={[...PRESETS, "personalizado" as const].map((p) => ({
+              valor: p,
+              rotulo: p === "personalizado" ? "Outro" : p,
+            }))}
+            valor={preset}
+            onMudar={setPreset}
+          />
           {preset === "personalizado" && (
             <input
               id="simulado-num-custom"

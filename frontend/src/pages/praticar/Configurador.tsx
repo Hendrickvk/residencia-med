@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowRight, X } from "lucide-react";
 import { useState } from "react";
 import { Interruptor } from "../../components/Interruptor";
+import { Segmentado } from "../../components/Segmentado";
 import { api } from "../../lib/api";
 import { useAreas, useAnos, useBancas, useEspecialidades, useTemas, useTiposPergunta } from "../../lib/catalogo";
 import { BOTAO_PRIMARIO, CAMPO, PRESSAO } from "../../lib/estilos";
@@ -212,19 +213,13 @@ export default function Configurador({ onIniciar, areaInicial }: Props) {
 
         <div className="flex flex-col gap-2">
           <span className="rotulo text-muted">Quantidade de casos</span>
-          <div className="flex flex-wrap gap-2">
-            {QUANTIDADES.map((q) => (
-              <button
-                key={q}
-                type="button"
-                aria-pressed={quantidade === q}
-                onClick={() => setQuantidade(q)}
-                className={`${classeSegmento(quantidade === q)} tabular-nums`}
-              >
-                {q}
-              </button>
-            ))}
-          </div>
+          <Segmentado
+            rotulo="Quantidade de casos"
+            numerico
+            opcoes={QUANTIDADES.map((q) => ({ valor: q, rotulo: q }))}
+            valor={quantidade}
+            onMudar={setQuantidade}
+          />
         </div>
 
         <div className="flex flex-col gap-3">
