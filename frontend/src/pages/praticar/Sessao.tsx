@@ -510,7 +510,7 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
               </div>
             ) : (
               <>
-                <div className="flex animate-entrar flex-col gap-3 border-t border-line-soft pt-6">
+                <div className="revela-cortina flex flex-col gap-3 border-t border-line-soft pt-6">
                   {/* O +XP na linha que já existia: nada se desloca, e o caso segue
                       sóbrio (DESIGN_TRIAGEM.md §6). */}
                   <div className="flex items-baseline justify-between gap-4">

@@ -226,6 +226,26 @@
     transform: scale(0.5);
     filter: blur(4px);
   }
+  /* Revelar com máscara (outro "UI tip" dos vídeos do Hendrick: "reveal with
+     masks"). O título do resumo sobe de trás de uma linha invisível, em vez de
+     só aparecer; a discussão do caso desce como uma cortina a partir da borda
+     de cima. Só `clip-path` e `transform`, com `backwards`: nada fica preso no
+     elemento depois (um transform residual viraria bloco de contenção para os
+     diálogos `fixed` de dentro). A cortina é curta porque roda a cada caso. */
+  .revela-linha {
+    animation: revela-linha 560ms cubic-bezier(0.16, 1, 0.3, 1) 80ms backwards;
+  }
+  @keyframes revela-linha {
+    from { clip-path: inset(0 0 100% 0); transform: translateY(0.6em); }
+    to { clip-path: inset(0 0 -0.3em 0); transform: none; }
+  }
+  .revela-cortina {
+    animation: revela-cortina 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  @keyframes revela-cortina {
+    from { clip-path: inset(0 0 100% 0); opacity: 0.4; }
+    to { clip-path: inset(0 0 0 0); opacity: 1; }
+  }
   /* Linha do gráfico se desenhando. O elemento precisa de pathLength="1" e
      stroke-dasharray="1 2" (o traço seguinte fica longe da área visível). */
   .animate-tracar {

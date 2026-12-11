@@ -80,7 +80,7 @@ export default function ResumoRevisao({ avaliacoes, onRecomecar, onRevisarMais }
     <div className="mx-auto flex max-w-[680px] flex-col gap-6">
       <div className="flex flex-col gap-2">
         <span className="rotulo text-muted">Resumo da revisão</span>
-        <h1 className="text-titulo">
+        <h1 className="revela-linha text-titulo">
           Lembrou {lembrou} de {casos} caso{casos !== 1 ? "s" : ""}.
         </h1>
         {data && (
