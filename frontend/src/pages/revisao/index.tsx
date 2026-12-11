@@ -375,7 +375,9 @@ export default function Revisao() {
               </div>
             ) : (
               <>
-                <div className="revela-cortina flex flex-col gap-3 border-t border-line-soft pt-6">
+                {/* A cortina só no primeiro caso: do segundo em diante a discussão
+                    só aparece, porque ela abre centenas de vezes por dia. */}
+                <div className={`flex flex-col gap-3 border-t border-line-soft pt-6 ${avancou ? "" : "revela-cortina"}`}>
                   <div className="flex items-baseline justify-between gap-4">
                     <span className="rotulo text-muted">Discussão do caso</span>
                     {xpDoCaso > 0 && <span className="text-apoio font-bold tabular-nums text-ink">+{xpDoCaso} XP</span>}
