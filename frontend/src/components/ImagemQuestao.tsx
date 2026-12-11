@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Maximize2 } from "lucide-react";
 import { API_URL } from "../lib/api";
 import { usePresenca } from "../lib/movimento";
+import { useTravaRolagem } from "../lib/travaRolagem";
 
 // Recortes de caderno variam muito de proporção: a questão 70 da USP 2026 é uma
 // tira de 628x1933 (quase 1 800 px renderizados), que empurrava as alternativas
@@ -12,6 +13,8 @@ const ALTURA_MAXIMA = "max-h-[70vh]";
 export function ImagemQuestao({ questaoId, alt }: { questaoId: number; alt: string }) {
   const [aberta, setAberta] = useState(false);
   const { montado, saindo } = usePresenca(aberta);
+  // A imagem ampliada rola por dentro; a página de trás fica parada.
+  useTravaRolagem(montado);
 
   useEffect(() => {
     if (!aberta) return;
@@ -46,7 +49,7 @@ export function ImagemQuestao({ questaoId, alt }: { questaoId: number; alt: stri
 
       {montado && (
         <div
-          className={`fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 ${
+          className={`fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/85 p-4 ${
             saindo ? "animate-desvanecer-saida" : "animate-desvanecer"
           }`}
           onClick={() => setAberta(false)}

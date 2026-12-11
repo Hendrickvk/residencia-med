@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ALERTA, jaViu, marcarComoVista, normalizarNome, roteiroDaReprise, type Brincadeira } from "../lib/brincadeira";
 import { BOTAO_PRIMARIO } from "../lib/estilos";
 import { prefereMenosMovimento } from "../lib/movimento";
+import { useTravaRolagem } from "../lib/travaRolagem";
 
 // O ritmo não vem da velocidade da letra, mas da pausa: sem respiro em ponto e
 // em quebra de linha, o texto entra num jorro e parece apressado mesmo lento.
@@ -249,6 +250,8 @@ export function BrincadeiraBoasVindas({
     return () => document.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aberto, esperando, atual]);
+
+  useTravaRolagem(aberto);
 
   // Mantém o fim da sessão à vista enquanto o texto cresce.
   useEffect(() => {
