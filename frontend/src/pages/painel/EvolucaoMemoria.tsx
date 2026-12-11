@@ -2,6 +2,7 @@ import { formatarPctBR } from "../../lib/format";
 import { atraso } from "../../lib/movimento";
 import { CLASSES_NIVEL, MINIMO_AMOSTRA, NIVEIS, nivelTriagem } from "../../lib/triagem";
 import type { EvolucaoMemoria as Memoria } from "../../lib/types";
+import { CARTAO } from "../../lib/estilos";
 
 const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 // Altura das barras de retenção; 100% ocupa tudo (a escala é sempre 0–100).
@@ -28,7 +29,7 @@ function dataCurta(iso: string) {
 export function EvolucaoMemoria({ memoria }: { memoria: Memoria }) {
   const { estagios, semanas, especialidades, ultimos_7_dias } = memoria;
   return (
-    <section className="flex flex-col gap-5 rounded-card border border-line bg-surface p-6">
+    <section className={`flex flex-col gap-5 ${CARTAO} p-6`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="rotulo text-muted">Evolução da memória</span>
       </div>

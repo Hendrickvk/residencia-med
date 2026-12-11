@@ -19,6 +19,7 @@ import { PrevisaoSemana } from "./PrevisaoSemana";
 import { PrioridadesEstudo } from "./PrioridadesEstudo";
 import { ProgressoSemana } from "./ProgressoSemana";
 import { QuadroTriagem } from "./QuadroTriagem";
+import { CARTAO } from "../../lib/estilos";
 
 const CHAVE_EVOLUCAO = "residencia-med:painel-evolucao-aberta";
 
@@ -53,7 +54,7 @@ function SecaoEvolucao({ children }: { children: ReactNode }) {
         type="button"
         onClick={alternar}
         aria-expanded={aberta}
-        className="flex items-center justify-between gap-4 rounded-card border border-line bg-surface px-5 py-4 text-left transition duration-hover ease-brand hover:border-muted sm:px-6"
+        className={`flex items-center justify-between gap-4 ${CARTAO} px-5 py-4 text-left transition duration-hover ease-brand hover:shadow-caso dark:hover:border-muted sm:px-6`}
       >
         <span className="flex flex-col gap-1">
           <span className="rotulo text-muted">Evolução</span>
@@ -179,7 +180,7 @@ export default function Painel() {
             />
           )}
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-            <div className="flex flex-col gap-4 rounded-card border border-line bg-surface p-6">
+            <div className={`flex flex-col gap-4 ${CARTAO} p-6`}>
               <span className="rotulo text-muted">Revisões dos próximos 7 dias</span>
               <PrevisaoSemana dias={data.revisao.proximos_dias} meta={data.revisao.meta} />
             </div>

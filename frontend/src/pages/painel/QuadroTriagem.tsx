@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { formatarPctBR } from "../../lib/format";
 import { CLASSES_NIVEL, MINIMO_AMOSTRA, NIVEIS, nivelTriagem, type NivelTriagem } from "../../lib/triagem";
 import type { AreaDesempenho } from "../../lib/types";
+import { CARTAO } from "../../lib/estilos";
 
 interface Props {
   areas: AreaDesempenho[];
@@ -48,7 +49,7 @@ function CartaoArea({
 
   return (
     <div
-      className="group relative flex animate-entrar flex-col gap-1.5 rounded-card border border-line bg-surface p-3.5 transition-colors duration-hover ease-brand hover:border-muted"
+      className={`group relative flex animate-entrar flex-col gap-1.5 ${CARTAO} p-3.5 transition-[box-shadow,border-color] duration-hover ease-brand hover:shadow-caso dark:hover:border-muted`}
       style={{ animationDelay: `${atrasoMs}ms` }}
     >
       {/* Botão que cobre o cartão inteiro: evita botão dentro de botão com o "Praticar 10". */}
@@ -60,13 +61,16 @@ function CartaoArea({
       />
       <span className="text-[15px] font-semibold leading-snug">{area.area}</span>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="num-md">{formatarPctBR(area.pct_acerto)}%</span>
+        {/* Número em Plex Mono, como nos blocos de triagem da página inicial. */}
+        <span className="font-mono text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums">
+          {formatarPctBR(area.pct_acerto)}%
+        </span>
         {fracao}
       </div>
-      <div className="h-1 overflow-hidden rounded-[2px] bg-line-soft">
+      <div className="mt-1 h-1.5 overflow-hidden rounded-[3px] bg-line-soft">
         {/* Enche da esquerda ao entrar; se o valor muda depois, a largura desliza. */}
         <div
-          className={`h-1 origin-left animate-crescer transition-[width] duration-cresce ease-suave ${CLASSES_NIVEL[nivel].cheio}`}
+          className={`h-full rounded-[3px] origin-left animate-crescer transition-[width] duration-cresce ease-suave ${CLASSES_NIVEL[nivel].cheio}`}
           style={{ width: `${area.pct_acerto}%`, animationDelay: `${atrasoMs + 120}ms` }}
         />
       </div>
@@ -120,14 +124,29 @@ export function QuadroTriagem({ areas, onAbrir, onPraticar }: Props) {
   // as cheias); empilhadas, somem e viram uma linha de texto — eram três barras
   // coloridas no celular dizendo "0".
   const vazias = colunas.filter((c) => c.areas.length === 0);
+  // No celular as faixas com áreas viram um carrossel que se arrasta para o lado,
+  // como os blocos da página inicial: a próxima faixa aparece na borda e convida
+  // a arrastar. Com uma faixa só, ela ocupa a largura toda.
+  const carrossel = colunas.length - vazias.length > 1;
 
   return (
     <section aria-label="Quadro de triagem" className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div
+        className={`items-start gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-5 ${
+          carrossel
+            ? "-mx-4 flex snap-x snap-mandatory scroll-px-4 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+            : "grid grid-cols-1"
+        }`}
+      >
         {colunas.map((col, c) => (
-          <div key={col.nivel} className={`flex-col gap-2.5 ${col.areas.length === 0 ? "hidden xl:flex" : "flex"}`}>
+          <div
+            key={col.nivel}
+            className={`flex-col gap-2.5 ${col.areas.length === 0 ? "hidden xl:flex" : "flex"} ${
+              carrossel ? "w-[78vw] max-w-[20rem] shrink-0 snap-start sm:w-auto sm:max-w-none" : ""
+            }`}
+          >
             <div
-              className={`flex h-10 animate-entrar items-center justify-between rounded-col px-3 ${
+              className={`relative flex h-10 animate-entrar items-center justify-between rounded-col px-3 ${
                 col.areas.length === 0
                   ? `border-2 ${CLASSES_NIVEL[col.nivel].borda} text-ink-2`
                   : `${CLASSES_NIVEL[col.nivel].cheio} ${CLASSES_NIVEL[col.nivel].texto}`
@@ -136,6 +155,13 @@ export function QuadroTriagem({ areas, onAbrir, onPraticar }: Props) {
             >
               <span className="rotulo text-[14px]">{col.nome}</span>
               <span className="text-[15px] font-bold tabular-nums">{col.areas.length}</span>
+              {/* A pontinha que liga o cabeçalho colorido aos cartões, como na página inicial. */}
+              {col.areas.length > 0 && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-4 top-full -mt-[5px] h-2.5 w-2.5 rotate-45 rounded-[1px] ${CLASSES_NIVEL[col.nivel].cheio}`}
+                />
+              )}
             </div>
             {col.areas.length === 0 ? (
               <div

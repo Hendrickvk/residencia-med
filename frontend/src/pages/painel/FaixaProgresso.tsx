@@ -3,6 +3,7 @@ import { BarraNivel } from "../../components/BarraNivel";
 import { Moeda } from "../../components/Moeda";
 import { formatarNumeroBR } from "../../lib/format";
 import type { Me } from "../../lib/types";
+import { CARTAO } from "../../lib/estilos";
 
 interface Props {
   me: Me;
@@ -23,7 +24,7 @@ export function FaixaProgresso({ me, bonus }: Props) {
   return (
     <Link
       to="/progresso"
-      className="flex flex-col gap-2 rounded-card border border-line bg-surface px-5 py-3.5 transition duration-hover ease-brand hover:border-muted sm:px-6"
+      className={`flex flex-col gap-2 ${CARTAO} px-5 py-3.5 transition duration-hover ease-brand hover:shadow-caso dark:hover:border-muted sm:px-6`}
     >
       <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <span className="whitespace-nowrap text-corpo font-semibold text-ink">

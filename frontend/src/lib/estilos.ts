@@ -35,3 +35,7 @@ export const CAMPO =
 // O cartão do caso, como o da página inicial: sombra larga em vez de borda.
 // No escuro a sombra some contra o fundo, então volta o fio.
 export const CARTAO_CASO = "rounded-caso bg-surface shadow-caso dark:border dark:border-line dark:shadow-none";
+
+// Os outros cartões (painéis, listas): a mesma troca de borda por sombra, numa
+// sombra menor, para muitos cartões juntos não pesarem.
+export const CARTAO = "rounded-card bg-surface shadow-cartao dark:border dark:border-line dark:shadow-none";

@@ -1,5 +1,6 @@
 import { formatarPctBR } from "../../lib/format";
 import type { DiaEvolucao } from "../../lib/types";
+import { CARTAO } from "../../lib/estilos";
 
 const LARGURA = 600;
 const ALTURA = 150;
@@ -48,7 +49,7 @@ export function EvolucaoTriagem({ evolucao }: { evolucao: DiaEvolucao[] }) {
 
   if (evolucao.length < 3) {
     return (
-      <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-6">
+      <div className={`flex flex-col gap-3 ${CARTAO} p-6`}>
         {cabecalho}
         <p className="text-corpo text-ink-2">O gráfico aparece no terceiro dia de estudo.</p>
       </div>
@@ -65,7 +66,7 @@ export function EvolucaoTriagem({ evolucao }: { evolucao: DiaEvolucao[] }) {
   const yRotuloUltimo = ultimo.y - 11 < Y0 ? ultimo.y + 22 : ultimo.y - 11;
 
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-6">
+    <div className={`flex flex-col gap-3 ${CARTAO} p-6`}>
       {cabecalho}
       <svg
         viewBox={`0 0 ${LARGURA} ${ALTURA}`}

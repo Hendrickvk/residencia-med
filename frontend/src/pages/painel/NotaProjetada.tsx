@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { EtiquetaPct } from "../../components/EtiquetaPct";
-import { BOTAO_SECUNDARIO } from "../../lib/estilos";
+import { BOTAO_SECUNDARIO, CARTAO } from "../../lib/estilos";
 import { formatarPctBR } from "../../lib/format";
 import { distanciaDoCorte, nomeEdicao } from "../../lib/simulados";
 import { CLASSES_NIVEL, NIVEIS, nivelTriagem } from "../../lib/triagem";
@@ -18,7 +18,7 @@ interface Props {
 export function NotaProjetada({ nota, simulados, corte, onFazerProva }: Props) {
   const nivel = nivelTriagem(nota.nota);
   return (
-    <section className="flex flex-col gap-5 rounded-card border border-line bg-surface p-6">
+    <section className={`flex flex-col gap-5 ${CARTAO} p-6`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="rotulo text-muted">Nota projetada na prova</span>
       </div>
