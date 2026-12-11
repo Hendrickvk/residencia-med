@@ -91,7 +91,7 @@ export function Dialog({ titulo, aberto, onFechar, children, larga = false }: Pr
         aria-modal="true"
         aria-labelledby={idTitulo}
         tabIndex={-1}
-        className={`relative max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-caso border border-line bg-surface p-6 focus:outline-none ${
+        className={`relative max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-caso bg-surface p-6 shadow-flutua dark:border dark:border-line focus:outline-none ${
           larga ? "max-w-[760px]" : "max-w-md"
         } ${saindo ? "animate-sumir" : "animate-surgir"}`}
       >

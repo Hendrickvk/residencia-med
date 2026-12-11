@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Marca } from "../components/shell/Marca";
+import { useRolou } from "../lib/movimento";
+import { CARTAO_CASO } from "../lib/estilos";
 
 // Política de privacidade (`/privacidade`). Rota pública: é o link que o Google
 // exige na tela de permissão do "Continuar com o Google" antes de publicar o
@@ -34,19 +36,25 @@ function Lista({ itens }: { itens: ReactNode[] }) {
 }
 
 export default function Privacidade() {
+  const rolou = useRolou();
   return (
-    <div className="min-h-screen bg-ground px-4 py-10">
-      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-8">
-        <Link to="/" className="self-start" aria-label="Conduta, página inicial">
-          <Marca />
-        </Link>
+    <div className="min-h-screen bg-ground">
+      {/* O mesmo topo translúcido da página inicial: a marca fica à mão no texto longo. */}
+      <div className="vidro-topo top-0 z-30" data-rolou={rolou || undefined}>
+        <div className="mx-auto flex h-16 w-full max-w-[720px] items-center px-4">
+          <Link to="/" aria-label="Conduta, página inicial">
+            <Marca />
+          </Link>
+        </div>
+      </div>
+      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-8 px-4 pb-10 pt-4">
 
         <header className="flex flex-col gap-2">
           <h1 className="text-subtitulo text-ink">Política de privacidade</h1>
           <p className="text-apoio text-muted">Atualizada em {ATUALIZADA_EM}.</p>
         </header>
 
-        <div className="flex flex-col gap-8 rounded-caso border border-line bg-surface p-6 text-corpo text-ink-2 md:p-8">
+        <div className={`flex flex-col gap-8 ${CARTAO_CASO} p-6 text-corpo text-ink-2 md:p-8`}>
           <p>
             O Conduta é uma plataforma de estudo para as provas de residência médica e do Revalida. Esta página
             explica quais dados guardamos sobre você, para que eles servem e como pedir que sejam corrigidos ou
@@ -154,7 +162,7 @@ export default function Privacidade() {
           </Secao>
         </div>
 
-        <Link to="/" className="self-center text-apoio text-muted underline-offset-2 hover:text-ink hover:underline">
+        <Link to="/" className="self-center text-apoio text-muted underline-offset-2 transition-colors duration-hover hover:text-ink hover:underline">
           Voltar para o Conduta
         </Link>
       </div>

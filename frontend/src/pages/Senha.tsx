@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Marca } from "../components/shell/Marca";
 import { ApiError } from "../lib/api";
 import { useAuthActions } from "../lib/auth";
-import { BOTAO_PRIMARIO, CAMPO } from "../lib/estilos";
+import { BOTAO_PRIMARIO, CAMPO, CARTAO_CASO } from "../lib/estilos";
 
 // Tela do link recebido por e-mail (`/senha/:token`). Rota pública: quem chega
 // aqui justamente não consegue entrar. O token não aparece em nenhum texto da
@@ -47,7 +47,7 @@ export default function Senha() {
 
         <form
           onSubmit={onSubmit}
-          className="flex flex-col gap-4 rounded-caso border border-line bg-surface p-6 md:p-7"
+          className={`flex flex-col gap-4 ${CARTAO_CASO} p-6 md:p-7`}
         >
           <label htmlFor="senha-nova" className="flex flex-col gap-1.5">
             <span className="rotulo text-muted">Nova senha</span>

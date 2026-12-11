@@ -8,7 +8,7 @@ export const BOTAO_PRIMARIO =
 // O botão amarelo da página inicial. Só para o convite a criar conta nas
 // páginas abertas (Experimentar, Login): dentro do app a ação da vez é a tinta.
 export const BOTAO_DESTAQUE =
-  "inline-flex h-11 items-center justify-center gap-2.5 rounded-btn bg-destaque px-5 text-[15px] font-bold text-destaque-on transition duration-hover ease-brand hover:bg-destaque-hover active:scale-[0.97]";
+  "inline-flex h-11 items-center justify-center gap-2.5 rounded-btn bg-destaque px-5 text-[15px] font-bold text-destaque-on transition duration-hover ease-brand hover:bg-destaque-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-line disabled:text-faint disabled:active:scale-100";
 
 export const BOTAO_SECUNDARIO =
   "inline-flex h-11 items-center justify-center gap-2 rounded-btn border border-line bg-surface px-4 text-[15px] font-medium text-ink-2 transition duration-hover ease-brand hover:border-muted hover:text-ink active:scale-[0.97] disabled:cursor-not-allowed disabled:text-faint disabled:active:scale-100";

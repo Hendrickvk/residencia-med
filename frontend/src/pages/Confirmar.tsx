@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Marca } from "../components/shell/Marca";
 import { api, ApiError } from "../lib/api";
-import { BOTAO_PRIMARIO } from "../lib/estilos";
+import { BOTAO_PRIMARIO, CARTAO_CASO } from "../lib/estilos";
 
 // Tela do link de confirmação (`/confirmar/:token`). Rota pública: o link
 // costuma ser aberto no celular, que não é o navegador onde a conta foi
@@ -39,7 +39,7 @@ export default function Confirmar() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-4 rounded-caso border border-line bg-surface p-6 text-center md:p-7">
+        <div className={`flex flex-col gap-4 ${CARTAO_CASO} p-6 text-center md:p-7`}>
           {estado === "confirmando" && (
             <div className="h-11 animate-pulse rounded-btn bg-line-soft" aria-hidden="true" />
           )}
