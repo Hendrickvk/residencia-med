@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar } from "../../components/Avatar";
 import { ApiError } from "../../lib/api";
 import { BOTAO_PEQUENO, CARTAO_CASO } from "../../lib/estilos";
+import { useElastico } from "../../lib/elastico";
 import { equiparItem } from "../../lib/progresso";
 import type { Me, Progresso } from "../../lib/types";
 
@@ -21,6 +22,7 @@ export function TrilhaNiveis({ me, nivel, patentes }: Props) {
   const [erro, setErro] = useState<string | null>(null);
   const trilha = useRef<HTMLOListElement>(null);
   const atual = useRef<HTMLLIElement>(null);
+  useElastico(trilha);
   const emUso = me?.equipados?.moldura ?? null;
 
   // No celular a trilha corre de lado: abre com a patente atual à vista. Só na horizontal,

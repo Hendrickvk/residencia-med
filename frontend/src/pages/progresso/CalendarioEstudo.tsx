@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { CARTAO, CARTAO_CASO } from "../../lib/estilos";
 import { DIAS_SEMANA, descreverData, descreverDia, montarGrade } from "../../lib/calendario";
+import { useElastico } from "../../lib/elastico";
 import type { DiaEstudo } from "../../lib/types";
 
 // O calendário de estudo: 26 semanas que fecham no sábado desta, uma coluna por
@@ -41,6 +42,7 @@ export function CalendarioEstudo({ hoje, dias, maiorSequencia, ofensiva }: Props
     const el = rolagem.current;
     if (el) el.scrollLeft = el.scrollWidth;
   }, []);
+  useElastico(rolagem);
 
   function escolher(i: number, focar = false) {
     if (i < 0 || i >= celulas.length || celulas[i].futuro) return;
