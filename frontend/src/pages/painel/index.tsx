@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EstadoFalha } from "../../components/EstadoFalha";
 import { EstadoVazio } from "../../components/EstadoVazio";
@@ -22,6 +22,36 @@ import { QuadroTriagem } from "./QuadroTriagem";
 import { CARTAO } from "../../lib/estilos";
 
 const CHAVE_EVOLUCAO = "residencia-med:painel-evolucao-aberta";
+const CHAVE_CASCATA = "residencia-med:painel-cascata-dia";
+
+// O dia no fuso do aparelho: "primeira abertura do dia" é o dia de quem estuda.
+function hoje() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// A cascata de entrada roda só na primeira abertura do dia. A decisão é tomada
+// uma vez por visita (no primeiro render) e o dia só é gravado depois que o
+// Painel aparece com dados, para o esqueleto não gastar a cascata do dia. Sem
+// armazenamento (aba privada), anima sempre, como antes.
+function useCascataDoDia(pronto: boolean) {
+  const [cascata] = useState(() => {
+    try {
+      return localStorage.getItem(CHAVE_CASCATA) !== hoje();
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    if (!pronto || !cascata) return;
+    try {
+      localStorage.setItem(CHAVE_CASCATA, hoje());
+    } catch {
+      // Sem armazenamento: só anima de novo na próxima visita.
+    }
+  }, [pronto, cascata]);
+  return cascata;
+}
 
 function evolucaoAberta() {
   try {
@@ -37,10 +67,13 @@ function evolucaoAberta() {
 // isso `localStorage`). Fechada, nada lá dentro é desenhado.
 function SecaoEvolucao({ children }: { children: ReactNode }) {
   const [aberta, setAberta] = useState(evolucaoAberta);
+  // Aberta por um toque nesta visita: anima mesmo fora da primeira do dia.
+  const [abriuAgora, setAbriuAgora] = useState(false);
 
   function alternar() {
     const nova = !aberta;
     setAberta(nova);
+    setAbriuAgora(nova);
     try {
       localStorage.setItem(CHAVE_EVOLUCAO, nova ? "1" : "0");
     } catch {
@@ -65,7 +98,11 @@ function SecaoEvolucao({ children }: { children: ReactNode }) {
           className={`shrink-0 text-muted transition-transform duration-toggle ease-suave ${aberta ? "rotate-180" : ""}`}
         />
       </button>
-      {aberta && <div className="flex animate-entrar flex-col gap-3">{children}</div>}
+      {aberta && (
+        <div className="flex animate-entrar flex-col gap-3" data-entrada={abriuAgora ? "viva" : undefined}>
+          {children}
+        </div>
+      )}
     </section>
   );
 }
@@ -74,6 +111,7 @@ export default function Painel() {
   const { data, isLoading, isPaused, refetch } = usePainel();
   const { data: me } = useMe();
   const navigate = useNavigate();
+  const cascata = useCascataDoDia(!!data && data.totais.respostas > 0);
 
   if (isLoading) {
     return (
@@ -124,8 +162,11 @@ export default function Painel() {
     });
 
   return (
-    <div className="flex flex-col gap-7">
-      <RelatoResolvidoAviso />
+    <div className="flex flex-col gap-7" data-entrada={cascata ? undefined : "quieta"}>
+      {/* O aviso é notícia, aparece uma vez: entra animado em qualquer visita. */}
+      <div className="contents" data-entrada="viva">
+        <RelatoResolvidoAviso />
+      </div>
       <Cabecalho
         totais={data.totais}
         porArea={data.por_area}
