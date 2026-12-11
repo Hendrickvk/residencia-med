@@ -63,10 +63,12 @@ export function useContagem(valor: number, chave?: string, duracaoMs = 900): num
 }
 
 // Leva o topo da página à vista ao trocar de caso: sem isso, depois de ler uma
-// discussão longa o próximo caso abria no meio.
+// discussão longa o próximo caso abria no meio. Salto, não rolagem suave: o
+// conteúdo é trocado de qualquer jeito, e uma rolagem por baixo do caso que
+// desliza era um segundo movimento num gesto feito centenas de vezes por dia.
 export function rolarParaTopo() {
   if (window.scrollY === 0) return;
-  window.scrollTo({ top: 0, behavior: prefereMenosMovimento() ? "auto" : "smooth" });
+  window.scrollTo(0, 0);
 }
 
 // Atraso de escalonamento para listas que entram em sequência, com teto para

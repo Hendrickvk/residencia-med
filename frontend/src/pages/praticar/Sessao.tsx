@@ -539,7 +539,9 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
               </div>
             ) : (
               <>
-                <div className="revela-cortina flex flex-col gap-3 border-t border-line-soft pt-6">
+                {/* A cortina só no primeiro caso: do segundo em diante a discussão
+                    só aparece, porque ela abre centenas de vezes por dia. */}
+                <div className={`flex flex-col gap-3 border-t border-line-soft pt-6 ${avancou ? "" : "revela-cortina"}`}>
                   {/* O +XP na linha que já existia: nada se desloca, e o caso segue
                       sóbrio (DESIGN_TRIAGEM.md §6). */}
                   <div className="flex items-baseline justify-between gap-4">
