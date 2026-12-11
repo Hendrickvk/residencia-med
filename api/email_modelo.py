@@ -163,7 +163,7 @@ def lembrete_revisao(*, casos: int, cartoes: int, segundos_por_caso: float, app_
     # O link de desligar abre o Perfil já no interruptor (a página rola até
     # `#lembretes`); deslogada, ela passa pelo login e volta para lá.
     desligar = f"{app_url}/perfil#lembretes"
-    rodape = "Você recebe este e-mail porque ligou o lembrete de revisão no seu Perfil."
+    rodape = "Você recebe este e-mail porque ligou o lembrete de revisão em Sua conta."
     rodape_html = (
         f'{rodape} <a href="{desligar}" style="color:{MUTED};text-decoration:underline;">'
         "Desligar o lembrete</a>."

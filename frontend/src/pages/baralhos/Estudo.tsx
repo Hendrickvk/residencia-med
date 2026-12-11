@@ -288,7 +288,8 @@ export default function Estudo({ baralhoId, nome, cor, onSair }: Props) {
               <button type="button" onClick={() => setVirado(true)} className={`${BOTAO_PRIMARIO} w-full`}>
                 <RotateCcw size={16} strokeWidth={2} />
                 Ver a resposta
-                <span className="text-apoio font-normal opacity-70">espaço</span>
+                {/* Dica de teclado: só onde há mouse, que é onde costuma haver teclado. */}
+                <span className="hidden text-apoio font-normal opacity-70 [@media(hover:hover)_and_(pointer:fine)]:inline">espaço</span>
               </button>
             ) : (
               <div className="grid animate-entrar grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -303,7 +304,8 @@ export default function Estudo({ baralhoId, nome, cor, onSair }: Props) {
                     {/* O prazo vem do servidor, da mesma conta que grava: o
                         botão não pode prometer um intervalo e agendar outro. */}
                     <span className="text-apoio font-normal opacity-80">
-                      {textoPrazo(atual.prazos[String(nota.valor)])} · {i + 1}
+                      {textoPrazo(atual.prazos[String(nota.valor)])}
+                      <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline"> · {i + 1}</span>
                     </span>
                   </button>
                 ))}
