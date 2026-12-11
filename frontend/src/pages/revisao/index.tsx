@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, RotateCcw } from "lucide-react";
+import { BadgeCheck, RotateCcw, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EstadoFalha } from "../../components/EstadoFalha";
@@ -14,12 +14,13 @@ import { RelatarErro } from "../../components/RelatarErro";
 import { TextoDiscussao } from "../../components/TextoDiscussao";
 import { ACAO_DA_VEZ, BOTAO_PRIMARIO, CARTAO_CASO, PRESSAO } from "../../lib/estilos";
 import { BarraFoco } from "../../lib/foco";
-import { registrarGanho, zerarGanhos } from "../../lib/ganhos";
+import { zerarGanhos } from "../../lib/ganhos";
 import { rolarParaTopo } from "../../lib/movimento";
 import { estimarDuracao, formatarPrazo } from "../../lib/prazo";
-import { avaliarRevisao, useLevaRevisao } from "../../lib/revisao";
+import { cancelarGravacao, enfileirarGravacao, liberarGravacao } from "../../lib/respostasQueue";
+import { useLevaRevisao } from "../../lib/revisao";
 import { seloDasProvas } from "../../lib/simulados";
-import type { QuestaoRevisao } from "../../lib/types";
+import type { AvaliacaoRevisao, QuestaoRevisao } from "../../lib/types";
 import { AlternativaLinha, type EstadoAlternativa } from "../praticar/AlternativaLinha";
 import { useCronometro } from "../praticar/useCronometro";
 import ResumoRevisao, { type AvaliacaoSessao } from "./ResumoRevisao";
@@ -42,6 +43,21 @@ const NOTAS_ACERTO = [
   { nota: 5, chave: "5", label: "Fácil", tecla: "3", cor: "bg-t5" },
 ] as const;
 
+// Quanto a última nota espera antes de ir para o servidor: é a janela do "Desfazer". A
+// próxima nota, o fim da fila ou sair da tela mandam antes.
+const SEGURAR_NOTA_MS = 20_000;
+
+// O caso que um erro pôs de volta adiante sabe de qual nota veio: os prazos dele chegam
+// com a resposta do servidor.
+type CasoNaFila = QuestaoRevisao & { reinseridoPor?: string };
+
+// Onde a tela estava antes da nota, para "Desfazer" voltar a ela sem ida ao servidor.
+interface UltimaNota {
+  envio: string;
+  gravacao: Promise<unknown>;
+  antes: { idx: number; selecionada: string; tempoMs: number };
+}
+
 export default function Revisao() {
   // 0 = só o que cabe na meta de hoje; LOTE_EXTRA depois de "Revisar mais".
   const [extra, setExtra] = useState(0);
@@ -50,19 +66,24 @@ export default function Revisao() {
   const queryClient = useQueryClient();
   // Cópia local só depois que o aluno muda a ordem (erro reinsere o caso
   // mais adiante); até lá a fila exibida é a do servidor.
-  const [filaSessao, setFilaSessao] = useState<QuestaoRevisao[] | null>(null);
+  const [filaSessao, setFilaSessao] = useState<CasoNaFila[] | null>(null);
   const [idx, setIdx] = useState(0);
   const [selecionada, setSelecionada] = useState<string | null>(null);
   const [confirmado, setConfirmado] = useState(false);
-  const [enviando, setEnviando] = useState(false);
   // O primeiro caso só esmaece; os seguintes deslizam, como no Praticar.
   const [avancou, setAvancou] = useState(false);
   const [avaliacoes, setAvaliacoes] = useState<AvaliacaoSessao[]>([]);
   const { tempoDecorridoMs } = useCronometro(idx);
-  const [erroAvaliar, setErroAvaliar] = useState(false);
-  const envioDoCaso = useRef<string | null>(null);
+  // Nota que o servidor recusou de vez (cota, caso arquivado). Erro de rede não aparece
+  // aqui: a fila tenta de novo e, se demorar, o aviso de envio pendente aparece sozinho.
+  const [notaRecusada, setNotaRecusada] = useState<string | null>(null);
+  const ultima = useRef<UltimaNota | null>(null);
+  const [podeDesfazer, setPodeDesfazer] = useState(false);
+  // Tempo já gasto no caso antes de um "Desfazer": o cronômetro recomeça, a conta não.
+  const tempoAntes = useRef(0);
+  const montado = useRef(true);
 
-  const fila = filaSessao ?? data?.fila ?? [];
+  const fila: CasoNaFila[] = filaSessao ?? data?.fila ?? [];
   const restantes = Math.max(fila.length - idx, 0);
   const q = fila[idx];
   const acertou = q ? selecionada === q.resposta_correta : false;
@@ -71,15 +92,48 @@ export default function Revisao() {
   // A contagem da aba e do Painel vem do servidor: atualiza ao sair da Revisão.
   useEffect(() => {
     zerarGanhos();
+    montado.current = true;
     return () => {
+      montado.current = false;
+      // Sair manda a nota segurada; o Painel se atualiza quando ela gravar.
+      soltarUltima();
       void queryClient.invalidateQueries({ queryKey: ["painel"] });
     };
   }, [queryClient]);
 
+  // Fechar a aba também: o que estava segurado já está guardado e vai na próxima vez
+  // que o app abrir, mas assim costuma ir agora.
+  useEffect(() => {
+    window.addEventListener("pagehide", soltarUltima);
+    return () => window.removeEventListener("pagehide", soltarUltima);
+  }, []);
+
+  // Fim da fila: o resumo conta com a última nota gravada.
+  useEffect(() => {
+    if (!q) soltarUltima();
+  }, [q]);
+
+  function soltarUltima() {
+    const u = ultima.current;
+    ultima.current = null;
+    setPodeDesfazer(false);
+    if (!u) return null;
+    liberarGravacao(u.envio);
+    return u.gravacao;
+  }
+
+  // Some com o botão quando a janela passa; quem clica no limite ainda é atendido se a
+  // nota não saiu (`cancelarGravacao` é quem decide).
+  useEffect(() => {
+    if (!podeDesfazer) return;
+    const timer = setTimeout(() => setPodeDesfazer(false), SEGURAR_NOTA_MS);
+    return () => clearTimeout(timer);
+  }, [podeDesfazer, idx]);
+
   function limparCaso() {
     setSelecionada(null);
     setConfirmado(false);
-    setErroAvaliar(false);
+    tempoAntes.current = 0;
   }
 
   function reiniciarSessao() {
@@ -93,72 +147,97 @@ export default function Revisao() {
     void queryClient.invalidateQueries({ queryKey: ["painel"] });
   }
 
-  function recomecar() {
+  // A fila nova vem do servidor: espera a última nota gravar, senão o caso que ela
+  // acabou de avaliar voltaria nela. Sem conexão a espera não trava a tela.
+  async function esperarUltima() {
+    const gravacao = soltarUltima();
+    if (!gravacao) return;
+    await Promise.race([gravacao.catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
+  }
+
+  async function recomecar() {
+    await esperarUltima();
     reiniciarSessao();
     void refetch();
   }
 
-  function revisarMais() {
+  async function revisarMais() {
+    await esperarUltima();
     reiniciarSessao();
     // Mudar `extra` já busca a fila nova; se já era o lote extra, busca de novo.
     if (extra === LOTE_EXTRA) void refetch();
     else setExtra(LOTE_EXTRA);
   }
 
-  async function avaliar(nota: number) {
-    if (!q || !selecionada || !confirmado || enviando) return;
+  // A tela não espera o servidor, como no Praticar: a nota vai pela fila e o caso
+  // seguinte entra na hora. O que só o servidor sabe (recuperado, consolidado, os prazos
+  // de um caso errado que volta adiante) chega depois e entra no lugar.
+  function avaliar(nota: number) {
+    if (!q || !selecionada || !confirmado) return;
     const certa = selecionada === q.resposta_correta;
     const qualidade = certa ? nota : 1;
-    setEnviando(true);
     // Tempo do caso inteiro (ler, responder, ler a discussão), como no Praticar:
     // é o que alimenta a estimativa de duração da revisão.
-    const tempoMs = tempoDecorridoMs();
-    // Se a gravação falhar, o caso fica na tela: seguir em frente contaria no resumo uma
-    // avaliação que o SM-2 nunca recebeu. O `envio` é o mesmo a cada tentativa do caso,
-    // porque a falha pode ter sido só na volta, com a avaliação já gravada.
-    envioDoCaso.current ??= crypto.randomUUID();
-    setErroAvaliar(false);
-    let resultado;
-    try {
-      resultado = await avaliarRevisao(q.id, {
-        qualidade,
-        alternativa: selecionada,
-        tempo_ms: tempoMs,
-        envio: envioDoCaso.current,
-      });
-    } catch {
-      setEnviando(false);
-      setErroAvaliar(true);
-      return;
-    }
-    envioDoCaso.current = null;
-    setEnviando(false);
-    registrarGanho(resultado.ganho);
-    // O anel e o menu da conta leem o nível do `/me`.
-    void queryClient.invalidateQueries({ queryKey: ["me"] });
+    const tempoMs = tempoAntes.current + tempoDecorridoMs();
+    // Só a última nota pode ser desfeita: a anterior vai agora.
+    soltarUltima();
+    setNotaRecusada(null);
+    const envio = crypto.randomUUID();
+    const gravacao = enfileirarGravacao<AvaliacaoRevisao>(
+      `/revisao/${q.id}/avaliar`,
+      { qualidade, alternativa: selecionada, tempo_ms: tempoMs },
+      { envio, invalidar: [["painel"]], segurarMs: SEGURAR_NOTA_MS },
+    );
+    ultima.current = {
+      envio,
+      gravacao,
+      antes: { idx, selecionada, tempoMs },
+    };
+    setPodeDesfazer(true);
+    gravacao.then(
+      (resultado) => {
+        if (!montado.current) return;
+        setAvaliacoes((lista) =>
+          lista.map((a) =>
+            a.envio === envio ? { ...a, recuperado: resultado.recuperado, consolidou: resultado.consolidou } : a,
+          ),
+        );
+        // Reenvio já gravado volta sem prazos, e os do caso servem até a tela recarregar.
+        if (!certa && resultado.prazos) {
+          const prazos = resultado.prazos;
+          setFilaSessao((atual) => atual?.map((c) => (c.reinseridoPor === envio ? { ...c, prazos } : c)) ?? atual);
+        }
+      },
+      (erro) => {
+        if (!montado.current) return;
+        // Não gravou: não conta no resumo.
+        setAvaliacoes((lista) => lista.filter((a) => a.envio !== envio));
+        setNotaRecusada(
+          erro instanceof Error && erro.message
+            ? `Não deu para salvar a nota de um caso: ${erro.message}`
+            : "Não deu para salvar a nota de um caso.",
+        );
+      },
+    );
     setAvaliacoes((anteriores) => [
       ...anteriores,
       {
         id: q.id,
+        envio,
         correta: certa,
         qualidade,
         primeira: !anteriores.some((a) => a.id === q.id),
-        recuperado: resultado.recuperado,
-        consolidou: resultado.consolidou,
+        recuperado: false,
+        consolidou: false,
       },
     ]);
     if (!certa) {
       // O servidor já agenda de verdade para 10 minutos, mas a fila que o
       // cliente buscou não saberia disso sozinha: sem reinserir, o caso sumia
-      // da sessão. Volta com os prazos recalculados a partir do erro, e sem o +XP:
-      // a mesma questão só paga uma vez por dia.
+      // da sessão. Volta sem o +XP (a mesma questão só paga uma vez por dia), e com os
+      // prazos recalculados a partir do erro assim que o servidor responder.
       const copia = [...fila];
-      copia.splice(Math.min(idx + 4, copia.length), 0, {
-        ...q,
-        // Reenvio já gravado volta sem prazos, e os do caso servem até a tela recarregar.
-        prazos: resultado.prazos ?? q.prazos,
-        recompensa: null,
-      });
+      copia.splice(Math.min(idx + 4, copia.length), 0, { ...q, recompensa: null, reinseridoPor: envio });
       setFilaSessao(copia);
     }
     setIdx((i) => i + 1);
@@ -167,13 +246,41 @@ export default function Revisao() {
     rolarParaTopo();
   }
 
+  // Volta ao caso de antes, com a resposta confirmada e a discussão aberta, para dar
+  // outra nota. Só enquanto a nota não saiu: depois dela, desfazer pediria ao servidor
+  // devolver XP e meta do dia.
+  function desfazer() {
+    const u = ultima.current;
+    if (!u) return;
+    ultima.current = null;
+    setPodeDesfazer(false);
+    if (!cancelarGravacao(u.envio)) return;
+    // Tira só o que esta nota pôs: o resultado de uma nota anterior pode ter chegado
+    // depois dela, e voltar a uma cópia antiga o perderia.
+    setFilaSessao((atual) => atual?.filter((c) => c.reinseridoPor !== u.envio) ?? atual);
+    setAvaliacoes((lista) => lista.filter((a) => a.envio !== u.envio));
+    setIdx(u.antes.idx);
+    setSelecionada(u.antes.selecionada);
+    setConfirmado(true);
+    tempoAntes.current = u.antes.tempoMs;
+    setAvancou(false);
+    rolarParaTopo();
+  }
+
   // A–E seleciona, Enter confirma. Depois de confirmar: acertou, 1/2/3 dão a
   // nota; errou, Enter ou → vai para o próximo (a nota é do gabarito).
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const alvo = e.target as HTMLElement | null;
       if (alvo && ["INPUT", "TEXTAREA", "SELECT"].includes(alvo.tagName)) return;
+      // Ctrl/Cmd+Z desfaz a última nota, como nos Baralhos.
+      if ((e.key === "z" || e.key === "Z") && (e.ctrlKey || e.metaKey) && !e.altKey) {
+        if (!ultima.current) return;
+        e.preventDefault();
+        desfazer();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (!q) return;
 
       const letra = e.key.length === 1 ? e.key.toUpperCase() : "";
@@ -189,17 +296,17 @@ export default function Revisao() {
         const opcao = NOTAS_ACERTO.find((o) => o.tecla === e.key);
         if (opcao) {
           e.preventDefault();
-          void avaliar(opcao.nota);
+          avaliar(opcao.nota);
         }
       } else if (e.key === "Enter" || e.key === "ArrowRight") {
         e.preventDefault();
-        void avaliar(1);
+        avaliar(1);
       }
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, confirmado, selecionada, acertou, enviando]);
+  }, [q, confirmado, selecionada, acertou, avaliacoes, filaSessao, idx]);
 
   if (isLoading) {
     return (
@@ -229,6 +336,11 @@ export default function Revisao() {
     if (avaliacoes.length > 0) {
       return (
         <div className="animate-entrar">
+          {notaRecusada && (
+            <div className="mx-auto max-w-[680px]">
+              <AvisoNotaRecusada texto={notaRecusada} />
+            </div>
+          )}
           <ResumoRevisao avaliacoes={avaliacoes} onRecomecar={recomecar} onRevisarMais={revisarMais} />
         </div>
       );
@@ -297,7 +409,20 @@ export default function Revisao() {
           />
           <span className="hidden sm:inline">Recomeçar fila</span>
         </button>
-        {/* Cada avaliação já foi gravada ao clicar: sair não perde nada. */}
+        {/* Desfazer: só a última nota, e só enquanto ela não saiu para o servidor. */}
+        {podeDesfazer && (
+          <button
+            type="button"
+            onClick={desfazer}
+            title="Desfazer a última nota (Ctrl+Z)"
+            aria-label="Desfazer a última nota"
+            className="flex h-9 shrink-0 animate-entrar items-center gap-1.5 px-2.5 text-[14px] font-medium text-muted transition duration-hover hover:text-ink"
+          >
+            <Undo2 size={15} strokeWidth={2} />
+            <span className="hidden sm:inline">Desfazer</span>
+          </button>
+        )}
+        {/* Cada avaliação vai para a fila ao clicar, e sair manda a última: não perde nada. */}
         <button
           type="button"
           onClick={() => navigate("/painel")}
@@ -309,6 +434,7 @@ export default function Revisao() {
       </BarraFoco>
 
       <div className="mx-auto max-w-[680px]">
+        {notaRecusada && <AvisoNotaRecusada texto={notaRecusada} />}
         <div key={idx} className={`flex flex-col gap-5 ${avancou ? "animate-entrar-frente" : "animate-desvanecer"}`}>
           <div className="flex items-end justify-between gap-6">
             <div className="flex flex-col gap-1">
@@ -397,11 +523,7 @@ export default function Revisao() {
                   {q.explicacao && <TextoDiscussao texto={q.explicacao} />}
                 </div>
 
-                {erroAvaliar && (
-                  <p role="alert" className="text-apoio font-medium text-t1">
-                    Não deu para salvar a nota. Tente de novo.
-                  </p>
-                )}
+
                 {acertou ? (
                   // No celular as três notas ficam numa linha só, cada botão da
                   // largura do rótulo (flex-auto): em três colunas iguais "Com
@@ -421,9 +543,8 @@ export default function Revisao() {
                         <button
                           key={op.nota}
                           type="button"
-                          disabled={enviando}
-                          onClick={() => void avaliar(op.nota)}
-                          className="group flex flex-auto flex-col items-start gap-1 rounded-btn border border-line bg-surface px-2.5 py-2 text-left transition duration-hover ease-brand hover:border-muted active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100 sm:px-3.5 sm:py-2.5"
+                          onClick={() => avaliar(op.nota)}
+                          className="group flex flex-auto flex-col items-start gap-1 rounded-btn border border-line bg-surface px-2.5 py-2 text-left transition duration-hover ease-brand hover:border-muted active:scale-[0.97] sm:px-3.5 sm:py-2.5"
                         >
                           <span className="flex w-full items-center justify-between gap-2">
                             <span className="flex items-center gap-1.5 whitespace-nowrap text-[14px] font-medium text-ink sm:gap-2 sm:text-[15px]">
@@ -450,8 +571,7 @@ export default function Revisao() {
                   >
                     <button
                       type="button"
-                      disabled={enviando}
-                      onClick={() => void avaliar(1)}
+                      onClick={() => avaliar(1)}
                       className={`${BOTAO_PRIMARIO} ml-auto sm:pr-2.5`}
                     >
                       Próximo caso
@@ -465,5 +585,13 @@ export default function Revisao() {
         </div>
       </div>
     </>
+  );
+}
+
+function AvisoNotaRecusada({ texto }: { texto: string }) {
+  return (
+    <p role="alert" className="mb-4 text-apoio font-medium text-t1">
+      {texto}
+    </p>
   );
 }

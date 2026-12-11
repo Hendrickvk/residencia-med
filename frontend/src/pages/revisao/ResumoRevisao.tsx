@@ -4,17 +4,20 @@ import { useNavigate } from "react-router-dom";
 import { NumeroAnimado } from "../../components/NumeroAnimado";
 import { RecompensaDaSessao } from "../../components/RecompensaSessao";
 import { api } from "../../lib/api";
+import { useRespostasPendentes } from "../../lib/respostasQueue";
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "../../lib/estilos";
 import { CLASSES_NIVEL, NIVEIS, nivelTriagem } from "../../lib/triagem";
 import type { LevaRevisao } from "../../lib/types";
 
 export interface AvaliacaoSessao {
   id: number;
+  // A gravação da nota na fila: é por ele que o resultado do servidor acha a avaliação.
+  envio?: string;
   correta: boolean;
   qualidade: number;
   // Primeira vez que o caso aparece na sessão (erro o reinsere adiante).
   primeira: boolean;
-  // Do servidor (repeticao_espacada.classificar_eventos); false se a gravação falhou.
+  // Do servidor (repeticao_espacada.classificar_eventos); false até a gravação responder.
   recuperado: boolean;
   consolidou: boolean;
 }
@@ -43,9 +46,13 @@ export default function ResumoRevisao({ avaliacoes, onRecomecar, onRevisarMais }
   const navigate = useNavigate();
   // Consulta própria (sem `extra`), não a da sessão: a fila que o aluno acabou
   // de percorrer não pode mudar por baixo do resumo.
+  // Só depois de a fila de notas esvaziar: antes disso o servidor ainda contaria como
+  // pendentes os casos que ela acabou de avaliar.
+  const pendentes = useRespostasPendentes();
   const { data } = useQuery({
     queryKey: ["revisao-resumo", avaliacoes.length],
     queryFn: () => api.get<LevaRevisao>("/revisao/leva"),
+    enabled: pendentes === 0,
     gcTime: 0,
   });
 
