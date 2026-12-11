@@ -127,7 +127,7 @@ export default function App() {
           {/* Fora do NAV de propósito: a conta não é uma aba de estudo, e o
               caminho para ela é o menu da conta. */}
           <Route path="/perfil" element={<PaginaPerfil />} />
-          {/* "Seu perfil" no menu da conta: o crachá e as customizações. Fora do
+          {/* "Seu crachá" no menu da conta: o crachá e as customizações. Fora do
               NAV, como a edição e a Loja: as abas são só o que é estudo. */}
           <Route path="/progresso" element={<PaginaProgresso />} />
           <Route path="/progresso/loja" element={<PaginaLoja />} />

@@ -232,7 +232,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                     <NavLink
                       to="/progresso"
                       onClick={() => setContaAberta(false)}
-                      aria-label={`Seu perfil: ${nomeExibido(me)}${me?.progresso ? `, nível ${me.progresso.nivel}` : ""}`}
+                      aria-label={`Seu crachá: ${nomeExibido(me)}${me?.progresso ? `, nível ${me.progresso.nivel}` : ""}`}
                       className="flex flex-col gap-1.5 rounded-btn px-2.5 py-2 transition duration-hover hover:bg-ground"
                     >
                       <span className="break-all text-corpo font-semibold text-ink">{nomeExibido(me)}</span>
