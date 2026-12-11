@@ -1,4 +1,6 @@
 import { ArrowRight } from "lucide-react";
+import { useRef } from "react";
+import { useElastico } from "../../lib/elastico";
 import { formatarPctBR } from "../../lib/format";
 import { CLASSES_NIVEL, MINIMO_AMOSTRA, NIVEIS, nivelTriagem, type NivelTriagem } from "../../lib/triagem";
 import type { AreaDesempenho } from "../../lib/types";
@@ -128,10 +130,13 @@ export function QuadroTriagem({ areas, onAbrir, onPraticar }: Props) {
   // como os blocos da página inicial: a próxima faixa aparece na borda e convida
   // a arrastar. Com uma faixa só, ela ocupa a largura toda.
   const carrossel = colunas.length - vazias.length > 1;
+  const faixa = useRef<HTMLDivElement>(null);
+  useElastico(faixa);
 
   return (
     <section aria-label="Quadro de triagem" className="flex flex-col gap-3">
       <div
+        ref={faixa}
         className={`items-start gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-5 ${
           carrossel
             ? "-mx-4 flex snap-x snap-mandatory scroll-px-4 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"

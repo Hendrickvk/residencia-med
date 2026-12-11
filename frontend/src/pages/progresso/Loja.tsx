@@ -1,5 +1,5 @@
 import { Check, Lock, Shield, Zap } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Avatar } from "../../components/Avatar";
 import { Dialog } from "../../components/Dialog";
@@ -11,6 +11,7 @@ import { ApiError } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { temaDaMoldura } from "../../lib/cosmeticos";
 import { BOTAO_PEQUENO, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO, CARTAO_CASO } from "../../lib/estilos";
+import { useElastico } from "../../lib/elastico";
 import { formatarNumeroBR } from "../../lib/format";
 import { nomeExibido } from "../../lib/perfil";
 import { comprarItem, equiparItem, useLoja } from "../../lib/progresso";
@@ -304,12 +305,11 @@ export default function PaginaLoja() {
       {data.secoes.map((secao) => (
         <section key={secao.tipo} className="flex flex-col gap-3">
           <h2 className="text-bloco">{secao.nome}</h2>
-          {/* No celular a fileira corre de lado: em duas colunas, a loja dava 4 mil pixels de rolagem. */}
-          <div className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(196px,1fr))] max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-proximity max-sm:scroll-px-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1.5">
+          <FileiraDaLoja>
             {secao.itens.map((item) => (
               <CartaoDoItem key={item.id} item={item} me={me} saldo={data.moedas} acoes={acoes} />
             ))}
-          </div>
+          </FileiraDaLoja>
         </section>
       ))}
 
@@ -359,6 +359,21 @@ export default function PaginaLoja() {
           </div>
         )}
       </Dialog>
+    </div>
+  );
+}
+
+// No celular a fileira corre de lado: em duas colunas, a loja dava 4 mil pixels
+// de rolagem. Passar do fim estica (lib/elastico.ts).
+function FileiraDaLoja({ children }: { children: ReactNode }) {
+  const fileira = useRef<HTMLDivElement>(null);
+  useElastico(fileira);
+  return (
+    <div
+      ref={fileira}
+      className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(196px,1fr))] max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-proximity max-sm:scroll-px-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1.5"
+    >
+      {children}
     </div>
   );
 }
