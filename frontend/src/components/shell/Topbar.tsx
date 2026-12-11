@@ -264,7 +264,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                         className="flex items-center gap-2.5 rounded-btn px-2.5 py-2 text-corpo text-ink-2 transition duration-hover hover:bg-ground hover:text-ink"
                       >
                         <UserRound size={16} strokeWidth={2} />
-                        Seu perfil
+                        Seu crachá
                       </NavLink>
                       <NavLink
                         to="/progresso/conquistas"

@@ -146,7 +146,7 @@ export default function Privacidade() {
             <p>
               Você pode pedir a qualquer momento para ver os dados que temos sobre você, corrigir algum, receber uma
               cópia ou apagar a conta com tudo o que está nela. Nome, cor, foto e preferências você mesmo muda na
-              página do perfil. Para o resto, escreva para{" "}
+              página da sua conta. Para o resto, escreva para{" "}
               <a href={`mailto:${CONTATO_EMAIL}`} className="font-medium text-ink underline underline-offset-2">
                 {CONTATO_EMAIL}
               </a>{" "}

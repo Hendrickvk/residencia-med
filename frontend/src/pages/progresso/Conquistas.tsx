@@ -44,7 +44,7 @@ export default function PaginaConquistas() {
           {data.obtidos} de {data.total} conquistas.
         </h1>
         <Link to="/progresso" className={BOTAO_SECUNDARIO}>
-          Ver seu perfil
+          Ver seu crachá
         </Link>
       </div>
 

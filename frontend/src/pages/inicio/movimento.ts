@@ -189,7 +189,10 @@ export function ligarMovimento(raiz: HTMLElement, ganchos: Ganchos): () => void 
     if (ligado) {
       openBtn.removeAttribute("aria-disabled");
       openBtn.removeAttribute("aria-describedby");
+      // Respondida, a dica não vale mais: fecha e sai do leitor de tela, que
+      // ainda a leria mesmo fechada.
       whyOff.classList.remove("on");
+      whyOff.setAttribute("aria-hidden", "true");
     } else {
       openBtn.setAttribute("aria-disabled", "true");
       openBtn.setAttribute("aria-describedby", "why-off");
@@ -236,6 +239,7 @@ export function ligarMovimento(raiz: HTMLElement, ganchos: Ganchos): () => void 
     (e: MouseEvent) => {
       if (!answered) {
         e.stopImmediatePropagation();
+        whyOff.removeAttribute("aria-hidden");
         whyOff.classList.add("on");
         return;
       }

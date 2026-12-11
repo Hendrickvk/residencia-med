@@ -22,12 +22,9 @@ export default function Perfil() {
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-wrap items-end justify-between gap-3.5">
-        <div>
-          <div className="rotulo text-muted">Sua conta</div>
-          <h1 className="mt-1 text-titulo text-ink">Editar seu perfil</h1>
-        </div>
+        <h1 className="text-titulo text-ink">Sua conta</h1>
         <Link to="/progresso" className={BOTAO_SECUNDARIO}>
-          Ver seu perfil
+          Ver seu crachá
         </Link>
       </div>
 

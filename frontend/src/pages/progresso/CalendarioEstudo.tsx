@@ -79,14 +79,14 @@ export function CalendarioEstudo({ hoje, dias, maiorSequencia, ofensiva }: Props
         <div ref={rolagem} className="-mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
           <div className="grid w-full min-w-[440px] grid-cols-[14px_minmax(0,1fr)] gap-x-1.5 gap-y-1">
             <span />
-            <div className="grid grid-cols-[repeat(26,minmax(0,1fr))] gap-[3px] text-[11px] leading-none text-muted" aria-hidden="true">
+            <div className="grid grid-cols-[repeat(26,minmax(0,1fr))] gap-[3px] text-[12px] leading-none text-muted" aria-hidden="true">
               {meses.map((m, s) => (
                 <span key={s} className="whitespace-nowrap">
                   {m}
                 </span>
               ))}
             </div>
-            <div className="grid grid-rows-7 gap-[3px] text-[10px] leading-none text-faint" aria-hidden="true">
+            <div className="grid grid-rows-7 gap-[3px] text-[12px] leading-none text-faint" aria-hidden="true">
               {DIAS_SEMANA.map((d, i) => (
                 <span key={i} className="flex items-center">
                   {i % 2 === 1 ? d : ""}
