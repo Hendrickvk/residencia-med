@@ -716,8 +716,15 @@ def resumo(usuario):
             LEFT JOIN progresso_eventos e ON e.area_id = a.id AND e.usuario_id = ?
             GROUP BY a.id, a.nome
         """, (usuario_id,)).fetchall()
+        # O que o calendário de estudo mostra ao tocar num dia. Um caso com moedas é
+        # um acerto, como em `pontuar_casos` e `bonus_do_dia`.
         dias = conn.execute("""
-            SELECT dia, SUM(xp) AS xp FROM progresso_eventos
+            SELECT dia, SUM(xp) AS xp,
+                   COUNT(*) FILTER (WHERE tipo = 'caso') AS casos,
+                   COUNT(*) FILTER (WHERE tipo = 'caso' AND moedas > 0) AS acertos,
+                   COUNT(*) FILTER (WHERE tipo = 'cartao') AS cartoes,
+                   BOOL_OR(tipo = 'meta') AS meta
+            FROM progresso_eventos
             WHERE usuario_id = ? AND dia >= ? AND xp > 0
             GROUP BY dia ORDER BY dia
         """, (usuario_id, desde)).fetchall()
@@ -745,6 +752,12 @@ def resumo(usuario):
             key=lambda a: (-a["xp"], a["nome"]),
         ),
         "hoje": hoje,
-        "dias": [{"dia": d["dia"], "xp": d["xp"]} for d in dias],
+        "dias": [
+            {
+                "dia": d["dia"], "xp": d["xp"], "casos": d["casos"], "acertos": d["acertos"],
+                "cartoes": d["cartoes"], "meta": d["meta"],
+            }
+            for d in dias
+        ],
         "maior_sequencia": maior,
     }
