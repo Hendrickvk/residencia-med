@@ -5,6 +5,11 @@
 export const BOTAO_PRIMARIO =
   "inline-flex h-11 items-center justify-center gap-2.5 rounded-btn bg-ink px-5 text-[15px] font-semibold text-onink transition duration-hover ease-brand hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-line disabled:text-faint disabled:hover:opacity-100 disabled:active:scale-100";
 
+// O botão amarelo da página inicial. Só para o convite a criar conta nas
+// páginas abertas (Experimentar, Login): dentro do app a ação da vez é a tinta.
+export const BOTAO_DESTAQUE =
+  "inline-flex h-11 items-center justify-center gap-2.5 rounded-btn bg-destaque px-5 text-[15px] font-bold text-destaque-on transition duration-hover ease-brand hover:bg-destaque-hover active:scale-[0.97]";
+
 export const BOTAO_SECUNDARIO =
   "inline-flex h-11 items-center justify-center gap-2 rounded-btn border border-line bg-surface px-4 text-[15px] font-medium text-ink-2 transition duration-hover ease-brand hover:border-muted hover:text-ink active:scale-[0.97] disabled:cursor-not-allowed disabled:text-faint disabled:active:scale-100";
 
@@ -26,3 +31,7 @@ export const ACAO_DA_VEZ =
 
 export const CAMPO =
   "h-10 w-full rounded-btn border border-line bg-surface px-3 text-corpo text-ink outline-none transition duration-hover ease-brand focus:border-ink disabled:cursor-not-allowed disabled:bg-ground disabled:text-faint";
+
+// O cartão do caso, como o da página inicial: sombra larga em vez de borda.
+// No escuro a sombra some contra o fundo, então volta o fio.
+export const CARTAO_CASO = "rounded-caso bg-surface shadow-caso dark:border dark:border-line dark:shadow-none";

@@ -12,7 +12,7 @@ import { ImagemQuestao } from "../../components/ImagemQuestao";
 import { CriarCartao } from "../../components/CriarCartao";
 import { RelatarErro } from "../../components/RelatarErro";
 import { TextoDiscussao } from "../../components/TextoDiscussao";
-import { ACAO_DA_VEZ, BOTAO_PRIMARIO, PRESSAO } from "../../lib/estilos";
+import { ACAO_DA_VEZ, BOTAO_PRIMARIO, CARTAO_CASO, PRESSAO } from "../../lib/estilos";
 import { BarraFoco } from "../../lib/foco";
 import { registrarGanho, zerarGanhos } from "../../lib/ganhos";
 import { rolarParaTopo } from "../../lib/movimento";
@@ -328,7 +328,7 @@ export default function Revisao() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-6 rounded-caso border border-line bg-surface p-6 md:px-11 md:py-9">
+          <div className={`flex flex-col gap-6 ${CARTAO_CASO} p-6 md:px-11 md:py-9`}>
             <TextoEnunciado texto={q.enunciado} />
             {q.tem_imagem && (
               <ImagemQuestao questaoId={q.id} alt="Imagem do caso" />

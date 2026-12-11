@@ -6,7 +6,7 @@ import { TextoEnunciado } from "../../components/TextoEnunciado";
 import { EstadoFalha } from "../../components/EstadoFalha";
 import { ImagemQuestao } from "../../components/ImagemQuestao";
 import { api } from "../../lib/api";
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, PRESSAO } from "../../lib/estilos";
+import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO_CASO, PRESSAO } from "../../lib/estilos";
 import { BarraFoco } from "../../lib/foco";
 import { formatarTempoRestante } from "../../lib/format";
 import { guardarGanhosDeProva } from "../../lib/ganhos";
@@ -329,7 +329,7 @@ function Conteudo({
             </div>
           </div>
 
-          <div className="flex flex-col gap-6 rounded-caso border border-line bg-surface p-6 md:px-11 md:py-9">
+          <div className={`flex flex-col gap-6 ${CARTAO_CASO} p-6 md:px-11 md:py-9`}>
             <TextoEnunciado texto={itemAtual.enunciado} />
             {itemAtual.tem_imagem && (
               <ImagemQuestao questaoId={itemAtual.id} alt="Imagem da questão" />

@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { PRESSAO } from "../../lib/estilos";
 import { useFoco } from "../../lib/focoContexto";
-import { usePresenca } from "../../lib/movimento";
+import { usePresenca, useRolou } from "../../lib/movimento";
 import { ACERVO, indiceDaAba, NAV } from "../../lib/nav";
 import type { Tema } from "../../lib/theme";
 import type { Me } from "../../lib/types";
@@ -26,19 +26,6 @@ interface TopbarProps {
   // Só a convidada da brincadeira recebe esta opção; para todo mundo vem
   // `undefined` e o item não existe.
   onRever?: () => void;
-}
-
-// A sombra sob a barra de cima só aparece depois que a página rola, como na
-// página inicial: parada no topo, a barra e a página são uma coisa só.
-function useRolou() {
-  const [rolou, setRolou] = useState(false);
-  useEffect(() => {
-    const medir = () => setRolou(window.scrollY > 4);
-    medir();
-    window.addEventListener("scroll", medir, { passive: true });
-    return () => window.removeEventListener("scroll", medir);
-  }, []);
-  return rolou;
 }
 
 // Sublinhado único que desliza até a aba ativa, em vez de um por aba que só
