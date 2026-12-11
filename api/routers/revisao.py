@@ -4,6 +4,7 @@ from conduta import db
 from conduta import progressao
 from conduta import repeticao_espacada as sr
 from api.deps import usuario_atual
+from api.routers.praticar import COTA_ACABOU
 from api.schemas import MarcarRevisaoIn
 from api.serialize import questoes_publicas
 
@@ -49,6 +50,13 @@ def avaliar(questao_id: int, dados: MarcarRevisaoIn, usuario=Depends(usuario_atu
     if dados.envio and db.envio_ja_registrado(usuario["id"], dados.envio):
         return {"ok": True, "repetido": True, "correta": None, "qualidade": dados.qualidade, "proxima_revisao": None,
                 "prazos": None, "recuperado": False, "consolidou": False, "ganho": None}
+    if db.obter_questao(questao_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Questão não encontrada.")
+    # Com `alternativa`, a resposta diz se ela acertou: o mesmo cuidado do
+    # POST /respostas com caso que nunca saiu para esta conta.
+    if dados.alternativa is not None and not db.caso_entregue_ou_cobrar(
+            usuario_id=usuario["id"], questao_id=questao_id):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, COTA_ACABOU)
     try:
         resultado = sr.avaliar_revisao(
             questao_id, dados.qualidade, usuario_id=usuario["id"],
