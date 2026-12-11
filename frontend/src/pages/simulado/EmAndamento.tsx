@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, BadgeCheck, Flag } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Flag, LayoutGrid } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { SegurarParaEntregar } from "../../components/SegurarParaEntregar";
@@ -7,7 +7,7 @@ import { TextoEnunciado } from "../../components/TextoEnunciado";
 import { EstadoFalha } from "../../components/EstadoFalha";
 import { ImagemQuestao } from "../../components/ImagemQuestao";
 import { api } from "../../lib/api";
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO_CASO, PRESSAO } from "../../lib/estilos";
+import { ACAO_DA_VEZ, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO_CASO, PRESSAO } from "../../lib/estilos";
 import { BarraFoco } from "../../lib/foco";
 import { formatarTempoRestante } from "../../lib/format";
 import { guardarGanhosDeProva } from "../../lib/ganhos";
@@ -28,6 +28,9 @@ import {
 } from "../../lib/simulados";
 import type { ItemSimulado, Simulado } from "../../lib/types";
 import { AlternativaLinha } from "../praticar/AlternativaLinha";
+import { avisoDaFaixa, avisoUrgente, faixaDoTempo, type FaixaTempo } from "./avisoDeTempo";
+import { FolhaDeBaixo } from "./FolhaDeBaixo";
+import { MapaQuestoes } from "./MapaQuestoes";
 import { useCronometroRegressivo } from "./useCronometroRegressivo";
 import { TrocaIcone } from "../../components/TrocaIcone";
 
@@ -134,6 +137,7 @@ function Conteudo({
     () => new Set(itens.filter((i) => i.marcada).map((i) => i.id)),
   );
   const [dialogoAberto, setDialogoAberto] = useState(false);
+  const [mapaAberto, setMapaAberto] = useState(false);
   const [finalizando, setFinalizando] = useState(false);
   // Desde quando a questão atual está na tela; null antes de montar e com a aba escondida.
   const entrouEm = useRef<number | null>(null);
@@ -187,6 +191,16 @@ function Conteudo({
   const restanteSeg = useCronometroRegressivo(simulado.iniciado_em, simulado.tempo_limite_min, finalizarAgora);
   const tempoAcabou = restanteSeg <= 0;
 
+  // A cor do cronômetro avisa quem olha; quem ouve recebe a frase, uma vez por faixa.
+  const faixa = faixaDoTempo(restanteSeg);
+  const faixaAnunciada = useRef<FaixaTempo | null>(null);
+  const [aviso, setAviso] = useState<{ texto: string; urgente: boolean } | null>(null);
+  useEffect(() => {
+    const texto = avisoDaFaixa(faixaAnunciada.current, faixa);
+    faixaAnunciada.current = faixa;
+    if (texto) setAviso({ texto, urgente: avisoUrgente(faixa) });
+  }, [faixa]);
+
   // O tempo acabou e não deu para fechar: tenta sozinha, porque ela não tem mais o que fazer.
   useEffect(() => {
     if (!tempoAcabou || !erroFinalizar || finalizando) return;
@@ -217,6 +231,7 @@ function Conteudo({
   }, [simuladoId, questaoId]);
 
   function irPara(destino: number) {
+    setMapaAberto(false);
     const i = Math.min(itens.length - 1, Math.max(0, destino));
     if (i === idx) return;
     setDirecao(i > idx ? "frente" : "tras");
@@ -276,7 +291,8 @@ function Conteudo({
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
           <span
-            aria-label="Tempo restante"
+            role="timer"
+            aria-label={`Tempo restante: ${formatarTempoRestante(restanteSeg)}`}
             className={`rounded-btn px-2.5 py-1 text-[24px] font-extrabold leading-none tabular-nums transition-colors duration-desliza [font-stretch:85%] ${estadoTempo}`}
           >
             {formatarTempoRestante(restanteSeg)}
@@ -285,6 +301,8 @@ function Conteudo({
             type="button"
             onClick={alternarMarcacao}
             aria-pressed={marcadaAtual}
+            // No celular o botão é só a bandeira: sem isto o leitor de tela não tinha nome para ler.
+            aria-label="Marcar questão"
             className={`flex h-9 items-center gap-1.5 rounded-btn border px-3 text-[14px] font-medium transition duration-hover ${PRESSAO} ${
               marcadaAtual ? "border-t3 bg-t3-soft text-ink" : "border-line text-ink-2 hover:border-muted"
             }`}
@@ -352,22 +370,45 @@ function Conteudo({
               ))}
             </div>
 
-            <div className="flex items-center justify-between gap-3 border-t border-line-soft pt-6">
-              <button type="button" onClick={() => irPara(idx - 1)} disabled={idx <= 0} className={`group ${BOTAO_SECUNDARIO}`}>
+            {/* No celular a faixa gruda no pé da tela enquanto o enunciado rola, como a
+                ação da vez do Praticar; antes, num enunciado longo, Anterior e Próxima
+                sumiam no fim do cartão. As setas perdem o texto para caber, no meio,
+                "Questão X de Y", que abre o mapa (a barra de cima não tem lugar para ela). */}
+            <div
+              className={`flex items-center justify-between gap-2 border-t border-line-soft pt-6 sm:gap-3 ${ACAO_DA_VEZ} max-sm:pb-[calc(0.75rem_+_env(safe-area-inset-bottom))]`}
+            >
+              <button
+                type="button"
+                onClick={() => irPara(idx - 1)}
+                disabled={idx <= 0}
+                className={`group ${BOTAO_SECUNDARIO} max-sm:w-12 max-sm:shrink-0 max-sm:px-0`}
+              >
                 <ArrowLeft
                   size={16}
                   strokeWidth={2}
                   className="transition-transform duration-toggle ease-suave group-enabled:group-hover:-translate-x-0.5"
                 />
-                Anterior
+                <span className="max-sm:sr-only">Anterior</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapaAberto(true)}
+                aria-haspopup="dialog"
+                className={`${BOTAO_SECUNDARIO} min-w-0 flex-1 sm:hidden`}
+              >
+                <LayoutGrid size={16} strokeWidth={2} className="shrink-0 text-ink-2" />
+                <span className="truncate font-semibold tabular-nums">
+                  Questão {idx + 1} de {itens.length}
+                </span>
+                <span className="sr-only">. Abrir o mapa das questões.</span>
               </button>
               <button
                 type="button"
                 onClick={() => irPara(idx + 1)}
                 disabled={idx >= itens.length - 1}
-                className={`group ${BOTAO_SECUNDARIO}`}
+                className={`group ${BOTAO_SECUNDARIO} max-sm:w-12 max-sm:shrink-0 max-sm:px-0`}
               >
-                Próxima
+                <span className="max-sm:sr-only">Próxima</span>
                 <ArrowRight
                   size={16}
                   strokeWidth={2}
@@ -378,65 +419,45 @@ function Conteudo({
           </div>
         </div>
 
-        <div className={`flex flex-col gap-3 ${CARTAO_CASO} p-5`}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="rotulo text-muted">Ir para questão</span>
-            <div className="flex flex-wrap items-center gap-4 text-apoio text-muted">
-              <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-[2px] bg-ink" aria-hidden="true" />
-                respondida
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="relative h-3 w-3 overflow-hidden rounded-[2px] border border-line" aria-hidden="true">
-                  <span className="absolute right-0 top-0 h-0 w-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-t3" />
-                </span>
-                marcada
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-[2px] border border-line" aria-hidden="true" />
-                em branco ({emBranco})
-              </span>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {itens.map((item, i) => {
-              const respondida = Boolean(respostasLocais[item.id]);
-              // Só depois de uma falha: o envio normal é rápido demais para aparecer.
-              const aCaminho = comFalha && item.id in pendentes;
-              const marcada = marcadasLocais.has(item.id);
-              const atual = i === idx;
-              const estado = [
-                aCaminho ? "respondida, aguardando envio" : respondida ? "respondida" : "em branco",
-                marcada ? "marcada" : null,
-              ].filter(Boolean).join(", ");
-              return (
-                <button
-                  key={item.item_id}
-                  type="button"
-                  onClick={() => irPara(i)}
-                  aria-label={`Questão ${i + 1}: ${estado}`}
-                  aria-current={atual ? "step" : undefined}
-                  className={`relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-btn border text-[13px] font-semibold tabular-nums transition duration-toggle ease-brand ${PRESSAO} ${
-                    aCaminho
-                      ? "border-dashed border-ink bg-surface text-ink"
-                      : respondida
-                        ? "border-ink bg-ink text-onink"
-                        : "border-line bg-surface text-ink-2 hover:border-muted"
-                  } ${atual ? "ring-2 ring-focus ring-offset-2 ring-offset-surface" : ""}`}
-                >
-                  {i + 1}
-                  {marcada && (
-                    <span
-                      className="absolute right-0 top-0 h-0 w-0 animate-desvanecer border-l-[10px] border-t-[10px] border-l-transparent border-t-t3"
-                      aria-hidden="true"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+        {/* No computador o mapa fica sob a questão; no celular ele abre na folha. */}
+        <div className={`${CARTAO_CASO} p-5 max-sm:hidden`}>
+          <MapaQuestoes
+            rotulo="Ir para questão"
+            itens={itens}
+            atual={idx}
+            respostas={respostasLocais}
+            marcadas={marcadasLocais}
+            pendentes={pendentes}
+            comFalha={comFalha}
+            emBranco={emBranco}
+            onIr={irPara}
+          />
         </div>
+
+        {/* Fora do bloco com `key`: trocar de questão não pode recriar a região, ou o
+            aviso se perde. Duas regiões porque mudar `aria-live` depois de montada
+            não é respeitado por todo leitor de tela. */}
+        <p className="sr-only" aria-live="polite">
+          {aviso && !aviso.urgente ? aviso.texto : ""}
+        </p>
+        <p className="sr-only" aria-live="assertive">
+          {aviso?.urgente ? aviso.texto : ""}
+        </p>
       </div>
+
+      <FolhaDeBaixo titulo="Ir para questão" aberto={mapaAberto} onFechar={() => setMapaAberto(false)}>
+        <MapaQuestoes
+          itens={itens}
+          atual={idx}
+          respostas={respostasLocais}
+          marcadas={marcadasLocais}
+          pendentes={pendentes}
+          comFalha={comFalha}
+          emBranco={emBranco}
+          onIr={irPara}
+          noCelular
+        />
+      </FolhaDeBaixo>
 
       <Dialog
         titulo={tempoAcabou ? "O tempo acabou" : "Finalizar simulado"}
