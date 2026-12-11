@@ -8,6 +8,7 @@ import { FotoInvalida, MIME_SAIDA, prepararFoto } from "../../lib/foto";
 import { SeletorCor } from "../../components/SeletorCor";
 import { COR_PADRAO, normalizarCor } from "../../lib/paleta";
 import type { Me } from "../../lib/types";
+import { Confirmado } from "../../components/Confirmado";
 
 // Foto, nome e cor. A foto salva na hora (é uma escrita de verdade e ver o
 // avatar mudar é a confirmação); nome e cor só no "Salvar".
@@ -146,7 +147,7 @@ export function Identidade({ me }: { me: Me | undefined }) {
           <button type="submit" disabled={salvando} className={BOTAO_PRIMARIO}>
             {salvando ? "Salvando…" : "Salvar"}
           </button>
-          {salvo && <span className="animate-entrar text-apoio font-medium text-t4">Salvo.</span>}
+          {salvo && <Confirmado>Salvo</Confirmado>}
         </div>
       </form>
     </section>
