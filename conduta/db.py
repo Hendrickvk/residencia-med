@@ -803,6 +803,20 @@ def init_db(forcar=False):
         )
         """)
 
+        # Quais casos o /praticar/sessao já entregou a cada conta. O POST
+        # /respostas e a avaliação da Revisão devolvem se a alternativa está
+        # certa; sem saber o que foi entregue, qualquer conta mandava respostas
+        # para ids que nunca recebeu e lia o gabarito do banco inteiro, sem
+        # passar pela cota (caso_entregue_ou_cobrar).
+        c.execute("""
+        CREATE TABLE IF NOT EXISTS casos_entregues (
+            usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            questao_id INTEGER NOT NULL REFERENCES questoes(id) ON DELETE CASCADE,
+            entregue_em TIMESTAMP NOT NULL,
+            PRIMARY KEY (usuario_id, questao_id)
+        )
+        """)
+
         # Cota diária do visitante sem conta (consumir_cota_visitante). A chave é
         # um hash do dia com o IP, nunca o IP: não guarda quem visitou, só conta.
         # A linha `__todos__` é o teto global do dia.
@@ -2039,6 +2053,52 @@ def consumir_cota_pratica(*, usuario_id, quantidade, teto=TETO_DIARIO_PRATICA, i
                 WHERE usuario_id = ? AND dia = ?
             """, (liberados, usuario_id, dia))
         return liberados
+
+
+def registrar_casos_entregues(*, usuario_id, ids):
+    """Guarda que estes casos saíram para esta conta (`casos_entregues`)."""
+    if not ids:
+        return
+    agora = agora_br()
+    with get_conn() as conn:
+        for questao_id in ids:
+            conn.execute("""
+                INSERT INTO casos_entregues (usuario_id, questao_id, entregue_em)
+                VALUES (?, ?, ?)
+                ON CONFLICT (usuario_id, questao_id) DO NOTHING
+            """, (usuario_id, questao_id, agora))
+
+
+def caso_ja_entregue(*, usuario_id, questao_id):
+    """Se esta conta já recebeu o caso com gabarito: pelo Praticar, por um
+    simulado já finalizado, ou porque ele já está na revisão dela (a fila da
+    Revisão só tem caso que ela já respondeu)."""
+    with get_conn() as conn:
+        return conn.execute("""
+            SELECT 1 FROM casos_entregues WHERE usuario_id = ? AND questao_id = ?
+            UNION ALL
+            SELECT 1 FROM revisao WHERE usuario_id = ? AND questao_id = ?
+            UNION ALL
+            SELECT 1 FROM simulado_itens si JOIN simulados s ON s.id = si.simulado_id
+            WHERE s.usuario_id = ? AND si.questao_id = ? AND s.finalizado_em IS NOT NULL
+            LIMIT 1
+        """, (usuario_id, questao_id, usuario_id, questao_id, usuario_id, questao_id)).fetchone() is not None
+
+
+def caso_entregue_ou_cobrar(*, usuario_id, questao_id):
+    """Antes de dizer se uma alternativa está certa. Caso que ela já recebeu
+    passa de graça; caso que nunca saiu para ela gasta um da cota do dia, como
+    se viesse do Praticar, e fica registrado. Devolve False quando a cota
+    acabou: aí a resposta não é corrigida.
+
+    Uma resposta que estava na fila do aparelho antes desta conferência existir
+    gasta um da cota uma vez, e não se perde."""
+    if caso_ja_entregue(usuario_id=usuario_id, questao_id=questao_id):
+        return True
+    if consumir_cota_pratica(usuario_id=usuario_id, quantidade=1) == 0:
+        return False
+    registrar_casos_entregues(usuario_id=usuario_id, ids=[questao_id])
+    return True
 
 
 def consumir_cota_visitante(chave, *, teto=None, teto_global=None):
