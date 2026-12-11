@@ -146,7 +146,7 @@ export default function Resultado({ simuladoId, onNovoSimulado }: Props) {
     <div className="mx-auto flex max-w-[680px] animate-desvanecer flex-col gap-6">
       <div className="flex flex-col gap-2">
         <span className="rotulo text-muted">{nomeProva ? `Resultado · ${nomeProva}` : "Resultado do simulado"}</span>
-        <h1 className="text-titulo">
+        <h1 className="revela-linha text-titulo">
           {acertos} de {total} questões certas.
         </h1>
       </div>
@@ -347,7 +347,7 @@ export default function Resultado({ simuladoId, onNovoSimulado }: Props) {
                   />
                 </button>
                 {aberto && (
-                  <div className="flex animate-entrar flex-col gap-5 border-t border-line-soft p-5 md:px-11 md:py-7">
+                  <div className="revela-cortina flex flex-col gap-5 border-t border-line-soft p-5 md:px-11 md:py-7">
                     {/* Mesmo recuo lateral do cartão do caso: a linha fica no mesmo comprimento. */}
                     <TextoEnunciado texto={item.enunciado} />
                     {item.tem_imagem && (

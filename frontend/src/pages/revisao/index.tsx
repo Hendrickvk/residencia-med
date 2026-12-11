@@ -375,7 +375,7 @@ export default function Revisao() {
               </div>
             ) : (
               <>
-                <div className="flex animate-entrar flex-col gap-3 border-t border-line-soft pt-6">
+                <div className="revela-cortina flex flex-col gap-3 border-t border-line-soft pt-6">
                   <div className="flex items-baseline justify-between gap-4">
                     <span className="rotulo text-muted">Discussão do caso</span>
                     {xpDoCaso > 0 && <span className="text-apoio font-bold tabular-nums text-ink">+{xpDoCaso} XP</span>}
