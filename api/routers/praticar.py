@@ -11,6 +11,8 @@ from api.serialize import questoes_publicas
 
 router = APIRouter(tags=["praticar"])
 
+COTA_ACABOU = "A cota de casos de hoje acabou. Ela volta amanhã."
+
 
 @router.get("/praticar/sessao")
 def obter_sessao_pratica(
@@ -51,6 +53,7 @@ def obter_sessao_pratica(
                 "A prática volta amanhã — a revisão espaçada continua disponível.",
             )
         ids = ids[:liberados]
+        db.registrar_casos_entregues(usuario_id=usuario["id"], ids=ids)
     questoes = db.obter_questoes_por_ids(ids, usuario_id=usuario["id"])
     # O `+10 XP` da discussão: a resposta só é gravada ao ir para o próximo caso.
     recompensas = progressao.prever_casos(ids, usuario_id=usuario["id"])
@@ -101,6 +104,11 @@ def registrar_resposta(dados: RespostaIn, usuario=Depends(usuario_atual)):
     # A fila do aparelho reenvia quando não sabe se gravou (respostasQueue.ts).
     if dados.envio and db.envio_ja_registrado(usuario["id"], dados.envio):
         return {"correta": dados.alternativa == q["resposta_correta"], "resposta_correta": q["resposta_correta"], "ganho": None}
+    # A resposta diz o gabarito: para caso que não saiu para ela, isto era um
+    # caminho sem cota para o banco inteiro. 403 e não 429, para a fila do
+    # aparelho desistir desta resposta em vez de tentar para sempre.
+    if not db.caso_entregue_ou_cobrar(usuario_id=usuario["id"], questao_id=dados.questao_id):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, COTA_ACABOU)
 
     correta = dados.alternativa == q["resposta_correta"]
     if correta:
