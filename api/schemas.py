@@ -48,7 +48,7 @@ class RedefinirSenhaIn(BaseModel):
     # Mesmo mínimo do cadastro (CredenciaisIn): trocar a senha não pode ser
     # uma porta para uma senha mais fraca do que a que o signup aceita.
     token: str = Field(min_length=20)
-    senha: str = Field(min_length=6)
+    senha: str = Field(min_length=8)
 
 
 class MeOut(BaseModel):
