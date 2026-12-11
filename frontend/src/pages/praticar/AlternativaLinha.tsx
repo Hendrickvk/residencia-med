@@ -1,3 +1,6 @@
+import { useEffect, useRef } from "react";
+import { prefereMenosMovimento } from "../../lib/movimento";
+
 export type EstadoAlternativa = "normal" | "selecionada" | "correta" | "errada" | "neutra";
 
 interface Props {
@@ -37,6 +40,24 @@ const CARIMBA = new Set<EstadoAlternativa>(["selecionada", "correta", "errada"])
 
 export function AlternativaLinha({ letra, texto, estado, percentual, onClick, disabled }: Props) {
   const carimba = CARIMBA.has(estado);
+  const linha = useRef<HTMLButtonElement>(null);
+  const anterior = useRef(estado);
+
+  // Como na página inicial: a alternativa errada que você escolheu treme, e no
+  // mesmo quadro o celular vibra curto. Só na hora da revelação, nunca ao
+  // reabrir um caso que já estava respondido (o estado já nasce "errada").
+  useEffect(() => {
+    const era = anterior.current;
+    anterior.current = estado;
+    const el = linha.current;
+    if (estado !== "errada" || era === "errada" || era === "neutra" || !el) return;
+    el.classList.remove("animate-tremer");
+    void el.offsetWidth;
+    el.classList.add("animate-tremer");
+    if (!prefereMenosMovimento()) navigator.vibrate?.(35);
+    const t = window.setTimeout(() => el.classList.remove("animate-tremer"), 520);
+    return () => window.clearTimeout(t);
+  }, [estado]);
   // A etiqueta tem uns 140px. Na coluna da direita, num celular, sobravam ~30px
   // para o texto — uma palavra por linha, e a etiqueta por cima das compridas.
   // Abaixo de `sm` ela desce para baixo do texto. As duas cópias nunca aparecem
@@ -53,6 +74,7 @@ export function AlternativaLinha({ letra, texto, estado, percentual, onClick, di
     ) : null;
   return (
     <button
+      ref={linha}
       type="button"
       onClick={onClick}
       disabled={disabled}

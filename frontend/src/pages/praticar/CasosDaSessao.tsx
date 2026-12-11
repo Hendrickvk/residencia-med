@@ -5,6 +5,7 @@ import { TextoEnunciado } from "../../components/TextoEnunciado";
 import { CriarCartao } from "../../components/CriarCartao";
 import { ImagemQuestao } from "../../components/ImagemQuestao";
 import { RelatarErro } from "../../components/RelatarErro";
+import { Segmentado } from "../../components/Segmentado";
 import { TemaDoCaso } from "../../components/TemaDoCaso";
 import { TextoDiscussao } from "../../components/TextoDiscussao";
 import type { Questao, RespondidaResumo } from "../../lib/types";
@@ -41,24 +42,16 @@ export function CasosDaSessao({ respondidas, questoes }: { respondidas: Respondi
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-bloco">Rever os casos</h2>
         {erros > 0 && erros < casos.length && (
-          <div className="inline-flex gap-0.5 rounded-card bg-line-soft p-[3px]" role="group" aria-label="Quais casos mostrar">
-            {[
+          <Segmentado
+            rotulo="Quais casos mostrar"
+            opcoes={[
               { valor: true, rotulo: `Erros (${erros})` },
               { valor: false, rotulo: `Todos (${casos.length})` },
-            ].map((opcao) => (
-              <button
-                key={opcao.rotulo}
-                type="button"
-                aria-pressed={soErros === opcao.valor}
-                onClick={() => setSoErros(opcao.valor)}
-                className={`flex h-8 items-center rounded-col border px-3 text-[14px] font-semibold tabular-nums transition-colors duration-hover ${
-                  soErros === opcao.valor ? "border-line bg-surface text-ink" : "border-transparent text-muted hover:text-ink"
-                }`}
-              >
-                {opcao.rotulo}
-              </button>
-            ))}
-          </div>
+            ]}
+            valor={soErros}
+            onMudar={setSoErros}
+            className="[&>button]:h-8 [&>button]:text-[14px] [&>button]:tabular-nums"
+          />
         )}
       </div>
 
