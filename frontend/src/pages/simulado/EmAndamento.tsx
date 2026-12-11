@@ -29,6 +29,7 @@ import {
 import type { ItemSimulado, Simulado } from "../../lib/types";
 import { AlternativaLinha } from "../praticar/AlternativaLinha";
 import { useCronometroRegressivo } from "./useCronometroRegressivo";
+import { TrocaIcone } from "../../components/TrocaIcone";
 
 interface Props {
   simuladoId: number;
@@ -288,9 +289,11 @@ function Conteudo({
               marcadaAtual ? "border-t3 bg-t3-soft text-ink" : "border-line text-ink-2 hover:border-muted"
             }`}
           >
-            <span key={marcadaAtual ? "marcada" : "livre"} className={`flex ${marcadaAtual ? "animate-marcar" : ""}`}>
-              <Flag size={16} strokeWidth={2} />
-            </span>
+            <TrocaIcone
+              ligado={marcadaAtual}
+              ativo={<Flag size={16} strokeWidth={2} fill="currentColor" />}
+              inativo={<Flag size={16} strokeWidth={2} />}
+            />
             <span className="hidden sm:inline">{marcadaAtual ? "Marcada" : "Marcar"}</span>
           </button>
           <button

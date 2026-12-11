@@ -3,6 +3,7 @@ import { Flag } from "lucide-react";
 import { Dialog } from "./Dialog";
 import { api } from "../lib/api";
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, PRESSAO } from "../lib/estilos";
+import { Confirmado } from "./Confirmado";
 
 // As partes vêm de db.PARTES_RELATO. Repetidas aqui como rótulos estáticos em
 // vez de buscadas por GET: são seis palavras que mudam junto com o schema, e
@@ -47,7 +48,7 @@ export function RelatarErro({ questaoId }: { questaoId: number }) {
   // Depois de relatar, o botão sai do lugar e vira agradecimento: evita o
   // aluno mandar o mesmo relato três vezes achando que não foi.
   if (enviado) {
-    return <span className="text-apoio text-muted">Obrigado, seu relato foi registrado.</span>;
+    return <Confirmado>Obrigado, seu relato foi registrado</Confirmado>;
   }
 
   return (

@@ -14,6 +14,7 @@ import type { Tema } from "../../lib/theme";
 import type { Me } from "../../lib/types";
 import { BuscaGlobal } from "./BuscaGlobal";
 import { Marca } from "./Marca";
+import { TrocaIcone } from "../TrocaIcone";
 
 interface TopbarProps {
   tema: Tema;
@@ -197,9 +198,11 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                 className={`flex h-9 w-9 items-center justify-center rounded-btn text-muted transition duration-hover hover:bg-ground hover:text-ink ${PRESSAO}`}
                 aria-label={tema === "light" ? "Usar tema escuro" : "Usar tema claro"}
               >
-                <span key={tema} className="flex animate-girar">
-                  {tema === "light" ? <Moon size={18} strokeWidth={2} /> : <Sun size={18} strokeWidth={2} />}
-                </span>
+                <TrocaIcone
+                  ligado={tema === "light"}
+                  ativo={<Moon size={18} strokeWidth={2} />}
+                  inativo={<Sun size={18} strokeWidth={2} />}
+                />
               </button>
 
               <div className="relative">

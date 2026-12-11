@@ -6,6 +6,7 @@ import { corDeFundo } from "../lib/paleta";
 import { BOTAO_PRIMARIO, CAMPO, PRESSAO } from "../lib/estilos";
 import { Dialog } from "./Dialog";
 import { EstadoFalha } from "./EstadoFalha";
+import { Confirmado } from "./Confirmado";
 
 const CHAVE_ULTIMO_BARALHO = "conduta:ultimo-baralho";
 
@@ -90,7 +91,7 @@ export function CriarCartao({ questaoId, respostaCorreta }: Props) {
   // Depois de salvar, o botão vira confirmação — mesma ideia do "Relatar
   // erro": evita mandar o mesmo cartão três vezes achando que não foi.
   if (salvo) {
-    return <span className="text-apoio text-muted">Cartão criado.</span>;
+    return <Confirmado>Cartão criado</Confirmado>;
   }
 
   return (
