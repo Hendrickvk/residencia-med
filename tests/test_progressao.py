@@ -442,7 +442,9 @@ def test_me_e_pagina_de_progresso(conta_api, area_teste, quatro_questoes):
     assert area["xp"] == 40
     # As cinco grandes áreas aparecem mesmo sem XP.
     assert sum(1 for a in dados["areas"] if a["nome"] in db.TAXONOMIA) == 5
-    assert dados["dias"] == [{"dia": db.hoje_br().isoformat(), "xp": 40}]
+    assert dados["dias"] == [{
+        "dia": db.hoje_br().isoformat(), "xp": 40, "casos": 4, "acertos": 4, "cartoes": 0, "meta": False,
+    }]
     assert dados["maior_sequencia"] == 1
 
 
