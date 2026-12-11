@@ -98,3 +98,16 @@ def test_previa_corta_no_fim_da_frase():
 def test_slug_estavel():
     assert gp.slug_prova("REVALIDA", "2025/1") == "revalida-2025-1"
     assert gp.slug_prova("ENAMED", "2026") == "enamed-2026"
+
+
+def test_fontes_vem_do_proprio_site(paginas):
+    # Sem Google Fonts: nada de pedir a fonte a outro servidor (o IP de quem
+    # lê ia para o Google). Todo arquivo de fonte citado existe na pasta que
+    # o build copia para o dist/.
+    raiz = Path(__file__).resolve().parents[1] / "frontend" / "public"
+    for pagina in paginas[0].values():
+        assert "fonts.googleapis.com" not in pagina and "fonts.gstatic.com" not in pagina
+        arquivos = set(re.findall(r"/fonts/[\w.-]+\.woff2", pagina))
+        assert "/fonts/archivo-latin-wdth-normal.woff2" in arquivos
+        for arquivo in arquivos:
+            assert (raiz / arquivo.lstrip("/")).is_file(), arquivo
