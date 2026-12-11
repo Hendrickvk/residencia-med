@@ -1,4 +1,4 @@
-import { Award, Flag, Flame, LogOut, Moon, Sparkles, Store, Sun, Terminal, UserRound } from "lucide-react";
+import { Flag, Flame, LogOut, Moon, Sparkles, Sun, Terminal } from "lucide-react";
 import { formatarNumeroBR, textoProva } from "../../lib/format";
 import { nomeExibido } from "../../lib/perfil";
 import { AnelNivel } from "../AnelNivel";
@@ -222,66 +222,47 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                       menuConta.saindo ? "pointer-events-none animate-sumir" : "animate-surgir"
                     }`}
                   >
-                    <div className="px-2.5 py-2">
-                      <div className="rotulo text-muted">Conta</div>
-                      <div className="mt-1 break-all text-corpo font-semibold text-ink">{nomeExibido(me)}</div>
+                    {/* O topo do menu é um cartão só, como o da conta nos
+                        Ajustes do iPhone: nome, patente e nível levam ao mesmo
+                        lugar, e antes eram dois itens (o cartão e "Seu
+                        perfil") para a mesma página. Conquistas e Loja moram
+                        nessa página e saíram daqui. */}
+                    <NavLink
+                      to="/progresso"
+                      onClick={() => setContaAberta(false)}
+                      aria-label={`Seu perfil: ${nomeExibido(me)}${me?.progresso ? `, nível ${me.progresso.nivel}` : ""}`}
+                      className="flex flex-col gap-1.5 rounded-btn px-2.5 py-2 transition duration-hover hover:bg-ground"
+                    >
+                      <span className="break-all text-corpo font-semibold text-ink">{nomeExibido(me)}</span>
                       {/* O e-mail vira apoio quando já existe um nome; sem
                           nome ele já é a linha de cima e não se repete. */}
-                      {me?.equipados?.titulo && <div className="text-apoio text-ink-2">{me.equipados.titulo}</div>}
-                      {me?.nome && <div className="break-all text-apoio text-muted">{me.email}</div>}
-                      {prova && <div className="mt-0.5 text-apoio text-muted">{prova}</div>}
-                    </div>
-
-                    {me?.progresso && (
-                      <div className="border-t border-line-soft py-1">
-                        <NavLink
-                          to="/progresso"
-                          onClick={() => setContaAberta(false)}
-                          className="flex flex-col gap-1.5 rounded-btn px-2.5 py-2 transition duration-hover hover:bg-ground"
-                        >
-                          <span className="text-corpo font-semibold text-ink">
-                            Nível {me.progresso.nivel} · {me.progresso.patente}
+                      {(me?.equipados?.titulo || me?.nome || prova) && (
+                        <span className="-mt-1 flex flex-col">
+                          {me?.equipados?.titulo && <span className="text-apoio text-ink-2">{me.equipados.titulo}</span>}
+                          {me?.nome && <span className="break-all text-apoio text-muted">{me.email}</span>}
+                          {prova && <span className="text-apoio text-muted">{prova}</span>}
+                        </span>
+                      )}
+                      {me?.progresso && (
+                        <>
+                          <span className="mt-1 flex items-center justify-between gap-2 text-apoio tabular-nums text-muted">
+                            <span className="font-semibold text-ink">
+                              Nível {me.progresso.nivel} · {me.progresso.patente}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Moeda tamanho={15} />
+                              {formatarNumeroBR(me.moedas)}
+                            </span>
                           </span>
                           <BarraNivel pct={me.progresso.pct} fina />
                           <span className="text-apoio tabular-nums text-muted">
                             Faltam {formatarNumeroBR(me.progresso.falta)} XP para o nível {me.progresso.nivel + 1}
                           </span>
-                          <span className="flex items-center gap-1.5 text-apoio tabular-nums text-muted">
-                            <Moeda tamanho={15} />
-                            {formatarNumeroBR(me.moedas)} moeda{me.moedas !== 1 ? "s" : ""}
-                          </span>
-                        </NavLink>
-                      </div>
-                    )}
+                        </>
+                      )}
+                    </NavLink>
 
-                    {/* Primeiro item da lista: é o que a pessoa procura
-                        quando abre o menu da conta. Leva ao crachá e às
-                        customizações; editar os dados sai de lá. */}
-                    <div className="border-t border-line-soft py-1">
-                      <NavLink
-                        to="/progresso"
-                        onClick={() => setContaAberta(false)}
-                        className="flex items-center gap-2.5 rounded-btn px-2.5 py-2 text-corpo text-ink-2 transition duration-hover hover:bg-ground hover:text-ink"
-                      >
-                        <UserRound size={16} strokeWidth={2} />
-                        Seu perfil
-                      </NavLink>
-                      <NavLink
-                        to="/progresso/conquistas"
-                        onClick={() => setContaAberta(false)}
-                        className="flex items-center gap-2.5 rounded-btn px-2.5 py-2 text-corpo text-ink-2 transition duration-hover hover:bg-ground hover:text-ink"
-                      >
-                        <Award size={16} strokeWidth={2} />
-                        Conquistas
-                      </NavLink>
-                      <NavLink
-                        to="/progresso/loja"
-                        onClick={() => setContaAberta(false)}
-                        className="flex items-center gap-2.5 rounded-btn px-2.5 py-2 text-corpo text-ink-2 transition duration-hover hover:bg-ground hover:text-ink"
-                      >
-                        <Store size={16} strokeWidth={2} />
-                        Loja
-                      </NavLink>
+                    <div className="mt-1 border-t border-line-soft py-1">
                       <NavLink
                         to="/perfil#marcadas"
                         onClick={() => setContaAberta(false)}
@@ -290,6 +271,34 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                         <Flag size={16} strokeWidth={2} />
                         Questões marcadas
                       </NavLink>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setContaAberta(false);
+                          onNovidades();
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-btn px-2.5 py-2 text-corpo text-ink-2 transition duration-hover hover:bg-ground hover:text-ink"
+                      >
+                        <Sparkles size={16} strokeWidth={2} />
+                        O que mudou
+                        {/* Ponto de pendência, não etiqueta colorida: a escala
+                            de triagem só codifica nível (DESIGN_TRIAGEM.md §2),
+                            então aqui é tinta. */}
+                        {temNovidade && <span className="ml-auto h-2 w-2 rounded-pill bg-ink" aria-label="novidade não lida" />}
+                      </button>
+                      {onRever && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setContaAberta(false);
+                            onRever();
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-btn px-2.5 py-2 text-corpo text-ink-2 transition duration-hover hover:bg-ground hover:text-ink"
+                        >
+                          <Terminal size={16} strokeWidth={2} />
+                          Rever as boas-vindas
+                        </button>
+                      )}
                     </div>
 
                     {me?.is_admin && (
@@ -307,40 +316,6 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                             {item.label}
                           </NavLink>
                         ))}
-                      </div>
-                    )}
-
-                    <div className="border-t border-line-soft pt-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setContaAberta(false);
-                          onNovidades();
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-btn px-2.5 py-2 text-corpo text-ink-2 transition duration-hover hover:bg-ground hover:text-ink"
-                      >
-                        <Sparkles size={16} strokeWidth={2} />
-                        O que mudou
-                        {/* Ponto de pendência, não etiqueta colorida: a escala
-                            de triagem só codifica nível (DESIGN_TRIAGEM.md §2),
-                            então aqui é tinta. */}
-                        {temNovidade && <span className="ml-auto h-2 w-2 rounded-pill bg-ink" aria-label="novidade não lida" />}
-                      </button>
-                    </div>
-
-                    {onRever && (
-                      <div className="border-t border-line-soft pt-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setContaAberta(false);
-                            onRever();
-                          }}
-                          className="flex w-full items-center gap-2.5 rounded-btn px-2.5 py-2 text-corpo text-ink-2 transition duration-hover hover:bg-ground hover:text-ink"
-                        >
-                          <Terminal size={16} strokeWidth={2} />
-                          Rever as boas-vindas
-                        </button>
                       </div>
                     )}
 
