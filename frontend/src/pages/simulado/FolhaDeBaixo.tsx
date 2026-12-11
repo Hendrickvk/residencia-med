@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent,
 import { bandaElastica } from "../../lib/bandaElastica";
 import { PRESSAO } from "../../lib/estilos";
 import { criarMola, type Mola } from "../../lib/mola";
+import { useTravaRolagem } from "../../lib/travaRolagem";
 
 const FOCAVEIS = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -72,13 +73,12 @@ export function FolhaDeBaixo({ titulo, aberto, onFechar, children }: Props) {
 
   useEffect(() => () => mola.current?.parar(), []);
 
+  // A mesma trava contada dos diálogos: a folha e um diálogo abertos juntos não se atrapalham.
+  useTravaRolagem(aberto);
+
   useEffect(() => {
     if (!aberto) return;
     const anterior = document.activeElement as HTMLElement | null;
-    const raiz = document.documentElement;
-    const antes = { html: raiz.style.overflow, body: document.body.style.overflow };
-    raiz.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
 
     const focaveis = () =>
       [...(painel.current?.querySelectorAll<HTMLElement>(FOCAVEIS) ?? [])].filter((el) => el.offsetParent !== null);
@@ -109,8 +109,6 @@ export function FolhaDeBaixo({ titulo, aberto, onFechar, children }: Props) {
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      raiz.style.overflow = antes.html;
-      document.body.style.overflow = antes.body;
       anterior?.focus?.({ preventScroll: true });
     };
   }, [aberto]);
