@@ -38,7 +38,9 @@ export function ImagemQuestao({ questaoId, alt }: { questaoId: number; alt: stri
         >
           <img src={src} alt={alt} className="w-full" />
         </button>
-        <span className="pointer-events-none sticky bottom-2 left-[calc(100%-6.5rem)] flex w-fit items-center gap-1 rounded-btn bg-ink/80 px-2 py-1 text-[12px] font-medium text-onink opacity-0 transition duration-hover ease-brand group-hover:opacity-100">
+        {/* Com mouse, a dica aparece no hover; no toque não há hover, então
+            ela fica sempre visível (o toque abre a imagem de qualquer jeito). */}
+        <span className="pointer-events-none sticky bottom-2 left-[calc(100%-6.5rem)] flex w-fit items-center gap-1 rounded-btn bg-ink/80 px-2 py-1 text-[12px] font-medium text-onink opacity-100 transition duration-hover ease-brand group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0">
           <Maximize2 size={12} strokeWidth={2} />
           Ampliar
         </span>

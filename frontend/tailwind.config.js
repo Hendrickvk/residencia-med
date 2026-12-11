@@ -10,6 +10,13 @@ const BRAND = "cubic-bezier(0.2, 0, 0.2, 1)";
 const SUAVE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
 export default {
+  // Hover só onde há mouse de verdade: o Tailwind passa a gerar `hover:`,
+  // `group-hover:` e `peer-hover:` dentro de `@media (hover: hover) and
+  // (pointer: fine)`. Sem isso, no celular a alternativa ou o botão tocado
+  // ficava com cara de "mouse em cima" até tocar em outro lugar. O que só
+  // aparecia no hover tem de aparecer de outro jeito no toque (foco, ou visível
+  // por padrão fora do mouse). A página inicial faz o mesmo no landing.css.
+  future: { hoverOnlyWhenSupported: true },
   darkMode: "class",
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
