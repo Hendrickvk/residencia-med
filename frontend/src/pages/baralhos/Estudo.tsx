@@ -6,10 +6,11 @@ import { EstadoFalha } from "../../components/EstadoFalha";
 import { EstadoVazio } from "../../components/EstadoVazio";
 import { RecompensaDaSessao } from "../../components/RecompensaSessao";
 import { BarraFoco } from "../../lib/foco";
-import { registrarGanho, zerarGanhos } from "../../lib/ganhos";
+import { zerarGanhos } from "../../lib/ganhos";
 import { queryClient } from "../../lib/queryClient";
+import { cancelarGravacao, enfileirarGravacao } from "../../lib/respostasQueue";
 import {
-  atualizarCartao, avaliarCartao, cartoesParaEstudar, desfazerCartao, plural,
+  atualizarCartao, cartoesParaEstudar, desfazerCartao, plural,
   textoPrazo,
 } from "../../lib/cartoes";
 import { corCheia, corDeFundo } from "../../lib/paleta";
@@ -58,10 +59,11 @@ export default function Estudo({ baralhoId, nome, cor, onSair }: Props) {
   const [reescritos, setReescritos] = useState<Record<number, { frente: string; verso: string }>>({});
   const [editando, setEditando] = useState(false);
   const [desfazendo, setDesfazendo] = useState(false);
-  const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  // O mesmo a cada tentativa do cartão: a falha pode ter sido só na volta, com a nota gravada.
-  const envioDoCartao = useRef<string | null>(null);
+  // A gravação de cada nota, na ordem de `notas`: o "Desfazer" precisa saber se a última
+  // ainda está na fila (some sem ir ao servidor) ou já foi (o servidor desfaz).
+  const gravacoes = useRef<{ envio: string; gravada: Promise<unknown> }[]>([]);
+  const montado = useRef(true);
 
   const fila = data?.cartoes ?? [];
   const bruto = fila[idx];
@@ -74,42 +76,59 @@ export default function Estudo({ baralhoId, nome, cor, onSair }: Props) {
 
   useEffect(() => {
     zerarGanhos();
+    montado.current = true;
+    return () => {
+      montado.current = false;
+    };
   }, []);
 
-  // Espera a confirmação, como a Revisão de casos: o resumo conta as notas, e o "Desfazer"
-  // conta com a última gravada. Se falhar, o cartão fica na tela para tentar de novo.
-  async function responder(nota: number) {
-    if (!atual || enviando) return;
-    setEnviando(true);
+  // O próximo cartão entra na hora, como no Praticar: a nota vai pela fila, que tenta de
+  // novo sem avisar e mostra o aviso discreto se demorar. Só a recusa do servidor (o
+  // cartão foi apagado em outra aba) aparece aqui.
+  function responder(nota: number) {
+    if (!atual) return;
     setErro(null);
-    envioDoCartao.current ??= crypto.randomUUID();
-    try {
-      const r = await avaliarCartao(atual.id, nota, envioDoCartao.current);
-      registrarGanho(r.ganho);
-      envioDoCartao.current = null;
-      setNotas((n) => [...n, nota]);
-      setVirado(false);
-      setIdx((i) => i + 1);
-    } catch {
-      setErro("Não deu para salvar a nota. Tente de novo.");
-    } finally {
-      setEnviando(false);
-    }
+    const envio = crypto.randomUUID();
+    const gravada = enfileirarGravacao(
+      `/cartoes/${atual.id}/avaliar`,
+      { qualidade: nota },
+      // A contagem de vencidos na lista de pastas e no baralho muda junto.
+      { envio, invalidar: [["pastas"], ["baralho"]] },
+    );
+    gravada.catch(() => {
+      if (montado.current) setErro("Não deu para salvar a nota de um cartão. Ele pode ter sido apagado.");
+    });
+    gravacoes.current = [...gravacoes.current.slice(0, feitos), { envio, gravada }];
+    setNotas((n) => [...n, nota]);
+    setVirado(false);
+    setIdx((i) => i + 1);
   }
 
-  // Desfazer volta o cartão E o agendamento: o servidor restaura o estado do
-  // SM-2 a partir do histórico. Só a última nota, que é o caso real (tecla
-  // errada); desfazer em cadeia seria outra conversa.
+  function voltarUm() {
+    gravacoes.current = gravacoes.current.slice(0, feitos - 1);
+    setNotas((n) => n.slice(0, -1));
+    setIdx(feitos - 1);
+    setVirado(false);
+  }
+
+  // Desfazer volta o cartão E o agendamento. Se a nota ainda está na fila, ela só sai
+  // dela; se já foi, o servidor restaura o estado do SM-2 a partir do histórico. Só a
+  // última nota, que é o caso real (tecla errada); desfazer em cadeia seria outra conversa.
   async function desfazer() {
     if (feitos === 0 || desfazendo) return;
     const anterior = fila[feitos - 1];
-    setDesfazendo(true);
+    const gravacao = gravacoes.current[feitos - 1];
     setErro(null);
+    if (gravacao && cancelarGravacao(gravacao.envio)) {
+      voltarUm();
+      return;
+    }
+    setDesfazendo(true);
     try {
+      // Desfazer antes de a nota gravar desfaria a anterior a ela.
+      if (gravacao) await gravacao.gravada;
       await desfazerCartao(anterior.id);
-      setNotas((n) => n.slice(0, -1));
-      setIdx(feitos - 1);
-      setVirado(false);
+      voltarUm();
     } catch {
       // Falhou no servidor: não mexe na tela, senão ela veria de volta um
       // cartão que continua agendado como estava.
@@ -143,7 +162,7 @@ export default function Estudo({ baralhoId, nome, cor, onSair }: Props) {
       }
       if (!virado) return;
       const i = Number(e.key) - 1;
-      if (i >= 0 && i < NOTAS.length) void acoes.current.responder(NOTAS[i].valor);
+      if (i >= 0 && i < NOTAS.length) acoes.current.responder(NOTAS[i].valor);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -277,9 +296,8 @@ export default function Estudo({ baralhoId, nome, cor, onSair }: Props) {
                   <button
                     key={nota.valor}
                     type="button"
-                    disabled={enviando}
-                    onClick={() => void responder(nota.valor)}
-                    className={`flex flex-col items-center gap-0.5 rounded-pill px-3 py-2.5 font-semibold transition duration-hover ease-brand hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 ${nota.cor}`}
+                    onClick={() => responder(nota.valor)}
+                    className={`flex flex-col items-center gap-0.5 rounded-pill px-3 py-2.5 font-semibold transition duration-hover ease-brand hover:opacity-90 active:scale-[0.97] ${nota.cor}`}
                   >
                     <span className="text-[15px] leading-tight">{nota.rotulo}</span>
                     {/* O prazo vem do servidor, da mesma conta que grava: o
