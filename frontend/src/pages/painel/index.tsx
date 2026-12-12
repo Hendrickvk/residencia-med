@@ -5,6 +5,7 @@ import { EstadoFalha } from "../../components/EstadoFalha";
 import { EstadoVazio } from "../../components/EstadoVazio";
 import { RelatoResolvidoAviso } from "../../components/RelatoResolvidoAviso";
 import { useMe } from "../../lib/auth";
+import { useCelular } from "../../lib/travaRolagem";
 import { usePainel } from "../../lib/painel";
 import { VOLUME_CONFIAVEL } from "../../lib/triagem";
 import type { PrioridadeEstudo } from "../../lib/types";
@@ -111,6 +112,7 @@ export default function Painel() {
   const { data, isLoading, isPaused, refetch } = usePainel();
   const { data: me } = useMe();
   const navigate = useNavigate();
+  const celular = useCelular();
   const cascata = useCascataDoDia(!!data && data.totais.respostas > 0);
 
   if (isLoading) {
@@ -161,6 +163,8 @@ export default function Painel() {
       },
     });
 
+  const faixaProgresso = me?.progresso ? <FaixaProgresso me={me} bonus={data.bonus_do_dia} /> : null;
+
   return (
     <div className="flex flex-col gap-7" data-entrada={cascata ? undefined : "quieta"}>
       {/* O aviso é notícia, aparece uma vez: entra animado em qualquer visita. */}
@@ -183,12 +187,17 @@ export default function Painel() {
         onEstudarCartoes={() => navigate("/baralhos?estudar=tudo")}
         onPraticar={praticarTema}
       />
-      {me?.progresso && <FaixaProgresso me={me} bonus={data.bonus_do_dia} />}
+      {!celular && faixaProgresso}
       <QuadroTriagem
         areas={data.por_area}
         onAbrir={(areaId) => navigate("/praticar", { state: { areaId } })}
         onPraticar={(areaId) => navigate("/praticar", { state: { areaId, iniciarImediato: true, quantidade: 10 } })}
       />
+      {/* No celular a tela cabe pouco: antes da dobra, só o diagnóstico, a
+          Conduta de hoje e a triagem. A faixa de nível desce para logo depois
+          do quadro. Muda a ordem no DOM, e não só na tela (order do CSS),
+          para o leitor de tela e o Tab seguirem o que se vê. */}
+      {celular && faixaProgresso}
       {/* Entram depois do quadro, que chega em cascata. */}
       {data.nota_projetada && data.nota_projetada.respondidas >= VOLUME_CONFIAVEL && (
         <div className="animate-entrar" style={{ animationDelay: "260ms" }}>
