@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Check, Pencil, RotateCcw, Undo2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { EstadoFalha } from "../../components/EstadoFalha";
 import { EstadoVazio } from "../../components/EstadoVazio";
 import { RecompensaDaSessao } from "../../components/RecompensaSessao";
 import { BarraFoco } from "../../lib/foco";
+import { criarMola } from "../../lib/mola";
+import { prefereMenosMovimento } from "../../lib/movimento";
 import { zerarGanhos } from "../../lib/ganhos";
 import { queryClient } from "../../lib/queryClient";
 import { cancelarGravacao, enfileirarGravacao } from "../../lib/respostasQueue";
@@ -60,6 +62,8 @@ export default function Estudo({ baralhoId, nome, cor, onSair }: Props) {
   const [editando, setEditando] = useState(false);
   const [desfazendo, setDesfazendo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // O cartão que acabou de levar nota, saindo da tela por cima do próximo.
+  const [saindo, setSaindo] = useState<{ id: number; texto: string; cor?: string; lado: 1 | -1 } | null>(null);
   // A gravação de cada nota, na ordem de `notas`: o "Desfazer" precisa saber se a última
   // ainda está na fila (some sem ir ao servidor) ou já foi (o servidor desfaz).
   const gravacoes = useRef<{ envio: string; gravada: Promise<unknown> }[]>([]);
@@ -100,11 +104,17 @@ export default function Estudo({ baralhoId, nome, cor, onSair }: Props) {
     });
     gravacoes.current = [...gravacoes.current.slice(0, feitos), { envio, gravada }];
     setNotas((n) => [...n, nota]);
+    // O respondido sai para o lado da nota: o erro para a esquerda, onde fica
+    // o "Errei", e o acerto para a direita. O próximo já está embaixo.
+    if (!prefereMenosMovimento()) {
+      setSaindo({ id: atual.id, texto: atual.verso, cor: atual.cor ?? cor, lado: nota < 3 ? -1 : 1 });
+    }
     setVirado(false);
     setIdx((i) => i + 1);
   }
 
   function voltarUm() {
+    setSaindo(null);
     gravacoes.current = gravacoes.current.slice(0, feitos - 1);
     setNotas((n) => n.slice(0, -1));
     setIdx(feitos - 1);
@@ -254,14 +264,26 @@ export default function Estudo({ baralhoId, nome, cor, onSair }: Props) {
                   aria-hidden="true"
                 />
               )}
-              <div className="[perspective:1600px]">
+              {/* Tocar no próprio cartão vira, como um cartão de papel; o botão
+                  "Ver a resposta" continua para o teclado e o leitor de tela.
+                  Quem está selecionando um trecho não vira sem querer. */}
+              <div
+                className="cursor-pointer [perspective:1600px] [-webkit-tap-highlight-color:transparent]"
+                onClick={() => {
+                  if (window.getSelection()?.toString()) return;
+                  setVirado((v) => !v);
+                }}
+              >
                 {/* O cartão vira de verdade: as duas faces ocupam a mesma
                     célula da grade e o bloco gira em Y. Grade, e não o verso em
                     `absolute inset-0`: assim o cartão tem a altura da face mais
                     longa — com o absoluto ele tinha a da frente, e um verso
                     comprido vazava por cima dos botões de nota. `grid-cols-1`
                     para a coluna não crescer além da tela com uma palavra longa. */}
+                {/* A chave por cartão: o próximo nasce de frente, em vez de girar
+                    de volta mostrando o verso dele no meio do caminho. */}
                 <div
+                  key={atual.id}
                   className={`grid grid-cols-1 transition-transform duration-desliza ease-suave [transform-style:preserve-3d] ${
                     virado ? "[transform:rotateY(180deg)]" : ""
                   }`}
@@ -270,6 +292,9 @@ export default function Estudo({ baralhoId, nome, cor, onSair }: Props) {
                   <FaceCartao texto={atual.verso} rotulo="Verso" cor={atual.cor ?? cor} verso />
                 </div>
               </div>
+              {saindo && (
+                <CartaoSaindo key={saindo.id} {...saindo} onFim={() => setSaindo(null)} />
+              )}
             </div>
 
             {/* Corrigir aqui, e não depois: o momento em que ela vê que o
@@ -432,6 +457,48 @@ function EditarNoEstudo({
         </div>
       </form>
     </Dialog>
+  );
+}
+
+// O cartão respondido sai da tela em mola, com um giro leve de quem joga o
+// cartão de lado, por cima do próximo, que já está no lugar. Só transform e
+// opacidade, escritos fora do React.
+function CartaoSaindo({
+  texto, cor, lado, onFim,
+}: {
+  texto: string;
+  cor?: string;
+  lado: 1 | -1;
+  onFim: () => void;
+}) {
+  const el = useRef<HTMLDivElement>(null);
+  const fim = useRef(onFim);
+  useLayoutEffect(() => {
+    fim.current = onFim;
+  });
+  useLayoutEffect(() => {
+    const caixa = el.current;
+    if (!caixa) return;
+    const r = caixa.getBoundingClientRect();
+    const alvo = lado < 0 ? -(r.right + 24) : window.innerWidth - r.left + 24;
+    const mola = criarMola(0, (x) => {
+      const p = Math.min(1, Math.abs(x / alvo));
+      caixa.style.transform = `translateX(${x}px) rotate(${lado * p * 6}deg)`;
+      caixa.style.opacity = String(1 - p * 0.5);
+      if (x === alvo) fim.current();
+    });
+    mola.para(alvo, { response: 0.4 });
+    return () => mola.parar();
+  }, [lado]);
+
+  return (
+    <div
+      ref={el}
+      className="pointer-events-none absolute inset-x-0 top-3 z-10 origin-bottom"
+      aria-hidden="true"
+    >
+      <FaceCartao texto={texto} rotulo="Verso" cor={cor} />
+    </div>
   );
 }
 

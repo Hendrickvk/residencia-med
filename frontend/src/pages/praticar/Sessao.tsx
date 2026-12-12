@@ -18,6 +18,7 @@ import { BarraFoco } from "../../lib/foco";
 import { formatarMMSS } from "../../lib/format";
 import { zerarGanhos } from "../../lib/ganhos";
 import { rolarParaTopo } from "../../lib/movimento";
+import { useArrastoLateral } from "../../lib/useArrastoLateral";
 import { enfileirarResposta } from "../../lib/respostasQueue";
 import { envioDoCaso, limparSessao, salvarSessao, type SessaoSalva } from "../../lib/sessaoSalva";
 import { seloDasProvas } from "../../lib/simulados";
@@ -354,6 +355,11 @@ export default function Sessao({ filtros, nonce, salva, email, desfeita, onFinal
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [confirmado, selecionada, questaoAtual, correta, chutando, revendo, idx]);
 
+  // Depois de confirmar, arrastar o caso para a esquerda é o "Próximo caso",
+  // onde o polegar já está. Antes de confirmar o caso fica parado: arrastar ali
+  // seria pular sem responder.
+  const arrastarCaso = useArrastoLateral({ frente: confirmado, tras: false }, () => concluir());
+
   if (isLoading) {
     return (
       <>
@@ -513,7 +519,11 @@ export default function Sessao({ filtros, nonce, salva, email, desfeita, onFinal
         </p>
         {/* A chave por caso remonta cabeçalho e cartão: o caso novo entra
             deslizando no sentido do avanço (DESIGN_TRIAGEM.md §3). */}
-        <div key={idx} className={`flex flex-col gap-5 ${avancou ? "animate-entrar-frente" : "animate-desvanecer"}`}>
+        <div
+          key={idx}
+          ref={arrastarCaso}
+          className={`flex flex-col gap-5 ${avancou ? "animate-entrar-frente" : "animate-desvanecer"}`}
+        >
           <div className="flex items-end justify-between gap-6">
             <div className="flex flex-col gap-1">
               <span className="flex items-center gap-3">
