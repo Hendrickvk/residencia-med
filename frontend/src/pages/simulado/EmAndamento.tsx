@@ -12,6 +12,7 @@ import { BarraFoco } from "../../lib/foco";
 import { formatarTempoRestante } from "../../lib/format";
 import { guardarGanhosDeProva } from "../../lib/ganhos";
 import { rolarParaTopo } from "../../lib/movimento";
+import { useArrastoLateral } from "../../lib/useArrastoLateral";
 import {
   enviarRespostaSimulado,
   esvaziarRespostasSimulado,
@@ -239,6 +240,13 @@ function Conteudo({
     rolarParaTopo();
   }
 
+  // Arrastar a questão para o lado troca de questão, como Anterior e Próxima.
+  // Um toque que vira arrasto não marca a alternativa embaixo do dedo.
+  const arrastarQuestao = useArrastoLateral(
+    { frente: idx < itens.length - 1, tras: idx > 0 },
+    (sentido) => irPara(sentido === "frente" ? idx + 1 : idx - 1),
+  );
+
   function responder(letra: string) {
     if (tempoAcabou) return;
     setRespostasLocais((prev) => ({ ...prev, [itemAtual.id]: letra }));
@@ -332,7 +340,7 @@ function Conteudo({
             servidor. {quantasPendentes !== 1 ? "Estão guardadas" : "Está guardada"} neste aparelho e {quantasPendentes !== 1 ? "vão" : "vai"} sozinha{quantasPendentes !== 1 && "s"} quando a conexão voltar.
           </p>
         )}
-        <div key={itemAtual.item_id} className={`flex flex-col gap-5 ${entradaQuestao}`}>
+        <div key={itemAtual.item_id} ref={arrastarQuestao} className={`flex flex-col gap-5 ${entradaQuestao}`}>
           <div className="flex items-end justify-between gap-6">
             <div className="flex flex-col gap-1">
               <span className="rotulo text-muted">Questão</span>
