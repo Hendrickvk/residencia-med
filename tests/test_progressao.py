@@ -224,10 +224,14 @@ def test_meta_de_revisao_paga_uma_vez_quando_cumprida(usuario_teste, quatro_ques
         conn.execute("UPDATE usuarios SET meta_revisao_diaria = 2 WHERE id = ?", (usuario_teste,))
     primeira = sr.avaliar_revisao(quatro_questoes[0], 5, usuario_id=usuario_teste, alternativa="A")
     assert primeira["ganho"]["xp"] == 10
+    assert primeira["ganho"]["meta"] is False
     segunda = sr.avaliar_revisao(quatro_questoes[1], 5, usuario_id=usuario_teste, alternativa="A")
     assert segunda["ganho"]["xp"] == 10 + progressao.XP_META_REVISAO
+    # Só a resposta que cumpre a meta vem marcada: é ela que acende o destaque do resumo.
+    assert segunda["ganho"]["meta"] is True
     terceira = sr.avaliar_revisao(quatro_questoes[2], 5, usuario_id=usuario_teste, alternativa="A")
     assert terceira["ganho"]["xp"] == 10
+    assert terceira["ganho"]["meta"] is False
     assert _saldo(usuario_teste)[0] == 30 + progressao.XP_META_REVISAO
 
 
