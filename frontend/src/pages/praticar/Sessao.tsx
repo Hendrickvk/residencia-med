@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, Clock, Dices, Flag } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Clock, Dices, Flag } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EstadoFalha } from "../../components/EstadoFalha";
 import { TextoEnunciado } from "../../components/TextoEnunciado";
 import { EstadoVazio } from "../../components/EstadoVazio";
+import { IrParaAlternativas } from "../../components/IrParaAlternativas";
 import { Kbd } from "../../components/Kbd";
 import { TemaDoCaso } from "../../components/TemaDoCaso";
 import { AvisoGabaritoProvisorio } from "../../components/AvisoGabaritoProvisorio";
@@ -23,6 +24,7 @@ import { envioDoCaso, limparSessao, salvarSessao, type SessaoSalva } from "../..
 import { seloDasProvas } from "../../lib/simulados";
 import type { FiltrosPratica, Questao, ResumoSessao } from "../../lib/types";
 import { AlternativaLinha, type EstadoAlternativa } from "./AlternativaLinha";
+import { CasoAnterior } from "./CasoAnterior";
 import { useCronometro } from "./useCronometro";
 import { TrocaIcone } from "../../components/TrocaIcone";
 
@@ -33,13 +35,19 @@ interface Props {
   // `/praticar/sessao` sorteia e devolveria outras questões.
   salva?: SessaoSalva | null;
   email?: string;
+  // Volta de um "Desfazer" do Encerrar: o que esta sessão já rendeu continua valendo.
+  desfeita?: boolean;
   onFinalizar: (resumo: ResumoSessao) => void;
+  // Encerrar antes do fim. A sessão vai como estava, para o "Desfazer" voltar a ela; a
+  // resposta do caso aberto fica com quem recebe (respostaPendente) e só vai à fila
+  // quando o "Desfazer" passar.
+  onEncerrar: (resumo: ResumoSessao, retomada: SessaoSalva) => void;
   onVoltar: () => void;
 }
 
 const LETRAS = ["A", "B", "C", "D", "E"];
 
-export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVoltar }: Props) {
+export default function Sessao({ filtros, nonce, salva, email, desfeita, onFinalizar, onEncerrar, onVoltar }: Props) {
   const { data, error, isLoading, isError, isPaused, refetch } = useQuery({
     queryKey: ["sessao-pratica", nonce],
     queryFn: () =>
@@ -85,6 +93,10 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
   const enunciadoRef = useRef<HTMLDivElement>(null);
   const proximoRef = useRef<HTMLButtonElement>(null);
   const focarAoConfirmar = useRef(false);
+  const alternativasRef = useRef<HTMLDivElement>(null);
+  // Caso já respondido aberto para reler (CasoAnterior), e onde a página estava no caso da vez.
+  const [revendo, setRevendo] = useState<number | null>(null);
+  const rolagemDaVez = useRef(0);
 
   const questaoAtual = fila[idx];
   const correta = questaoAtual ? selecionada === questaoAtual.resposta_correta : false;
@@ -103,7 +115,8 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
 
   // O bloco do fim mostra o que esta sessão rendeu, não a anterior.
   useEffect(() => {
-    zerarGanhos();
+    if (!desfeita) zerarGanhos();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -115,20 +128,23 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
   // no primeiro caso também tem o que retomar. Por ref, porque a saída da página
   // (abaixo) precisa do tempo de agora, e não do último gesto.
   const guardar = useRef(() => {});
-  guardar.current = () => {
-    if (!email || fila.length === 0) return;
-    salvarSessao({
-      email,
+  function estadoAtual(conta: string) {
+    return {
+      email: conta,
       filtros,
       questoes: fila,
       idx,
-      respondidas: respondidasRef.current,
+      respondidas: [...respondidasRef.current],
       resultados,
       marcadas: [...marcadas],
       duracaoMs: Date.now() - inicioSessaoRef.current,
       sessaoId: sessaoId.current,
       caso: { selecionada, confirmado, chutando, decorridoMs: tempoDecorridoMs() },
-    });
+    };
+  }
+  guardar.current = () => {
+    if (!email || fila.length === 0) return;
+    salvarSessao(estadoAtual(email));
   };
   useEffect(() => {
     guardar.current();
@@ -199,15 +215,9 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
   // lembrava de ter tido certeza, e o acerto no chute vale meio no Painel.
   // Acerto sem a marca vai como "seguro"; erro com a marca vai como "chute" (a
   // qualidade do SM-2 é 1 de todo jeito, mas fica registrado que era palpite).
-  function registrarCaso() {
-    if (!questaoAtual || !selecionada) return;
-    const tempoMs = tempoDecorridoMs();
-    const confianca = chutando ? "chute" : correta ? "seguro" : undefined;
-    enfileirarResposta(
-      { questao_id: questaoAtual.id, alternativa: selecionada, confianca, tempo_ms: tempoMs },
-      envioDoCaso(sessaoId.current, questaoAtual.id, idx),
-    );
-    respondidasRef.current.push({
+  function casoDaVez(tempoMs: number): ResumoSessao["respondidas"][number] | null {
+    if (!questaoAtual || !selecionada) return null;
+    return {
       id: questaoAtual.id,
       correta,
       alternativa: selecionada,
@@ -215,7 +225,18 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
       area: questaoAtual.area,
       especialidade: questaoAtual.especialidade,
       tempoMs,
-    });
+    };
+  }
+
+  function registrarCaso() {
+    const caso = casoDaVez(tempoDecorridoMs());
+    if (!caso || !questaoAtual || !selecionada) return;
+    const confianca = chutando ? "chute" : correta ? "seguro" : undefined;
+    enfileirarResposta(
+      { questao_id: questaoAtual.id, alternativa: selecionada, confianca, tempo_ms: caso.tempoMs },
+      envioDoCaso(sessaoId.current, questaoAtual.id, idx),
+    );
+    respondidasRef.current.push(caso);
     setResultados((r) => [...r, correta]);
   }
 
@@ -248,10 +269,43 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
     });
   }
 
-  // Com a discussão aberta o caso já foi respondido: encerrar não pode perdê-lo.
+  // Com a discussão aberta o caso já foi respondido: encerrar não pode perdê-lo. Ele entra
+  // no resumo, mas a gravação fica para quando o "Desfazer" passar: desfazer depois de ela
+  // ir para a fila mandaria o caso duas vezes. Sem conta (ainda carregando), não há como
+  // retomar, e o caso vai para a fila já.
   function encerrarSessao() {
-    if (confirmado) registrarCaso();
-    finalizar();
+    if (!email) {
+      if (confirmado) registrarCaso();
+      finalizar();
+      return;
+    }
+    const tempoMs = tempoDecorridoMs();
+    const pendente = confirmado ? casoDaVez(tempoMs) : null;
+    const retomada: SessaoSalva = { ...estadoAtual(email), versao: 1, salvoEm: Date.now() };
+    // Guardada também no aparelho: se a aba fechar durante o "Desfazer", a sessão
+    // aparece para retomar ou descartar, e descartar grava o caso aberto.
+    guardar.current();
+    guardar.current = () => {};
+    onEncerrar(
+      {
+        respondidas: pendente ? [...respondidasRef.current, pendente] : [...respondidasRef.current],
+        duracaoTotalMs: Date.now() - inicioSessaoRef.current,
+        questoes: fila,
+      },
+      retomada,
+    );
+  }
+
+  function rever(indice: number | null) {
+    if (indice === null) {
+      setRevendo(null);
+      // De volta ao ponto do caso da vez, depois de a página reaparecer.
+      requestAnimationFrame(() => window.scrollTo(0, rolagemDaVez.current));
+      return;
+    }
+    if (revendo === null) rolagemDaVez.current = window.scrollY;
+    setRevendo(indice);
+    rolarParaTopo();
   }
 
   // A–E seleciona, ? declara o chute, Enter confirma, Enter ou → avança, M
@@ -263,7 +317,7 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const alvo = e.target as HTMLElement | null;
       if (alvo && ["INPUT", "TEXTAREA", "SELECT"].includes(alvo.tagName)) return;
-      if (!questaoAtual) return;
+      if (!questaoAtual || revendo !== null) return;
 
       const letra = e.key.length === 1 ? e.key.toUpperCase() : "";
 
@@ -289,12 +343,17 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
       if (letra === "M") {
         e.preventDefault();
         alternarMarcacao();
+        return;
+      }
+      if (e.key === "ArrowLeft" && idx > 0 && respondidasRef.current[idx - 1]) {
+        e.preventDefault();
+        rever(idx - 1);
       }
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [confirmado, selecionada, questaoAtual, correta, chutando]);
+  }, [confirmado, selecionada, questaoAtual, correta, chutando, revendo, idx]);
 
   // Depois de confirmar, arrastar o caso para a esquerda é o "Próximo caso",
   // onde o polegar já está. Antes de confirmar o caso fica parado: arrastar ali
@@ -437,7 +496,18 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
         </div>
       </BarraFoco>
 
-      <div className="mx-auto max-w-[680px]">
+      {revendo !== null && fila[revendo] && respondidasRef.current[revendo] && (
+        <CasoAnterior
+          questao={fila[revendo]}
+          resposta={respondidasRef.current[revendo]}
+          indice={revendo}
+          indiceAtual={idx}
+          onIr={rever}
+        />
+      )}
+      {/* Escondido, e não desmontado, enquanto ela relê um caso anterior: volta como
+          estava, sem o caso entrar animado de novo. */}
+      <div className="mx-auto max-w-[680px]" hidden={revendo !== null}>
         {/* Fora do bloco com chave: a região precisa já existir quando o texto
             muda, senão o leitor de tela não anuncia. */}
         <p className="sr-only" aria-live="polite" aria-atomic="true">
@@ -456,7 +526,20 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
         >
           <div className="flex items-end justify-between gap-6">
             <div className="flex flex-col gap-1">
-              <span className="rotulo text-muted">Caso</span>
+              <span className="flex items-center gap-3">
+                <span className="rotulo text-muted">Caso</span>
+                {idx > 0 && respondidasRef.current[idx - 1] && (
+                  <button
+                    type="button"
+                    onClick={() => rever(idx - 1)}
+                    title="Rever o caso anterior (←)"
+                    className="-my-1 flex items-center gap-1 rounded-btn px-1.5 py-1 text-apoio font-medium text-muted transition duration-hover hover:text-ink"
+                  >
+                    <ArrowLeft size={14} strokeWidth={2} aria-hidden="true" />
+                    Anterior
+                  </button>
+                )}
+              </span>
               <span className="num-lg">{String(idx + 1).padStart(2, "0")}</span>
             </div>
             <div className="flex min-w-0 flex-col items-end gap-1.5 text-right">
@@ -482,7 +565,7 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
               <ImagemQuestao questaoId={questaoAtual.id} alt="Imagem do caso" />
             )}
 
-            <div className="flex flex-col gap-2">
+            <div ref={alternativasRef} className="flex scroll-mt-24 flex-col gap-2">
               {LETRAS.filter((letra) => letra in questaoAtual.alternativas).map((letra) => {
                 let estado: EstadoAlternativa = "normal";
                 if (!confirmado) estado = letra === selecionada ? "selecionada" : "normal";
@@ -506,6 +589,7 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
               })}
             </div>
 
+            <IrParaAlternativas key={idx} alvo={alternativasRef} ativo={!confirmado && revendo === null} />
             {!confirmado ? (
               // A dica do M saiu daqui para caber o "Estou chutando" na mesma
               // linha; ela continua no título do botão Marcar da barra.

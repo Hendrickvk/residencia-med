@@ -11,6 +11,8 @@ import type { FiltrosPratica } from "../../lib/types";
 interface Props {
   onIniciar: (filtros: FiltrosPratica) => void;
   areaInicial?: number;
+  // O recorte da última sessão começada aqui (ultimoRecorte.ts).
+  recorteInicial?: FiltrosPratica | null;
 }
 
 const QUANTIDADES = [10, 20, 30, 50];
@@ -22,16 +24,17 @@ function classeSegmento(ativo: boolean) {
   }`;
 }
 
-export default function Configurador({ onIniciar, areaInicial }: Props) {
-  const [areaId, setAreaId] = useState<number | undefined>(areaInicial);
-  const [especialidadeId, setEspecialidadeId] = useState<number | undefined>(undefined);
-  const [subtopicoId, setSubtopicoId] = useState<number | undefined>(undefined);
-  const [tipoPergunta, setTipoPergunta] = useState<string | undefined>(undefined);
-  const [banca, setBanca] = useState<string | undefined>(undefined);
-  const [ano, setAno] = useState<number | undefined>(undefined);
-  const [quantidade, setQuantidade] = useState(20);
-  const [apenasErros, setApenasErros] = useState(false);
-  const [excluirRespondidas, setExcluirRespondidas] = useState(false);
+export default function Configurador({ onIniciar, areaInicial, recorteInicial }: Props) {
+  const r = recorteInicial;
+  const [areaId, setAreaId] = useState<number | undefined>(areaInicial ?? r?.area_id);
+  const [especialidadeId, setEspecialidadeId] = useState<number | undefined>(r?.especialidade_id);
+  const [subtopicoId, setSubtopicoId] = useState<number | undefined>(r?.subtopico_id);
+  const [tipoPergunta, setTipoPergunta] = useState<string | undefined>(r?.tipo_pergunta);
+  const [banca, setBanca] = useState<string | undefined>(r?.banca);
+  const [ano, setAno] = useState<number | undefined>(r?.ano);
+  const [quantidade, setQuantidade] = useState(r && QUANTIDADES.includes(r.quantidade) ? r.quantidade : 20);
+  const [apenasErros, setApenasErros] = useState(r?.apenas_erros ?? false);
+  const [excluirRespondidas, setExcluirRespondidas] = useState(r?.excluir_respondidas ?? false);
 
   // Recorte sem a quantidade: ela corta a fila, não muda o que existe no banco.
   const recorte = {
@@ -90,14 +93,34 @@ export default function Configurador({ onIniciar, areaInicial }: Props) {
   if (apenasErros) chips.push({ label: "Apenas erros", onRemover: () => setApenasErros(false) });
   if (excluirRespondidas) chips.push({ label: "Sem casos já respondidos", onRemover: () => setExcluirRespondidas(false) });
 
+  function limparFiltros() {
+    escolherArea(undefined);
+    setTipoPergunta(undefined);
+    setBanca(undefined);
+    setAno(undefined);
+    setApenasErros(false);
+    setExcluirRespondidas(false);
+  }
+  // Os filtros da última sessão vieram marcados: a frase diz de onde, e some quando ela mexe.
+  const veioDaUltima = Boolean(r) && areaInicial === undefined && chips.length > 0;
+  const [mexeu, setMexeu] = useState(false);
+
   return (
     <div className="mx-auto flex max-w-[680px] flex-col gap-6">
       <div className="flex flex-col gap-2">
         <span className="rotulo text-muted">Nova sessão</span>
         <h1 className="text-titulo">Praticar</h1>
+        {veioDaUltima && !mexeu && (
+          <p className="text-corpo text-ink-2">Os filtros da sua última sessão já estão marcados.</p>
+        )}
       </div>
 
-      <div className="flex flex-col gap-7 rounded-caso border border-line bg-surface p-6 md:p-8">
+      {/* Qualquer mudança nos filtros: a frase de cima deixa de ser verdade. */}
+      <div
+        className="flex flex-col gap-7 rounded-caso border border-line bg-surface p-6 md:p-8"
+        onChangeCapture={() => setMexeu(true)}
+        onClickCapture={() => setMexeu(true)}
+      >
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <label htmlFor="filtro-area" className="flex flex-col gap-1.5">
             <span className="rotulo text-muted">Área</span>
@@ -245,6 +268,15 @@ export default function Configurador({ onIniciar, areaInicial }: Props) {
                 <X size={13} strokeWidth={2} className="transition-transform duration-toggle ease-suave group-hover:rotate-90" />
               </button>
             ))}
+            {chips.length > 1 && (
+              <button
+                type="button"
+                onClick={limparFiltros}
+                className="px-1.5 py-1 text-apoio font-medium text-muted transition duration-hover hover:text-ink"
+              >
+                Limpar filtros
+              </button>
+            )}
           </div>
         )}
 
