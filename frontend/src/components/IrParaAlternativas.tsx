@@ -19,10 +19,7 @@ export function IrParaAlternativas({ alvo, ativo }: Props) {
 
   useEffect(() => {
     const el = alvo.current;
-    if (!ativo || !el) {
-      setAbaixo(false);
-      return;
-    }
+    if (!ativo || !el) return;
     // Abaixo da tela, e não só fora dela: depois de passar pelas alternativas,
     // quem rolou para cima de novo está relendo o enunciado de propósito.
     const observador = new IntersectionObserver(([entrada]) => {
@@ -32,7 +29,8 @@ export function IrParaAlternativas({ alvo, ativo }: Props) {
     return () => observador.disconnect();
   }, [alvo, ativo]);
 
-  if (!abaixo) return null;
+  // Desligado, o último valor medido não vale: o observador o refaz ao ligar.
+  if (!ativo || !abaixo) return null;
 
   function ir() {
     const el = alvo.current;
