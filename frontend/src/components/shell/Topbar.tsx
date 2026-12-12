@@ -10,6 +10,7 @@ import { PRESSAO } from "../../lib/estilos";
 import { useFoco } from "../../lib/focoContexto";
 import { usePresenca, useRolou } from "../../lib/movimento";
 import { useMolas } from "../../lib/useMolas";
+import { useEncolherAoRolar } from "../../lib/useEncolherAoRolar";
 import { ACERVO, indiceDaAba, NAV } from "../../lib/nav";
 import type { Tema } from "../../lib/theme";
 import type { Me } from "../../lib/types";
@@ -39,6 +40,24 @@ function desenharSublinhado(el: HTMLElement, [x, largura]: readonly number[]) {
 // O destaque do rodapé anda em porcentagem da própria largura (uma coluna).
 function desenharDestaqueRodape(el: HTMLElement, [x]: readonly number[]) {
   el.style.transform = `translateX(${x}%)`;
+}
+
+// A pílula do rodapé e o botão pequeno que fica no lugar dela quando a página
+// desce (lib/encolherAoRolar.ts), numa mola só: 0 é a pílula inteira, 1 o
+// botão. A pílula encolhe um pouco e some depressa; o botão cresce do centro.
+// Só transform e opacity, para não refazer o layout a cada quadro. Com menos
+// movimento pedido, a mola já fixa no alvo e a troca é seca.
+function desenharRodape(el: HTMLElement, [p]: readonly number[]) {
+  const pilula = el.querySelector<HTMLElement>("[data-pilula]");
+  const botao = el.querySelector<HTMLElement>("[data-botao-curto]");
+  if (pilula) {
+    pilula.style.opacity = String(Math.max(0, 1 - p * 1.6));
+    pilula.style.transform = `translateY(${p * 6}px) scale(${1 - p * 0.15})`;
+  }
+  if (botao) {
+    botao.style.opacity = String(Math.min(1, Math.max(0, (p - 0.25) / 0.75)));
+    botao.style.transform = `scale(${0.55 + p * 0.45})`;
+  }
 }
 
 // Sublinhado único que desliza até a aba ativa, em vez de um por aba que só
@@ -85,6 +104,9 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
   const [ultimaAba, setUltimaAba] = useState(Math.max(abaAtual, 0));
   if (abaAtual >= 0 && abaAtual !== ultimaAba) setUltimaAba(abaAtual);
   const destaqueRodapeRef = useMolas([ultimaAba * 100], desenharDestaqueRodape);
+  const { encolhida, abrir } = useEncolherAoRolar(!emFoco, useLocation().pathname);
+  const rodapeRef = useMolas([encolhida ? 1 : 0], desenharRodape);
+  const AbaDoBotao = NAV[ultimaAba].icon;
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -346,11 +368,22 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
           ação da sessão. Fixa dentro do cabeçalho, que não tem transform, e
           por isso fica acima do conteúdo pelo z-30 dele. */}
       {!emFoco && (
-        <nav className="pointer-events-none fixed inset-x-0 bottom-[calc(0.75rem_+_env(safe-area-inset-bottom))] animate-desvanecer px-3 lg:hidden">
+        <nav
+          ref={rodapeRef}
+          className="pointer-events-none fixed inset-x-0 bottom-[calc(0.75rem_+_env(safe-area-inset-bottom))] animate-desvanecer px-3 lg:hidden"
+        >
           {/* Pílula solta, como nos apps de celular: não toca as bordas, e o
               conteúdo passa por baixo dela. O destaque do item ativo desliza
-              de uma aba à outra. */}
-          <div className="vidro-pilula pointer-events-auto mx-auto max-w-md rounded-full border border-line p-1.5 shadow-flutua">
+              de uma aba à outra. Rolando para baixo ela dá lugar ao botão
+              pequeno (abaixo), como a barra do Safari; `inert` tira dela os
+              toques e o foco enquanto está escondida. */}
+          <div
+            data-pilula=""
+            inert={encolhida}
+            className={`vidro-pilula mx-auto max-w-md origin-bottom rounded-full border border-line p-1.5 shadow-flutua ${
+              encolhida ? "" : "pointer-events-auto"
+            }`}
+          >
           <div className="relative grid grid-cols-5">
             {NAV.map((item) => (
               <NavLink
@@ -381,6 +414,35 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
             />
           </div>
           </div>
+          {/* Pílula encolhida: só o ícone da aba atual e a contagem de
+              revisões de hoje. Um toque traz a pílula inteira de volta (não
+              troca de tela). Fica no centro da pílula, na mesma altura. */}
+          <button
+            type="button"
+            data-botao-curto=""
+            inert={!encolhida}
+            aria-label={`Mostrar as abas. Aba atual: ${NAV[ultimaAba].label}`}
+            onClick={(e) => {
+              abrir();
+              // Pelo teclado (Enter, espaço), o foco segue para a aba atual,
+              // porque este botão sai de cena.
+              if (e.detail === 0) {
+                requestAnimationFrame(() =>
+                  document.querySelector<HTMLElement>('[data-pilula] [aria-current="page"]')?.focus(),
+                );
+              }
+            }}
+            className={`vidro-pilula absolute bottom-[7px] left-1/2 -ml-7 flex h-14 w-14 items-center justify-center rounded-full border border-line text-ink opacity-0 shadow-flutua ${
+              encolhida ? "pointer-events-auto" : ""
+            }`}
+          >
+            {/* A resposta ao toque vai aqui dentro: o botão em si é desenhado
+                pela mola, que escreve o transform dele. */}
+            <span className={`relative transition-transform duration-hover ${PRESSAO}`}>
+              <AbaDoBotao size={22} strokeWidth={2} />
+              {contagemDaAba("/revisao", true)}
+            </span>
+          </button>
         </nav>
       )}
     </header>
