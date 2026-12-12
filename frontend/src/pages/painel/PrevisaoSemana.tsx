@@ -1,3 +1,4 @@
+import { useDicaNoToque } from "../../lib/dicaNoToque";
 import type { PrevisaoDia } from "../../lib/types";
 
 const DIAS_CURTOS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -20,6 +21,7 @@ function descricao(d: PrevisaoDia, indice: number) {
 // Parte dentro da meta em tinta; o que passa dela em t2, a cor de atenção
 // (DESIGN_TRIAGEM.md §2); linha tracejada na altura da meta.
 export function PrevisaoSemana({ dias, meta }: { dias: PrevisaoDia[]; meta: number }) {
+  const { ref, ativo, alternar } = useDicaNoToque<HTMLDivElement>();
   const maior = Math.max(meta, ...dias.map((d) => d.dentro_meta + d.acima_meta), 1);
   const escala = (n: number) => (n / maior) * ALTURA;
   // Um dia com 1 caso numa semana de 35 daria menos de 2px e pareceria um traço solto.
@@ -33,7 +35,7 @@ export function PrevisaoSemana({ dias, meta }: { dias: PrevisaoDia[]; meta: numb
         <span className="text-apoio text-muted">meta de {meta} por dia</span>
       </figcaption>
 
-      <div className="relative grid grid-cols-7 gap-1.5" style={{ height: ALTURA + 20 }}>
+      <div ref={ref} className="relative grid grid-cols-7 gap-1.5" style={{ height: ALTURA + 20 }}>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 border-t border-dashed border-faint"
@@ -47,13 +49,17 @@ export function PrevisaoSemana({ dias, meta }: { dias: PrevisaoDia[]; meta: numb
               role="img"
               aria-label={descricao(d, i)}
               tabIndex={0}
-              className="group relative flex cursor-default flex-col items-center justify-end gap-1 outline-none"
+              onClick={() => alternar(i)}
+              className="group relative flex cursor-pointer flex-col items-center justify-end gap-1 outline-none"
             >
               {/* No lugar do `title` nativo, que esperava ~1s e não existia no
-                  toque; aqui o foco (tabIndex) revela a dica no celular. Nas
-                  pontas ela se alinha pela borda, para não sair do cartão. */}
+                  toque. O mouse revela pelo hover, o teclado pelo foco e o
+                  toque escreve o dia abaixo do gráfico (useDicaNoToque), porque
+                  o Safari do iPhone não dá foco ao que é tocado e uma dica
+                  flutuante sairia da tela estreita. Nas pontas ela se alinha
+                  pela borda, para não sair do cartão. */}
               <span
-                className={`pointer-events-none absolute bottom-full z-10 mb-1.5 whitespace-nowrap rounded-etq border border-line bg-surface px-2 py-1 text-[12px] font-semibold text-ink opacity-0 transition-opacity duration-hover ease-brand group-hover:opacity-100 group-focus-within:opacity-100 ${
+                className={`pointer-events-none absolute bottom-full z-10 mb-1.5 whitespace-nowrap rounded-etq border border-line bg-surface px-2 py-1 text-[12px] font-semibold text-ink opacity-0 transition-opacity duration-hover ease-brand group-hover:opacity-100 group-focus-visible:opacity-100 ${
                   i === 0 ? "left-0" : i === dias.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2"
                 }`}
               >
@@ -62,7 +68,9 @@ export function PrevisaoSemana({ dias, meta }: { dias: PrevisaoDia[]; meta: numb
               <span className="text-[12px] font-semibold tabular-nums text-ink-2">{total > 0 ? total : ""}</span>
               {total > 0 && (
                 <div
-                  className="animate-crescer-y flex w-full max-w-[26px] flex-col gap-[2px] overflow-hidden rounded-t-[3px]"
+                  className={`animate-crescer-y flex w-full max-w-[26px] flex-col gap-[2px] overflow-hidden rounded-t-[3px] transition-opacity duration-hover ease-brand ${
+                    ativo !== null && ativo !== i ? "opacity-40" : ""
+                  }`}
                   style={{ height: alturaBarra(total), animationDelay: `${i * 45}ms` }}
                 >
                   {d.acima_meta > 0 && <div className="shrink-0 bg-t2" style={{ height: escala(d.acima_meta) }} />}
@@ -81,6 +89,12 @@ export function PrevisaoSemana({ dias, meta }: { dias: PrevisaoDia[]; meta: numb
           </span>
         ))}
       </div>
+
+      {/* O dia tocado, no celular. A linha existe sempre (com a instrução até
+          o toque) para o cartão não crescer quando o valor aparece. */}
+      <p aria-live="polite" className="min-h-[1.45em] text-apoio tabular-nums text-ink-2 [@media(hover:hover)_and_(pointer:fine)]:hidden">
+        {ativo !== null ? descricao(dias[ativo], ativo) : "Toque num dia para ver os casos."}
+      </p>
 
       {temAcima && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-apoio text-muted">
