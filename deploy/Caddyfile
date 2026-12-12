@@ -3,6 +3,8 @@
 # Domínio próprio desde 2026-09-22: `qualaconduta.com.br`, comprado na
 # Hostinger (o DNS é o deles, `dns-parking.com`), com dois registros A para
 # 64.181.167.174 — o domínio e `admin`. O nome é a pergunta que a prova faz.
+# O `admin` servia o admin antigo em Streamlit, desligado em 12/12: hoje só
+# redireciona para o admin dentro do app, em `/admin`.
 #
 # Os endereços antigos continuam existindo, como redirect permanente: o
 # `conduta.duckdns.org` foi o endereço público enquanto não havia domínio, e
@@ -40,9 +42,13 @@ qualaconduta.com.br {
 	# Front-end e API no MESMO host (MIGRACAO.md §1) — elimina CORS entre
 	# eles, porque viram same-origin de verdade.
 	handle_path /api/* {
-		# Admin no app (api/routers/admin.py): a mesma senha do Caddy que tranca
-		# o admin do Streamlit, aqui só na API do admin. É a terceira tranca,
-		# depois do ADMIN_EMAILS e da sessão pelo Google. O caminho já vem sem
+		# Admin no app (api/routers/admin.py): a senha do Caddy que trancava o
+		# admin antigo em Streamlit, aqui só na API do admin. O `basic_auth` vive
+		# em `/etc/caddy/admin-auth.conf`, modo 600, fora do repositório: este é
+		# público, e um hash bcrypt de senha curta se quebra offline. Sem o
+		# arquivo o Caddy recusa a config inteira — daí o `caddy validate` antes
+		# de qualquer reload (o reload, se falhar, mantém a config antiga no ar).
+		# É a terceira tranca, depois do ADMIN_EMAILS e da sessão pelo Google. O caminho já vem sem
 		# o `/api` (o handle_path tira). Quem não tem a senha recebe 401 do
 		# Caddy antes de a API responder o 404 de sempre: com isto, a
 		# existência de `/api/admin` fica visível, e é o preço desta tranca.
@@ -67,31 +73,11 @@ qualaconduta.com.br {
 	}
 }
 
-# Streamlit (telas administrativas, decisão da Fase 7 — MIGRACAO.md §5) num
-# subdomínio próprio, não um path: evita configurar `--server.baseUrlPath` e
-# o roteamento de websocket sob prefixo. Aberto a qualquer IP por decisão de
-# 2026-09-13 — com HTTPS, a senha não trafega mais em texto claro, que era o
-# motivo da antiga restrição de IP na porta 8080.
+# O subdomínio do admin antigo (Streamlit, desligado em 12/12) leva para o
+# admin dentro do app. Sem o `{uri}`: os caminhos do Streamlit não existem lá.
 admin.qualaconduta.com.br {
-	encode gzip
 	import seguranca
-
-	# Aqui o CSP é só o `frame-ancestors`, não a política inteira: é daqui que
-	# se apaga questão (e `questoes.area_id` é ON DELETE CASCADE), então
-	# clickjacking é o risco real; e o Streamlit injeta script e estilo inline
-	# à vontade, de modo que um CSP completo quebraria a tela sem ganho.
-	header Content-Security-Policy "frame-ancestors 'none'"
-
-	# Segundo fator do admin (HISTORICO.md, item 3): daqui se apaga questão, e
-	# `questoes.area_id` é ON DELETE CASCADE — a senha da conta era a única
-	# tranca de uma tela aberta à internet. O `basic_auth` vive em
-	# `/etc/caddy/admin-auth.conf`, modo 600, fora do repositório: este é
-	# público, e um hash bcrypt de senha curta se quebra offline. Sem o
-	# arquivo o Caddy recusa a config inteira — daí o `caddy validate` antes
-	# de qualquer reload (o reload, se falhar, mantém a config antiga no ar).
-	import admin-auth.conf
-
-	reverse_proxy 127.0.0.1:8501
+	redir https://qualaconduta.com.br/admin
 }
 
 # Endereços antigos e o `www` caem no endereço novo. Redirect permanente (301)
@@ -104,7 +90,7 @@ www.qualaconduta.com.br, conduta.duckdns.org {
 }
 
 admin.conduta.duckdns.org {
-	redir https://admin.qualaconduta.com.br{uri}
+	redir https://qualaconduta.com.br/admin
 }
 
 http://64.181.167.174 {

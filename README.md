@@ -18,7 +18,6 @@ As questões são das provas oficiais publicadas pelo INEP, pela FUVEST e pela C
 ```
 api/          API em FastAPI (rotas em api/routers/); a sessão fica num cookie httpOnly
 conduta/      Regra de negócio: banco, filtros, revisão espaçada (SM-2), progressão e conquistas
-admin/        Admin antigo, em Streamlit; sai depois que o admin do app (`/admin`) assentar
 frontend/     App dos alunos: React 19, Vite, TypeScript e Tailwind CSS 3
 scripts/      Rotina diária, backup do banco, importação de provas e páginas públicas
 tests/        Testes da API e da regra de negócio (pytest)
@@ -38,8 +37,6 @@ uvicorn api.main:app --reload     # API em http://localhost:8000
 cd frontend
 npm install
 npm run dev                       # app em http://localhost:5173
-
-streamlit run admin/app.py        # admin antigo em http://localhost:8501
 ```
 
 Outras variáveis, todas opcionais para desenvolver:
@@ -76,7 +73,7 @@ ssh residencia-med
 cd /var/www/residencia-med
 sudo -u residenciamed git pull
 sudo -u residenciamed .venv/bin/pip install -r requirements.txt   # só se o requirements.txt mudou
-sudo systemctl restart residencia-api residencia-streamlit
+sudo systemctl restart residencia-api
 ```
 
 Se algum arquivo de `deploy/*.service` mudou, copie-o antes para `/etc/systemd/system/` e rode `sudo systemctl daemon-reload`.
@@ -96,7 +93,7 @@ ssh residencia-med 'cd /var/www/residencia-med/frontend \
 
 O `npm run build` apaga o `dist/`, então rode o `gerar_paginas_publicas.py` a cada subida. Para voltar atrás, troque `dist.antigo` e `dist` de lugar.
 
-O servidor roda três serviços (`deploy/`): `residencia-api`, `residencia-streamlit` e o timer `residencia-rotina` (rotina diária às 8h). O Caddy (`deploy/Caddyfile`) serve o front, a API em `/api` e o admin em `admin.qualaconduta.com.br`. Segredos ficam só no `/var/www/residencia-med/.env.production` do servidor (modelo em `deploy/.env.production.example`).
+O servidor roda dois serviços (`deploy/`): `residencia-api` e o timer `residencia-rotina` (rotina diária às 8h). O Caddy (`deploy/Caddyfile`) serve o front, a API em `/api` e o admin dentro do app, em `/admin`; o `admin.qualaconduta.com.br`, que era o admin antigo em Streamlit, só redireciona para lá. Segredos ficam só no `/var/www/residencia-med/.env.production` do servidor (modelo em `deploy/.env.production.example`).
 
 ## Entrar com o Google
 
