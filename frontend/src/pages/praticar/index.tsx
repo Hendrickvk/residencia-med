@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { Undo2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useMe } from "../../lib/auth";
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "../../lib/estilos";
 import { enfileirarResposta } from "../../lib/respostasQueue";
 import { lerSessao, limparSessao, respostaPendente, type SessaoSalva } from "../../lib/sessaoSalva";
+import { guardarUltimoRecorte, lerUltimoRecorte } from "../../lib/ultimoRecorte";
 import type { FiltrosPratica, ResumoSessao } from "../../lib/types";
 import Configurador from "./Configurador";
 import Resumo from "./Resumo";
@@ -11,8 +13,12 @@ import Sessao from "./Sessao";
 
 type Fase =
   | { tipo: "config" }
-  | { tipo: "sessao"; filtros: FiltrosPratica; nonce: number; salva?: SessaoSalva | null }
+  | { tipo: "sessao"; filtros: FiltrosPratica; nonce: number; salva?: SessaoSalva | null; desfeita?: boolean }
   | { tipo: "resumo"; resumo: ResumoSessao };
+
+// Quanto o "Desfazer" fica na tela depois de Encerrar. Encerrar fica no canto da barra,
+// perto do Marcar, e um toque errado fechava a sessão sem volta (auditoria de 11/12).
+const DESFAZER_MS = 8000;
 
 // Vindo do Painel ("Praticar 10" de uma área do quadro ou de um tema de "Onde
 // você ganha mais pontos") — lido só na primeira montagem (useState lazy), não
@@ -67,6 +73,61 @@ export default function Praticar() {
 
   const entrada = trocouFase ? "animate-entrar" : "";
 
+  // A sessão encerrada há pouco, como estava, enquanto o "Desfazer" está na tela. A
+  // resposta do caso que estava aberto só vai para a fila quando ele some: desfazer
+  // depois de ela ir mandaria o mesmo caso de novo ao voltar.
+  const [encerrada, setEncerrada] = useState<SessaoSalva | null>(null);
+  const encerradaRef = useRef<SessaoSalva | null>(null);
+  const confirmarEncerramento = useCallback(() => {
+    const s = encerradaRef.current;
+    if (!s) return;
+    encerradaRef.current = null;
+    setEncerrada(null);
+    const resposta = respostaPendente(s);
+    if (resposta) enfileirarResposta(resposta.payload, resposta.envio);
+    limparSessao();
+  }, []);
+
+  useEffect(() => {
+    if (!encerrada) return;
+    const timer = window.setTimeout(confirmarEncerramento, DESFAZER_MS);
+    return () => window.clearTimeout(timer);
+  }, [encerrada, confirmarEncerramento]);
+
+  // Sair da tela ou fechar a aba encerra de vez, com a resposta gravada.
+  useEffect(() => {
+    window.addEventListener("pagehide", confirmarEncerramento);
+    return () => {
+      window.removeEventListener("pagehide", confirmarEncerramento);
+      confirmarEncerramento();
+    };
+  }, [confirmarEncerramento]);
+
+  function desfazerEncerramento() {
+    const s = encerradaRef.current;
+    if (!s) return;
+    encerradaRef.current = null;
+    setEncerrada(null);
+    setFase({ tipo: "sessao", filtros: s.filtros, nonce: s.salvoEm, salva: s, desfeita: true });
+  }
+
+  // Ctrl+Z, como na Revisão.
+  useEffect(() => {
+    if (!encerrada) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        desfazerEncerramento();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [encerrada]);
+
+  // O recorte da última sessão já vem marcado; vindo do Painel com uma área, vale a área.
+  const ultimoRecorte = me && estadoNav?.areaId === undefined ? lerUltimoRecorte(me.email) : null;
+
   // Ela já viu o gabarito do caso que estava aberto: a resposta conta, mesmo sem retomar.
   function encerrarPendente() {
     if (!pendente) return;
@@ -106,9 +167,13 @@ export default function Praticar() {
           </div>
         )}
         <Configurador
+          // Remonta quando a conta chega, para o último recorte entrar nos filtros.
+          key={me?.email ?? ""}
           areaInicial={estadoNav?.areaId}
+          recorteInicial={ultimoRecorte}
           onIniciar={(filtros) => {
             encerrarPendente();
+            if (me) guardarUltimoRecorte(me.email, filtros);
             setFase({ tipo: "sessao", filtros, nonce: Date.now() });
           }}
         />
@@ -122,8 +187,14 @@ export default function Praticar() {
         filtros={fase.filtros}
         nonce={fase.nonce}
         salva={fase.salva}
+        desfeita={fase.desfeita}
         email={me?.email}
         onFinalizar={(resumo) => setFase({ tipo: "resumo", resumo })}
+        onEncerrar={(resumo, retomada) => {
+          encerradaRef.current = retomada;
+          setEncerrada(retomada);
+          setFase({ tipo: "resumo", resumo });
+        }}
         onVoltar={() => setFase({ tipo: "config" })}
       />
     );
@@ -131,7 +202,35 @@ export default function Praticar() {
 
   return (
     <div key="resumo" className={entrada}>
-      <Resumo resumo={fase.resumo} onNovaSessao={() => setFase({ tipo: "config" })} />
+      <Resumo
+        resumo={fase.resumo}
+        onNovaSessao={() => {
+          confirmarEncerramento();
+          setFase({ tipo: "config" });
+        }}
+      />
+      {encerrada && (
+        // Acima da pílula de abas no celular (e da área segura), como o rodapé do Configurador.
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem_+_env(safe-area-inset-bottom))] z-30 flex justify-center px-4 sm:bottom-8">
+          <div
+            role="status"
+            className="pointer-events-auto flex animate-surgir items-center gap-4 rounded-card bg-ink py-2 pl-4 pr-2 text-onink shadow-cartao"
+          >
+            <span className="text-[14.5px]">
+              Sessão encerrada no caso {encerrada.idx + 1} de {encerrada.questoes.length}.
+            </span>
+            <button
+              type="button"
+              onClick={desfazerEncerramento}
+              title="Voltar à sessão (Ctrl+Z)"
+              className="flex h-9 items-center gap-1.5 rounded-btn px-3 text-[14.5px] font-semibold text-onink transition duration-hover hover:opacity-80 active:scale-[0.97]"
+            >
+              <Undo2 size={15} strokeWidth={2} aria-hidden="true" />
+              Desfazer
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

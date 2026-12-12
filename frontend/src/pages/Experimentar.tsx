@@ -1,8 +1,9 @@
 import { ArrowRight, BadgeCheck } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { AvisoGabaritoProvisorio } from "../components/AvisoGabaritoProvisorio";
 import { EstadoFalha } from "../components/EstadoFalha";
+import { IrParaAlternativas } from "../components/IrParaAlternativas";
 import { Kbd } from "../components/Kbd";
 import { Simbolo } from "../components/shell/Marca";
 import { TemaDoCaso } from "../components/TemaDoCaso";
@@ -38,6 +39,7 @@ export default function Experimentar() {
   const [placar, setPlacar] = useState({ certos: 0, feitos: 0 });
   const [avancou, setAvancou] = useState(false);
   const rolou = useRolou();
+  const alternativasRef = useRef<HTMLDivElement>(null);
   // `?q=<id>`: veio da página pública de uma questão (`/provas/<prova>/<n>/`)
   // e quer responder aquela. Vale só para o primeiro caso; os próximos são sorteados.
   const [params] = useSearchParams();
@@ -180,7 +182,7 @@ export default function Experimentar() {
             <div className={`flex flex-col gap-6 ${CARTAO_CASO} p-6 md:px-11 md:py-9`}>
               <TextoEnunciado texto={questao.enunciado} />
 
-              <div className="flex flex-col gap-2">
+              <div ref={alternativasRef} className="flex scroll-mt-24 flex-col gap-2">
                 {LETRAS.filter((l) => l in questao.alternativas).map((letra) => {
                   let estadoAlt: EstadoAlternativa = "normal";
                   if (!confirmado) estadoAlt = letra === selecionada ? "selecionada" : "normal";
@@ -200,6 +202,7 @@ export default function Experimentar() {
                 })}
               </div>
 
+              <IrParaAlternativas alvo={alternativasRef} ativo={!confirmado} />
               {!confirmado ? (
                 <div className={`flex items-center justify-between gap-4 ${ACAO_DA_VEZ}`}>
                   <span className="hidden items-center gap-1.5 text-apoio text-muted sm:flex">
