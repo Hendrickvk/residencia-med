@@ -2,10 +2,9 @@
 Autenticação da API: hash de senha (bcrypt) e token de sessão (JWT em
 cookie httpOnly), conforme decidido no MIGRACAO.md §3.
 
-Não reimporta `admin/auth.py` (a versão Streamlit) porque esse módulo importa
-`streamlit` e `admin/ui.py` no topo do arquivo — dependência desnecessária para
-um processo de API que não deveria carregar a camada de view descartada.
-Duplicar duas funções de bcrypt é mais barato que acoplar as duas camadas.
+As funções de bcrypt nasceram duplicadas do `admin/auth.py` do admin antigo em
+Streamlit, para a API não carregar aquela camada; desde que ele saiu (12/12),
+esta é a única cópia.
 """
 
 import datetime

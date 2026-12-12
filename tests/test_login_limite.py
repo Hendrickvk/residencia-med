@@ -4,7 +4,6 @@ para a mesma conta deixa de ser grátis — e que acertar limpa a conta, senão 
 aluno que erra a senha três vezes e acerta na quarta pagaria por isso depois.
 """
 
-import sys
 import uuid
 
 from fastapi.testclient import TestClient
@@ -75,11 +74,11 @@ def test_conta_inexistente_tambem_conta_tentativa():
 def test_admin_sai_da_configuracao_e_nao_do_codigo(monkeypatch):
     """O e-mail do admin estava escrito no código, num repositório público.
 
-    Sem o Streamlit no caminho sobra a variável de ambiente, que é como a API
-    lê isto em produção; com ele, o `.streamlit/secrets.toml` tem precedência,
-    igual ao `DATABASE_URL`.
+    Sem o `.streamlit/secrets.toml` sobra a variável de ambiente, que é como a
+    API lê isto em produção; com ele, o arquivo tem precedência, igual ao
+    `DATABASE_URL`.
     """
-    monkeypatch.setitem(sys.modules, "streamlit", None)
+    monkeypatch.setattr(db, "_segredos", lambda: {})
     monkeypatch.delenv("ADMIN_EMAILS", raising=False)
     assert db.emails_admin() == set()          # sem configuração, ninguém é admin
     monkeypatch.setenv("ADMIN_EMAILS", " Alguem@Exemplo.com , outro@exemplo.com ")
