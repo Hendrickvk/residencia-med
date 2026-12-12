@@ -21,6 +21,7 @@ import { NumeroAnimado } from "./NumeroAnimado";
 export function RecompensaSessao({ resumo }: { resumo: ResumoGanhos }) {
   const { xp, moedas, areas, antes, depois } = resumo;
   const subiu = depois.nivel > antes.nivel;
+  const meta = resumo.meta === true;
   const proxima = depois.proxima_patente;
   const [fechouDialogo, setFechouDialogo] = useState(false);
   const CLASSE_LINK =
@@ -32,6 +33,10 @@ export function RecompensaSessao({ resumo }: { resumo: ResumoGanhos }) {
         aria-label="O que esta sessão rendeu"
         className={`flex animate-entrar flex-col gap-5 ${CARTAO_CASO} p-6`}
       >
+        {/* A chave refaz o momento se o nível subir de novo com o resumo aberto. */}
+        {(subiu || meta) && <MomentoDoDia key={depois.nivel} subiu={subiu} meta={meta} nivel={depois.nivel} />}
+        <AnuncioDoMomento subiu={subiu} meta={meta} nivel={depois.nivel} />
+
         <div className="flex flex-col gap-2.5">
           <div className="flex items-baseline gap-2">
             <NumeroAnimado className="num-lg" valor={xp} formatar={(v) => `+${formatarNumeroBR(Math.round(v))}`} />
@@ -100,6 +105,81 @@ export function RecompensaSessao({ resumo }: { resumo: ResumoGanhos }) {
         onFechar={() => setFechouDialogo(true)}
       />
     </>
+  );
+}
+
+// O único momento de festa do resumo, e só nos dias que pedem: subiu de nível ou
+// cumpriu a meta de revisão de hoje (auditoria de 11/12: "é a tela de celebração e
+// tem o mesmo peso visual das outras"). Nos outros dias o bloco fica como sempre.
+// Um anel fecha e o número do nível conta até o novo; na meta, o check se desenha
+// no centro. Com "reduzir movimento", tudo já aparece pronto (theme.css zera as
+// animações, e a contagem pula para o valor final).
+function MomentoDoDia({ subiu, meta, nivel }: { subiu: boolean; meta: boolean; nivel: number }) {
+  const titulo = subiu ? `Você chegou ao nível ${nivel}.` : "Meta de revisão cumprida.";
+  const apoio = subiu
+    ? meta
+      ? "E a meta de revisão de hoje está cumprida."
+      : "O nível novo já vale no seu crachá."
+    : "O bônus da meta já entrou no seu XP.";
+  return (
+    <div aria-hidden="true" className="flex items-center gap-5 border-b border-line-soft pb-5">
+      <span className="relative flex h-[88px] w-[88px] shrink-0 items-center justify-center">
+        <span className={`anel-pulso absolute inset-0 rounded-full ${subiu ? "bg-ouro" : "bg-t4"}`} />
+        <svg viewBox="0 0 88 88" className="absolute inset-0 h-full w-full -rotate-90">
+          <circle cx="44" cy="44" r="40" fill="none" strokeWidth="6" className="stroke-line-soft" />
+          <circle
+            cx="44"
+            cy="44"
+            r="40"
+            fill="none"
+            strokeWidth="6"
+            strokeLinecap="round"
+            pathLength={100}
+            className={`anel-fecha ${subiu ? "stroke-ouro" : "stroke-t4"}`}
+          />
+        </svg>
+        {subiu ? (
+          <NumeroAnimado className="num-md relative" valor={nivel} formatar={(v) => `${Math.round(v)}`} />
+        ) : (
+          <svg viewBox="0 0 20 20" className="relative h-9 w-9">
+            <path
+              d="M5.8 10.4l2.8 2.8 5.6-6"
+              pathLength={1}
+              fill="none"
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="check-desenha check-no-anel stroke-t4"
+            />
+          </svg>
+        )}
+      </span>
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="rotulo text-muted">{subiu ? "Nível novo" : "Meta de hoje"}</span>
+        <span className="text-subtitulo">{titulo}</span>
+        <span className="text-apoio text-ink-2">{apoio}</span>
+      </div>
+    </div>
+  );
+}
+
+// O momento é desenho (aria-hidden); quem usa leitor de tela ouve uma frase só.
+// A região existe desde que o bloco abre e o texto chega um instante depois:
+// região viva que já nasce com texto, muitos leitores não leem.
+function AnuncioDoMomento({ subiu, meta, nivel }: { subiu: boolean; meta: boolean; nivel: number }) {
+  const frase = [subiu ? `Você chegou ao nível ${nivel}.` : null, meta ? "Meta de revisão de hoje cumprida." : null]
+    .filter(Boolean)
+    .join(" ");
+  const [dito, setDito] = useState("");
+  useEffect(() => {
+    if (!frase) return;
+    const espera = setTimeout(() => setDito(frase), 150);
+    return () => clearTimeout(espera);
+  }, [frase]);
+  return (
+    <span role="status" className="sr-only">
+      {dito}
+    </span>
   );
 }
 
