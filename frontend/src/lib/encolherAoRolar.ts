@@ -4,8 +4,9 @@
 // para poder testar (tests/encolherAoRolar.test.ts); o hook que lê a
 // rolagem fica em useEncolherAoRolar.ts.
 
-/** Quanto é preciso descer, de uma vez, para a pílula encolher. */
-export const LIMIAR_ENCOLHER = 40;
+/** Quanto é preciso descer, de uma vez, para a pílula encolher. Com 40px
+ * ficava sensível demais no celular. */
+export const LIMIAR_ENCOLHER = 60;
 /** Folga no topo e no fim da página, onde a pílula fica sempre inteira. */
 export const MARGEM_BORDA = 4;
 /** Tremida de subpixel (rolagem com inércia, zoom) não conta como subida. */
@@ -15,7 +16,7 @@ export interface EstadoRolagem {
   encolhida: boolean;
   /** Última posição lida. */
   ultimoY: number;
-  /** Onde começou a descida atual; os 40px contam a partir daqui. */
+  /** Onde começou a descida atual; os 60px contam a partir daqui. */
   inicioDescida: number;
 }
 
