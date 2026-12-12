@@ -1,3 +1,4 @@
+import { useDicaNoToque } from "../../lib/dicaNoToque";
 import { formatarPctBR } from "../../lib/format";
 import type { DiaEvolucao } from "../../lib/types";
 import { CARTAO } from "../../lib/estilos";
@@ -41,6 +42,7 @@ function dominio(valores: number[]): [number, number] {
 }
 
 export function EvolucaoTriagem({ evolucao }: { evolucao: DiaEvolucao[] }) {
+  const { ref, ativo, alternar } = useDicaNoToque<SVGSVGElement>();
   const cabecalho = (
     <div className="flex items-baseline justify-between gap-3">
       <span className="rotulo text-muted">Acerto nos últimos 14 dias</span>
@@ -69,6 +71,7 @@ export function EvolucaoTriagem({ evolucao }: { evolucao: DiaEvolucao[] }) {
     <div className={`flex flex-col gap-3 ${CARTAO} p-6`}>
       {cabecalho}
       <svg
+        ref={ref}
         viewBox={`0 0 ${LARGURA} ${ALTURA}`}
         className="block h-auto w-full"
         role="img"
@@ -101,21 +104,27 @@ export function EvolucaoTriagem({ evolucao }: { evolucao: DiaEvolucao[] }) {
         />
         {pontos.map((p, i) => {
           const eUltimo = i === pontos.length - 1;
+          const aberta = ativo === i;
           // Dica acima do ponto, ou abaixo quando ele está colado no teto.
           const yDica = p.y - 14 > Y0 ? p.y - 14 : p.y + 24;
           const ancora = p.x < 150 ? "start" : p.x > LARGURA - 150 ? "end" : "middle";
           const xDica = ancora === "start" ? p.x - 8 : ancora === "end" ? p.x + 8 : p.x;
           return (
             <g key={p.dia.dia} className="group">
-              {/* Alvo generoso e focável: o toque não produz hover, então é o
-                  foco que revela a dica no celular (e o Tab, no teclado). */}
-              <circle
-                cx={p.x}
-                cy={p.y}
-                r={9}
+              {/* Alvo do toque: a faixa vertical inteira do dia, e não só o
+                  ponto, que no celular tem poucos pixels. Tocar marca o dia e
+                  escreve o valor abaixo do gráfico (useDicaNoToque); o mouse
+                  usa o hover e o teclado, o foco. */}
+              <rect
+                x={i === 0 ? 0 : p.x - passo / 2}
+                y={0}
+                width={i === 0 ? p.x + passo / 2 : eUltimo ? LARGURA - (p.x - passo / 2) : passo}
+                height={Y1 + 8}
                 fill="transparent"
                 tabIndex={0}
-                className="cursor-pointer outline-none"
+                aria-label={`${rotuloDia(p.dia.dia, false)}: ${formatarPctBR(p.dia.pct_acerto, 0)}%`}
+                onClick={() => alternar(i)}
+                className="peer cursor-pointer outline-none"
               />
               <circle
                 cx={p.x}
@@ -123,7 +132,7 @@ export function EvolucaoTriagem({ evolucao }: { evolucao: DiaEvolucao[] }) {
                 r={4}
                 strokeWidth={2}
                 pointerEvents="none"
-                className="fill-ink stroke-surface opacity-0 transition-opacity duration-hover ease-brand group-hover:opacity-100 group-focus-within:opacity-100"
+                className={`fill-ink stroke-surface transition-opacity duration-hover ease-brand group-hover:opacity-100 peer-focus-visible:opacity-100 ${aberta ? "opacity-100" : "opacity-0"}`}
               />
               {eUltimo && (
                 <>
@@ -149,14 +158,16 @@ export function EvolucaoTriagem({ evolucao }: { evolucao: DiaEvolucao[] }) {
                     strokeLinejoin="round"
                     pointerEvents="none"
                     style={{ paintOrder: "stroke", animationDelay: "950ms" }}
-                    className="animate-desvanecer fill-ink stroke-surface transition-opacity duration-hover ease-brand group-hover:opacity-0 group-focus-within:opacity-0"
+                    className="animate-desvanecer fill-ink stroke-surface transition-opacity duration-hover ease-brand group-hover:opacity-0 peer-focus-visible:opacity-0"
                   >
                     {formatarPctBR(p.dia.pct_acerto, 0)}%
                   </text>
                 </>
               )}
-              {/* No lugar do <title> do SVG, que só aparecia depois de ~1s, não
-                  aceitava estilo nenhum e não existia no toque. */}
+              {/* No lugar do <title> do SVG, que só aparecia depois de ~1s e não
+                  aceitava estilo nenhum. É a dica do mouse e do teclado; o
+                  toque escreve o valor abaixo do gráfico, onde a letra não
+                  encolhe com a largura do celular. */}
               <text
                 x={xDica}
                 y={yDica}
@@ -167,7 +178,7 @@ export function EvolucaoTriagem({ evolucao }: { evolucao: DiaEvolucao[] }) {
                 strokeLinejoin="round"
                 pointerEvents="none"
                 style={{ paintOrder: "stroke" }}
-                className="fill-ink stroke-surface opacity-0 transition-opacity duration-hover ease-brand group-hover:opacity-100 group-focus-within:opacity-100"
+                className="fill-ink stroke-surface opacity-0 transition-opacity duration-hover ease-brand group-hover:opacity-100 peer-focus-visible:opacity-100"
               >
                 {`${rotuloDia(p.dia.dia, false)} · ${formatarPctBR(p.dia.pct_acerto, 0)}% (${p.dia.acertos.toLocaleString("pt-BR")} de ${p.dia.total})`}
               </text>
@@ -181,6 +192,20 @@ export function EvolucaoTriagem({ evolucao }: { evolucao: DiaEvolucao[] }) {
           {rotuloDia(ultimo.dia.dia, true)}
         </text>
       </svg>
+      <DiaTocado dia={ativo === null ? null : evolucao[ativo]} />
     </div>
+  );
+}
+
+// O valor do dia tocado, numa linha abaixo do gráfico. A linha existe sempre
+// (com a instrução até o toque) para o cartão não crescer quando o valor
+// aparece. Só onde não há mouse: com mouse, a dica do hover já mostra.
+function DiaTocado({ dia }: { dia: DiaEvolucao | null }) {
+  return (
+    <p aria-live="polite" className="min-h-[1.45em] text-apoio tabular-nums text-ink-2 [@media(hover:hover)_and_(pointer:fine)]:hidden">
+      {dia
+        ? `${rotuloDia(dia.dia, false)} · ${formatarPctBR(dia.pct_acerto, 0)}% (${dia.acertos.toLocaleString("pt-BR")} de ${dia.total})`
+        : "Toque num dia para ver o acerto."}
+    </p>
   );
 }
