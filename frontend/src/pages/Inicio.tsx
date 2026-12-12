@@ -168,8 +168,13 @@ const Pagina = memo(function Pagina() {
                   </button>
                 </span>
               </div>
-              <p className="why-off" id="why-off" aria-live="polite">
+              <p className="why-off" id="why-off" aria-live="polite" aria-hidden="true">
                 <span>Responda primeiro.</span>
+              </p>
+              {/* Aqui a resposta vale no toque; no app ela pede escolher e confirmar.
+                  Dito antes, quem cria a conta não estranha o gesto novo. */}
+              <p className="small" style={{ margin: 0, padding: "0 1.25rem 1.1rem" }}>
+                No app, você escolhe a alternativa e depois confirma.
               </p>
             </figure>
           </div>

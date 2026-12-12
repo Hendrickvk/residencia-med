@@ -78,10 +78,27 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
   const inicioSessaoRef = useRef(Date.now() - (salva?.duracaoMs ?? 0));
   const { decorridoMs, tempoDecorridoMs } = useCronometro(idx, salva?.caso?.decorridoMs ?? 0);
   const sessaoId = useRef(salva?.sessaoId ?? crypto.randomUUID());
+  // Leitor de tela: os botões da vez são trocados ao confirmar e ao avançar, e o
+  // foco cairia no vazio. Depois de confirmar ele vai ao "Próximo caso"; no caso
+  // novo, ao enunciado. `preventScroll` porque a rolagem já é decidida em outro lugar.
+  const enunciadoRef = useRef<HTMLDivElement>(null);
+  const proximoRef = useRef<HTMLButtonElement>(null);
+  const focarAoConfirmar = useRef(false);
 
   const questaoAtual = fila[idx];
   const correta = questaoAtual ? selecionada === questaoAtual.resposta_correta : false;
   const xpDoCaso = questaoAtual?.recompensa?.[correta ? "certo" : "errado"] ?? 0;
+
+  useEffect(() => {
+    if (!confirmado || !focarAoConfirmar.current) return;
+    focarAoConfirmar.current = false;
+    proximoRef.current?.focus({ preventScroll: true });
+  }, [confirmado]);
+
+  // Só ao avançar: o primeiro caso (ou o retomado) não rouba o foco de quem chega.
+  useEffect(() => {
+    if (avancou) enunciadoRef.current?.focus({ preventScroll: true });
+  }, [idx, avancou]);
 
   // O bloco do fim mostra o que esta sessão rendeu, não a anterior.
   useEffect(() => {
@@ -152,6 +169,7 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
 
   function confirmar() {
     if (!selecionada || !questaoAtual) return;
+    focarAoConfirmar.current = true;
     setConfirmado(true);
     // % dos demais usuários por alternativa: busca não-bloqueante — o
     // feedback de acerto/erro já foi mostrado comparando com o gabarito
@@ -414,6 +432,15 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
       </BarraFoco>
 
       <div className="mx-auto max-w-[680px]">
+        {/* Fora do bloco com chave: a região precisa já existir quando o texto
+            muda, senão o leitor de tela não anuncia. */}
+        <p className="sr-only" aria-live="polite" aria-atomic="true">
+          {confirmado
+            ? correta
+              ? "Resposta correta."
+              : `Resposta errada. A correta é a ${questaoAtual.resposta_correta}.`
+            : ""}
+        </p>
         {/* A chave por caso remonta cabeçalho e cartão: o caso novo entra
             deslizando no sentido do avanço (DESIGN_TRIAGEM.md §3). */}
         <div key={idx} className={`flex flex-col gap-5 ${avancou ? "animate-entrar-frente" : "animate-desvanecer"}`}>
@@ -438,7 +465,9 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
           <div className={`flex flex-col gap-6 ${CARTAO_CASO} p-6 md:px-11 md:py-9`}>
             {/* Sem limite em ch: o texto vai até a borda das alternativas, e é a coluna
                 de 680px que mantém a linha curta (DESIGN_TRIAGEM.md §5). */}
-            <TextoEnunciado texto={questaoAtual.enunciado} />
+            <div ref={enunciadoRef} tabIndex={-1} className="outline-none">
+              <TextoEnunciado texto={questaoAtual.enunciado} />
+            </div>
             {questaoAtual.tem_imagem && (
               <ImagemQuestao questaoId={questaoAtual.id} alt="Imagem do caso" />
             )}
@@ -510,7 +539,9 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
               </div>
             ) : (
               <>
-                <div className="revela-cortina flex flex-col gap-3 border-t border-line-soft pt-6">
+                {/* A cortina só no primeiro caso: do segundo em diante a discussão
+                    só aparece, porque ela abre centenas de vezes por dia. */}
+                <div className={`flex flex-col gap-3 border-t border-line-soft pt-6 ${avancou ? "" : "revela-cortina"}`}>
                   {/* O +XP na linha que já existia: nada se desloca, e o caso segue
                       sóbrio (DESIGN_TRIAGEM.md §6). */}
                   <div className="flex items-baseline justify-between gap-4">
@@ -549,7 +580,7 @@ export default function Sessao({ filtros, nonce, salva, email, onFinalizar, onVo
                   className={`flex animate-entrar flex-wrap items-center justify-between gap-3 ${ACAO_DA_VEZ}`}
                   style={{ animationDelay: "90ms" }}
                 >
-                  <button type="button" onClick={concluir} className={`${BOTAO_PRIMARIO} ml-auto sm:pr-2.5`}>
+                  <button ref={proximoRef} type="button" onClick={concluir} className={`${BOTAO_PRIMARIO} ml-auto sm:pr-2.5`}>
                     Próximo caso
                     <Kbd sobreTinta>Enter</Kbd>
                   </button>

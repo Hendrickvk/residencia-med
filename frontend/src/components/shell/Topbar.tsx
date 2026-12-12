@@ -9,6 +9,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { PRESSAO } from "../../lib/estilos";
 import { useFoco } from "../../lib/focoContexto";
 import { usePresenca, useRolou } from "../../lib/movimento";
+import { useMolas } from "../../lib/useMolas";
 import { ACERVO, indiceDaAba, NAV } from "../../lib/nav";
 import type { Tema } from "../../lib/theme";
 import type { Me } from "../../lib/types";
@@ -29,16 +30,27 @@ interface TopbarProps {
   onRever?: () => void;
 }
 
+// O sublinhado é 1px de largura esticado por `scaleX`: só transform anima,
+// sem refazer o layout a cada quadro, como acontecia com `width`.
+function desenharSublinhado(el: HTMLElement, [x, largura]: readonly number[]) {
+  el.style.transform = `translateX(${x}px) scaleX(${largura})`;
+}
+
+// O destaque do rodapé anda em porcentagem da própria largura (uma coluna).
+function desenharDestaqueRodape(el: HTMLElement, [x]: readonly number[]) {
+  el.style.transform = `translateX(${x}%)`;
+}
+
 // Sublinhado único que desliza até a aba ativa, em vez de um por aba que só
 // liga e desliga. Mede a aba marcada com aria-current (o NavLink põe) depois
 // de cada troca de rota e sempre que a barra muda de largura (fonte
-// carregando, contagem de revisões aparecendo).
+// carregando, contagem de revisões aparecendo). Vai na mesma mola do seletor
+// da página inicial (useMolas), que fixa a primeira medida sem animar: o
+// sublinhado não entra deslizando do canto.
 function useIndicadorAba(ativo: boolean) {
   const location = useLocation();
   const navRef = useRef<HTMLElement>(null);
   const [posicao, setPosicao] = useState<{ x: number; largura: number } | null>(null);
-  // Sem transição na primeira medida: o sublinhado não pode entrar deslizando do canto.
-  const [pronto, setPronto] = useState(false);
 
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -53,16 +65,9 @@ function useIndicadorAba(ativo: boolean) {
     return () => observador.disconnect();
   }, [ativo, location.pathname]);
 
-  // setTimeout e não requestAnimationFrame: o rAF fica parado em aba em segundo
-  // plano, e o sublinhado nunca ganhava transição numa aba aberta escondida.
-  // A medida em `medir` já forçou o layout da posição inicial.
-  useEffect(() => {
-    if (!posicao || pronto) return;
-    const timer = setTimeout(() => setPronto(true), 0);
-    return () => clearTimeout(timer);
-  }, [posicao, pronto]);
+  const sublinhadoRef = useMolas(posicao ? [posicao.x, posicao.largura] : null, desenharSublinhado);
 
-  return { navRef, posicao, pronto };
+  return { navRef, posicao, sublinhadoRef };
 }
 
 // DESIGN_TRIAGEM.md §5: barra superior com abas no lugar do rail lateral. Em
@@ -72,13 +77,14 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
   const [contaAberta, setContaAberta] = useState(false);
   const menuConta = usePresenca(contaAberta);
   const rolou = useRolou();
-  const { navRef, posicao: posicaoAba, pronto: indicadorPronto } = useIndicadorAba(!emFoco);
+  const { navRef, posicao: posicaoAba, sublinhadoRef } = useIndicadorAba(!emFoco);
   const prova = textoProva(me?.prova_alvo ?? null);
   const abaAtual = indiceDaAba(useLocation().pathname);
   // Fora das abas (perfil) o traço do rodapé some, mas guarda a posição: ao
   // voltar ele sai de onde estava, e não do canto da tela.
   const [ultimaAba, setUltimaAba] = useState(Math.max(abaAtual, 0));
   if (abaAtual >= 0 && abaAtual !== ultimaAba) setUltimaAba(abaAtual);
+  const destaqueRodapeRef = useMolas([ultimaAba * 100], desenharDestaqueRodape);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -147,16 +153,12 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                   {contagemDaAba(item.path)}
                 </NavLink>
               ))}
-              {/* 1px de largura esticado por `scaleX`: só transform anima, sem
-                  refazer o layout a cada quadro, como acontecia com `width`. */}
               <span
+                ref={sublinhadoRef}
                 aria-hidden="true"
                 className={`pointer-events-none absolute bottom-0 left-0 h-0.5 w-px origin-left bg-ink ${
-                  indicadorPronto ? "transition-transform duration-desliza ease-suave" : ""
-                } ${posicaoAba ? "" : "opacity-0"}`}
-                style={{
-                  transform: `translateX(${posicaoAba?.x ?? 0}px) scaleX(${posicaoAba?.largura ?? 0})`,
-                }}
+                  posicaoAba ? "" : "opacity-0"
+                }`}
               />
             </nav>
 
@@ -230,7 +232,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                     <NavLink
                       to="/progresso"
                       onClick={() => setContaAberta(false)}
-                      aria-label={`Seu perfil: ${nomeExibido(me)}${me?.progresso ? `, nível ${me.progresso.nivel}` : ""}`}
+                      aria-label={`Seu crachá: ${nomeExibido(me)}${me?.progresso ? `, nível ${me.progresso.nivel}` : ""}`}
                       className="flex flex-col gap-1.5 rounded-btn px-2.5 py-2 transition duration-hover hover:bg-ground"
                     >
                       <span className="break-all text-corpo font-semibold text-ink">{nomeExibido(me)}</span>
@@ -368,13 +370,14 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
               </NavLink>
             ))}
             {/* O destaque do item ativo. As colunas têm a mesma largura: a
-                posição é o índice, sem medir nada. */}
+                posição é o índice, sem medir nada. Desliza na mesma mola do
+                seletor da página inicial. */}
             <span
+              ref={destaqueRodapeRef}
               aria-hidden="true"
-              className={`pointer-events-none absolute inset-y-0 left-0 w-1/5 rounded-full bg-ground transition-transform duration-desliza ease-suave ${
+              className={`pointer-events-none absolute inset-y-0 left-0 w-1/5 rounded-full bg-ground ${
                 abaAtual < 0 ? "opacity-0" : ""
               }`}
-              style={{ transform: `translateX(${ultimaAba * 100}%)` }}
             />
           </div>
           </div>

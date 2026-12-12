@@ -254,7 +254,8 @@
      só aparecer; a discussão do caso desce como uma cortina a partir da borda
      de cima. Só `clip-path` e `transform`, com `backwards`: nada fica preso no
      elemento depois (um transform residual viraria bloco de contenção para os
-     diálogos `fixed` de dentro). A cortina é curta porque roda a cada caso. */
+     diálogos `fixed` de dentro). Na sessão, a cortina só roda no primeiro caso:
+     do segundo em diante a discussão só aparece. */
   .revela-linha {
     animation: revela-linha 560ms cubic-bezier(0.16, 1, 0.3, 1) 80ms backwards;
   }
@@ -493,4 +494,17 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+
+/* Painel sem cascata. A tela abre todo dia, e mais de uma vez por dia: a
+   entrada em sequência dos blocos (até 380 ms) só roda na primeira abertura
+   do dia; nas outras, tudo já está no lugar (quanto mais usado, menos anima).
+   A Evolução aberta com um toque nessa visita ainda anima (`data-entrada="viva"`),
+   porque ali quem pediu foi ela. Fora das @layer para valer sobre as utilidades. */
+[data-entrada="quieta"]
+  :is(.animate-entrar, .animate-desvanecer, .animate-crescer, .animate-crescer-y, .animate-tracar):not(
+    [data-entrada="viva"],
+    [data-entrada="viva"] *
+  ) {
+  animation: none;
 }

@@ -146,7 +146,7 @@ function CartaoDoItem({ item, me, saldo, acoes }: { item: ItemLoja; me: Me | und
       {item.tipo === "moldura" && (
         <span className="flex flex-col">
           <span className="text-corpo font-semibold [overflow-wrap:anywhere]">{item.nome}</span>
-          {tema && <span className="text-apoio text-muted">Muda também o crachá e o perfil</span>}
+          {tema && <span className="text-apoio text-muted">Muda também o seu crachá</span>}
         </span>
       )}
       {/* Travado, a exigência quebra ao lado do preço; solto, cada nome longo mudava a disposição do rodapé. */}
@@ -266,7 +266,7 @@ export default function PaginaLoja() {
           </h1>
         </div>
         <Link to="/perfil" className={BOTAO_SECUNDARIO}>
-          Editar seu perfil
+          Sua conta
         </Link>
       </div>
 

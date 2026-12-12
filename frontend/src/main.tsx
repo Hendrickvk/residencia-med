@@ -7,6 +7,7 @@ import { BarreiraErro } from "./components/BarreiraErro";
 import { capturarErros } from "./lib/erros";
 import { queryClient } from "./lib/queryClient";
 import { aplicarTema, temaInicial } from "./lib/theme";
+import "./styles/fontes.css";
 import "./styles/theme.css";
 
 // Antes do primeiro quadro, e fora do AppShell de propósito: o login e a

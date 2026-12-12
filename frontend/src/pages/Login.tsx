@@ -4,7 +4,14 @@ import { EntrarComGoogle } from "../components/EntrarComGoogle";
 import { Marca } from "../components/shell/Marca";
 import { ApiError } from "../lib/api";
 import { useAuthActions } from "../lib/auth";
+import { useMolas } from "../lib/useMolas";
 import { BOTAO_DESTAQUE, BOTAO_PRIMARIO, CAMPO, CARTAO_CASO } from "../lib/estilos";
+
+// A pílula anda de 0 a 100% da própria largura, mais os 4px do vão entre as
+// duas colunas (o mesmo `gap-1` do trilho).
+function desenharPilula(el: HTMLElement, [p]: readonly number[]) {
+  el.style.transform = `translateX(calc(${p}% + ${(p * 4) / 100}px))`;
+}
 
 export default function Login() {
   const location = useLocation();
@@ -24,6 +31,7 @@ export default function Login() {
     return null;
   });
   const [enviando, setEnviando] = useState(false);
+  const pilulaRef = useMolas([aba === "criar" ? 100 : 0], desenharPilula);
   // Terceiro estado da tela, além de entrar/criar: pedir o link de
   // redefinição. Fica aqui em vez de virar rota porque é o mesmo cartão.
   const [esqueci, setEsqueci] = useState(false);
@@ -69,12 +77,13 @@ export default function Login() {
 
         <div className={`flex flex-col gap-5 ${CARTAO_CASO} p-6 md:p-7`}>
           {/* Fundo da aba ativa desliza entre as duas colunas (iguais). É o mesmo
-              seletor da página inicial: trilho cinza e uma pílula branca com sombra. */}
+              seletor da página inicial: trilho cinza e uma pílula branca com
+              sombra, na mesma mola. */}
           <div role="tablist" aria-label="Acesso" className="relative grid grid-cols-2 gap-1 rounded-[12px] bg-line-soft p-1">
             <span
+              ref={pilulaRef}
               aria-hidden="true"
-              className="absolute inset-y-1 left-1 w-[calc(50%-6px)] rounded-[9px] bg-surface shadow-[0_1px_3px_rgb(20_20_20/0.14),0_1px_1px_rgb(20_20_20/0.06)] transition-transform duration-desliza ease-suave dark:border dark:border-line dark:shadow-none"
-              style={{ transform: aba === "criar" ? "translateX(calc(100% + 4px))" : "none" }}
+              className="absolute inset-y-1 left-1 w-[calc(50%-6px)] rounded-[9px] bg-surface shadow-[0_1px_3px_rgb(20_20_20/0.14),0_1px_1px_rgb(20_20_20/0.06)] dark:border dark:border-line dark:shadow-none"
             />
             {(["entrar", "criar"] as const).map((valor) => (
               <button

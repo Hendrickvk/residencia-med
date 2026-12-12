@@ -112,7 +112,16 @@ def resumo(texto: str, tamanho=155) -> str:
     return limpo if len(limpo) <= tamanho else limpo[:tamanho].rsplit(" ", 1)[0] + "…"
 
 
-CSS = """
+# A Archivo servida pelo próprio Conduta (frontend/public/fonts/, que o build
+# copia para o dist/), como no app (frontend/src/styles/fontes.css): sem Google
+# Fonts, que pedia outro servidor antes do texto e mandava o IP de quem lê ao
+# Google. O latin tem preload no <head>; o latin-ext só baixa se a página usar.
+FONTES = """
+@font-face{font-family:Archivo;font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(/fonts/archivo-latin-wdth-normal.woff2) format("woff2-variations"),url(/fonts/archivo-latin-wdth-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Archivo;font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(/fonts/archivo-latin-ext-wdth-normal.woff2) format("woff2-variations"),url(/fonts/archivo-latin-ext-wdth-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+"""
+
+CSS = FONTES + """
 :root{--ground:#f2f3ef;--surface:#fff;--ink:#111315;--ink-2:#3e4247;--muted:#6c7178;--line:#dfe1dc;--line-soft:#ecede9;--t1:#cf3328;--t2:#f17c1b;--t3:#edbb1c;--t4:#23804a;--t4-soft:#e1f2e7;--t5:#2d6cd2;--t3-soft:#fbf2d3}
 @media (prefers-color-scheme:dark){:root{--ground:#0e1012;--surface:#16191c;--ink:#ecedea;--ink-2:#c3c6c2;--muted:#8e949a;--line:#2a2e32;--line-soft:#1f2326;--t4-soft:#14301f;--t3-soft:#3a3113}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
@@ -180,9 +189,7 @@ def pagina(*, titulo, descricao, caminho, corpo, json_ld=None) -> str:
 <meta property="og:image" content="{SITE}/compartilhar.png" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet" />
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
 <style>{CSS}</style>
 {ld}
 </head>

@@ -39,12 +39,13 @@
     <meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0e1012" media="(prefers-color-scheme: dark)" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap"
-      rel="stylesheet"
-    />
+    <!-- As fontes são do próprio Conduta (src/styles/fontes.css), sem Google
+         Fonts. O preload pede a Archivo e a Inter junto com o HTML, antes de o
+         CSS dizer que elas existem; a IBM Plex Mono só a página inicial usa,
+         e fica sem. O `crossorigin` é obrigatório em preload de fonte, mesmo
+         no mesmo domínio, ou o navegador baixa o arquivo duas vezes. -->
+    <link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <div id="root"></div>
