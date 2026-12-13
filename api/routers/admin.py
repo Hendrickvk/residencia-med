@@ -35,9 +35,9 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from starlette.concurrency import run_in_threadpool
 
-from conduta import db, importador_questoes
+from conduta import db, importador_questoes, plano
 from api.routers.auth import APP_URL
-from api.schemas import IMAGEM_MAX_BYTES, MarcaExplicacaoIn, QuestaoAdminIn
+from api.schemas import IMAGEM_MAX_BYTES, CortesiaIn, MarcaExplicacaoIn, QuestaoAdminIn
 from api.security import COOKIE_NOME, VIA_GOOGLE, ler_sessao
 from api.serialize import questao_publica
 
@@ -157,6 +157,29 @@ def uso_da_plataforma():
         "suspeitas": db.questoes_suspeitas(),
         "erros": [dict(e) for e in db.erros_front_recentes()],
     }
+
+
+@router.get("/assinantes")
+def listar_assinantes():
+    """Quem tem o Conduta+ agora, e se a cobrança está ligada (com ela
+    desligada, todo mundo tem o que o plano dá, mas só estes têm data)."""
+    return {"cobranca": plano.cobranca_ligada(), "assinantes": db.listar_assinantes()}
+
+
+@router.post("/assinantes")
+def dar_cortesia(dados: CortesiaIn, admin=Depends(admin_da_requisicao)):
+    """Conduta+ de cortesia por `dias`, somado ao que a conta já tem."""
+    usuario = db.obter_usuario_por_email(dados.email)
+    if usuario is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Nenhuma conta com esse e-mail.")
+    ate = db.conceder_plano(usuario["id"], dias=dados.dias, origem="cortesia", por=admin["email"])
+    return {"id": usuario["id"], "email": usuario["email"], "plano_ate": ate}
+
+
+@router.delete("/assinantes/{usuario_id}", status_code=status.HTTP_204_NO_CONTENT)
+def tirar_plano(usuario_id: int, admin=Depends(admin_da_requisicao)):
+    if not db.remover_plano(usuario_id, por=admin["email"]):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conta não encontrada.")
 
 
 @router.get("/relatos")

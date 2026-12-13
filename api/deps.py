@@ -43,3 +43,11 @@ def usuario_confirmado(usuario=Depends(usuario_atual)):
 
 def eh_admin(usuario) -> bool:
     return usuario["email"] in db.emails_admin()
+
+
+def exigir_conduta_mais(mensagem: str):
+    """403 que a tela reconhece pelo `codigo` e transforma em convite para o
+    Conduta+ (frontend: lib/api.ts). Só para quem a regra de `conduta/plano.py`
+    já disse que não pode."""
+    from conduta import plano
+    return HTTPException(status.HTTP_403_FORBIDDEN, {"codigo": plano.CODIGO, "mensagem": mensagem})

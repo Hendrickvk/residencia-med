@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from starlette.concurrency import run_in_threadpool
 
 from conduta import db
+from conduta import plano
 from conduta import repeticao_espacada as sr
-from api.deps import usuario_atual
+from api.deps import exigir_conduta_mais, usuario_atual
 from api.schemas import BaralhoIn, CartaoIn, NotaCartaoIn, PastaIn
 
 router = APIRouter(prefix="/cartoes", tags=["cartoes"])
@@ -79,7 +80,13 @@ async def importar(baralho_id: int, request: Request, simular: bool = False, usu
     Assíncrono só para ler o corpo aos pedaços, parando no teto em vez de
     aceitar o que vier; o trabalho pesado vai para o threadpool, como nas
     rotas síncronas.
+
+    Importar é do Conduta+; os cartões feitos à mão continuam livres.
     """
+    if not plano.eh_assinante(usuario):
+        raise exigir_conduta_mais(
+            "Importar cartões do Anki, CSV ou TSV é do Conduta+. Na conta grátis, os cartões são feitos à mão."
+        )
     if await run_in_threadpool(db.obter_baralho, baralho_id, usuario_id=usuario["id"]) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Baralho não encontrado.")
     grande = HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Arquivo grande demais. No Anki, exporte sem mídia.")

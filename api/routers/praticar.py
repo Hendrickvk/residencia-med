@@ -3,9 +3,10 @@ import random
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from conduta import db
+from conduta import plano
 from conduta import progressao
 from conduta import repeticao_espacada as sr
-from api.deps import usuario_atual, usuario_confirmado
+from api.deps import exigir_conduta_mais, usuario_atual, usuario_confirmado
 from api.schemas import RespostaIn
 from api.serialize import questoes_publicas
 
@@ -32,6 +33,14 @@ def obter_sessao_pratica(
     devolve o lote inteiro de questões já com gabarito, comentário e estado
     'marcada' embutidos, para que o cliente nunca precise perguntar nada ao
     servidor entre uma resposta e a próxima."""
+    if plano.filtros_bloqueados(usuario, {
+        "especialidade_id": especialidade_id, "subtopico_id": subtopico_id, "tipo_pergunta": tipo_pergunta,
+        "ano": ano, "apenas_erros": apenas_erros, "excluir_respondidas": excluir_respondidas,
+        "apenas_marcadas": apenas_marcadas,
+    }):
+        raise exigir_conduta_mais(
+            "Na conta grátis, o Praticar filtra por área e banca. Os outros filtros são do Conduta+."
+        )
     ids = db.ids_questoes_filtro_pratica(
         usuario_id=usuario["id"], area_id=area_id, subtopico_id=subtopico_id,
         banca=banca, ano=ano, apenas_erros=apenas_erros,
@@ -45,8 +54,14 @@ def obter_sessao_pratica(
         # entrega gabarito e explicação embutidos, sem teto o banco inteiro
         # cabe em 6 requisições. Cobra-se depois do corte, para que um recorte
         # de 12 casos gaste 12 e não os 20 pedidos.
-        liberados = db.consumir_cota_pratica(usuario_id=usuario["id"], quantidade=len(ids))
+        teto = plano.teto_pratica(usuario)
+        liberados = db.consumir_cota_pratica(usuario_id=usuario["id"], quantidade=len(ids), teto=teto)
         if liberados == 0:
+            if teto < db.TETO_DIARIO_PRATICA:
+                raise exigir_conduta_mais(
+                    f"Os {teto} casos grátis de hoje acabaram. Eles voltam amanhã, e a Revisão continua "
+                    "liberada. No Conduta+ o Praticar não tem limite diário."
+                )
             raise HTTPException(
                 status.HTTP_429_TOO_MANY_REQUESTS,
                 f"Você já recebeu {db.TETO_DIARIO_PRATICA} casos hoje. "
@@ -107,7 +122,8 @@ def registrar_resposta(dados: RespostaIn, usuario=Depends(usuario_atual)):
     # A resposta diz o gabarito: para caso que não saiu para ela, isto era um
     # caminho sem cota para o banco inteiro. 403 e não 429, para a fila do
     # aparelho desistir desta resposta em vez de tentar para sempre.
-    if not db.caso_entregue_ou_cobrar(usuario_id=usuario["id"], questao_id=dados.questao_id):
+    if not db.caso_entregue_ou_cobrar(usuario_id=usuario["id"], questao_id=dados.questao_id,
+                                      teto=plano.teto_pratica(usuario)):
         raise HTTPException(status.HTTP_403_FORBIDDEN, COTA_ACABOU)
 
     correta = dados.alternativa == q["resposta_correta"]
