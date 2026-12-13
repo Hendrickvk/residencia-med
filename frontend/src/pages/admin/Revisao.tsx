@@ -88,7 +88,7 @@ export default function AdminRevisao() {
   return (
     <div className="flex flex-col gap-7">
       <CabecalhoAdmin
-        titulo="Revisar explicações."
+        titulo="Revisar explicações"
         atualizando={marcas.isFetching}
         onAtualizar={() => void Promise.all([edicoes.refetch(), marcas.refetch()])}
       />

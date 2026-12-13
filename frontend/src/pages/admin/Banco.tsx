@@ -108,7 +108,7 @@ export default function AdminBanco() {
 
   return (
     <div className="flex flex-col gap-7">
-      <CabecalhoAdmin titulo="Banco de questões." atualizando={isFetching} onAtualizar={atualizar} />
+      <CabecalhoAdmin titulo="Banco de questões" atualizando={isFetching} onAtualizar={atualizar} />
 
       <div className="flex flex-wrap items-center gap-4">
         <Link to="/admin/questoes/nova" className={BOTAO_PEQUENO}>

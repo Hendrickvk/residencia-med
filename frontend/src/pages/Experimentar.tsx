@@ -274,13 +274,13 @@ function Fim({ placar, mensagem }: { placar: { certos: number; feitos: number };
           <span className="num-lg tabular-nums">
             {placar.certos} de {placar.feitos}
           </span>
-          <h1 className="text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em] md:text-[32px]">
-            Os casos grátis de hoje acabaram.
+          <h1 className="text-[26px] font-extrabold leading-[1.1] tracking-[-0.015em] md:text-[32px]">
+            Os casos grátis de hoje acabaram
           </h1>
         </>
       ) : (
-        <h1 className="text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em] md:text-[32px]">
-          {mensagem || "Os casos grátis de hoje acabaram."}
+        <h1 className="text-[26px] font-extrabold leading-[1.1] tracking-[-0.015em] md:text-[32px]">
+          {(mensagem || "Os casos grátis de hoje acabaram").replace(/\.$/, "")}
         </h1>
       )}
       <p className="max-w-[34rem] text-[17px] leading-[1.6] text-ink-2">

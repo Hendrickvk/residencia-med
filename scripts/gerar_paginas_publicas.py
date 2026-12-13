@@ -128,17 +128,17 @@ CSS = FONTES + """
 body{margin:0;background:var(--ground);color:var(--ink);font-family:Archivo,"Arial Narrow",Arial,sans-serif;font-size:16px;line-height:1.5}
 a{color:inherit}
 .topo{max-width:1200px;margin:0 auto;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
-.marca{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:21px;font-stretch:115%;letter-spacing:-.02em}
+.marca{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:21px;font-stretch:115%;letter-spacing:-.01em}
 .barras{display:flex;align-items:flex-end;gap:2px;height:20px}.barras i{display:block;width:4px;border-radius:1px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:10px;background:var(--ink);color:var(--surface);font-weight:600;font-size:15px;text-decoration:none}
 .btn.sec{background:var(--surface);color:var(--ink-2);border:1px solid var(--line);font-weight:500}
 .btn.peq{height:40px;padding:0 16px}
 main{max-width:720px;margin:0 auto;padding:8px 16px 64px}
 .trilha{font-size:14px;color:var(--muted);margin:8px 0 20px}.trilha a{text-decoration:none}.trilha a:hover{color:var(--ink);text-decoration:underline}
-h1{font-size:32px;line-height:1.08;letter-spacing:-.03em;font-weight:800;margin:0 0 8px}
-h2{font-size:22px;letter-spacing:-.02em;font-weight:800;margin:0 0 8px}
+h1{font-size:32px;line-height:1.08;letter-spacing:-.015em;font-weight:800;margin:0 0 8px}
+h2{font-size:22px;letter-spacing:-.01em;font-weight:800;margin:0 0 8px}
 .sub{color:var(--ink-2);font-size:17px;margin:0 0 24px}
-.rotulo{font-size:13px;font-weight:700;font-stretch:70%;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.rotulo{font-size:13.5px;font-weight:600;color:var(--muted)}
 .caso{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:20px}
 .caso p{margin:0}.enunciado p{font-size:17.5px;line-height:1.75;font-stretch:108%;margin:0 0 14px}
 .tabela{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:0 0 14px}
@@ -147,7 +147,7 @@ ol.alts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;ga
 ol.alts li{display:grid;grid-template-columns:32px 1fr;gap:14px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:12px}
 ol.alts b{display:flex;width:32px;height:32px;align-items:center;justify-content:center;border-radius:7px;background:var(--ground);color:var(--muted);font-weight:800}
 details{border-top:1px solid var(--line-soft);padding-top:20px}summary{cursor:pointer;font-weight:700;font-size:16px}
-.resp{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:16px 0 8px}
+.resp{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:16px 0 8px}
 .disc{color:var(--ink-2);font-size:16.5px;line-height:1.75}
 .aviso{background:var(--t3-soft);border-radius:10px;padding:10px 14px;font-size:15px;margin:8px 0}
 .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}

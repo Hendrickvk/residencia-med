@@ -32,7 +32,7 @@ export class BarreiraErro extends Component<Props, State> {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-ground p-4">
         <div className={`flex w-full max-w-md flex-col gap-4 ${CARTAO_CASO} p-6`}>
-          <h1 className="text-subtitulo">Esta tela quebrou.</h1>
+          <h1 className="text-subtitulo">Esta tela quebrou</h1>
           <p className="text-corpo text-ink-2">
             Recarregue a página para continuar.
           </p>

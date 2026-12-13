@@ -72,7 +72,7 @@ export default function AdminUso() {
 
   return (
     <div className="flex flex-col gap-7">
-      <CabecalhoAdmin titulo="Uso da plataforma." atualizando={isFetching} onAtualizar={() => void refetch()} />
+      <CabecalhoAdmin titulo="Uso da plataforma" atualizando={isFetching} onAtualizar={() => void refetch()} />
       <p className="max-w-[70ch] text-corpo text-ink-2">
         Estudo é resposta, caso revisado ou cartão avaliado: a mesma régua da ofensiva. As contas dos testes ficam de
         fora.

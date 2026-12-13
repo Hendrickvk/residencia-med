@@ -64,8 +64,10 @@ function CartaoArea({
       />
       <span className="text-[15px] font-semibold leading-snug">{area.area}</span>
       <div className="flex items-baseline justify-between gap-2">
-        {/* Número em Plex Mono, como nos blocos de triagem da página inicial. */}
-        <span className="font-mono text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums">
+        {/* Número na Archivo com algarismos de largura fixa, como os outros
+            números grandes do app: fonte mono em excesso é sinal de design
+            feito às pressas, e a Apple usa a própria fonte com tabular-nums. */}
+        <span className="num-md leading-none">
           {formatarPctBR(area.pct_acerto)}%
         </span>
         {fracao}
