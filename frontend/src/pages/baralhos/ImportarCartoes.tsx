@@ -78,7 +78,7 @@ export function ImportarCartoes({
                 trocou();
               }}
               aria-label="Tirar o arquivo"
-              className="rounded-btn p-1.5 text-muted transition duration-hover hover:bg-surface hover:text-ink"
+              className="toque-44 relative rounded-btn p-1.5 text-muted transition duration-hover hover:bg-surface hover:text-ink"
             >
               <X size={14} strokeWidth={2} />
             </button>

@@ -83,7 +83,7 @@ export function RelatoResolvidoAviso() {
               onClick={() => dispensar.mutate()}
               disabled={dispensar.isPending}
               aria-label="Dispensar aviso"
-              className={`ml-auto shrink-0 text-muted transition duration-hover ease-brand hover:text-ink ${PRESSAO}`}
+              className={`toque-44 relative ml-auto shrink-0 text-muted transition duration-hover ease-brand hover:text-ink ${PRESSAO}`}
             >
               <X size={16} strokeWidth={2} />
             </button>

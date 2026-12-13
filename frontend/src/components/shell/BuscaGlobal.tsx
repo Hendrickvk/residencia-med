@@ -123,7 +123,7 @@ function BuscaMesa() {
             setTermo("");
             inputRef.current?.focus();
           }}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-faint hover:text-ink"
+          className="toque-44 absolute right-2 top-1/2 -translate-y-1/2 text-faint hover:text-ink"
           aria-label="Limpar busca"
         >
           <X size={14} strokeWidth={2} />
@@ -217,7 +217,7 @@ function BuscaCelular() {
         ref={botaoRef}
         type="button"
         onClick={() => setAberta(true)}
-        className={`flex h-9 w-9 items-center justify-center rounded-btn text-muted transition duration-hover hover:bg-ground hover:text-ink sm:hidden ${PRESSAO}`}
+        className={`toque-44 relative flex h-9 w-9 items-center justify-center rounded-btn text-muted transition duration-hover hover:bg-ground hover:text-ink sm:hidden ${PRESSAO}`}
         aria-label="Buscar questões"
         aria-expanded={aberta}
         aria-haspopup="dialog"
@@ -262,7 +262,7 @@ function BuscaCelular() {
                       setTermo("");
                       inputRef.current?.focus();
                     }}
-                    className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-faint hover:text-ink"
+                    className="toque-44 absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-faint hover:text-ink"
                     aria-label="Limpar busca"
                   >
                     <X size={16} strokeWidth={2} />

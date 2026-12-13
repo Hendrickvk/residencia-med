@@ -440,6 +440,24 @@
   }
 }
 
+/* Área de toque de 44 px (o mínimo da Apple) para botão de ícone pequeno, sem
+   mudar o desenho: um ::after invisível, centrado no botão, recebe o toque.
+   Só em tela de toque, onde o dedo erra; com mouse, a área continua a do
+   próprio botão. O botão precisa estar posicionado (`relative` ou `absolute`).
+   Dois botões vizinhos precisam de 44 px entre os centros, senão uma área
+   invade a outra. */
+@media (pointer: coarse) {
+  .toque-44::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* Barra de cima de vidro, como a da página inicial: o conteúdo passa por baixo
    embaçado, e em vez de um fio fixo aparece uma sombra leve só depois que a
    página rola ([data-rolou]). O vidro fica num ::before, e não no próprio
