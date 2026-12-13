@@ -38,6 +38,10 @@
          o `aplicarTema` (lib/theme.ts) pinta as duas com o tema escolhido. -->
     <meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0e1012" media="(prefers-color-scheme: dark)" />
+    <!-- Tema antes do primeiro quadro (public/tema.js). Precisa vir depois das
+         duas metas acima, que ele também pinta, e ser script comum: um módulo
+         só roda depois de a página aparecer. -->
+    <script src="/tema.js"></script>
 
     <!-- As fontes são do próprio Conduta (src/styles/fontes.css), sem Google
          Fonts. O preload pede a Archivo e a Inter junto com o HTML, antes de o
