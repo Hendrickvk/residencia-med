@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "
 import { CARTAO, CARTAO_CASO } from "../../lib/estilos";
 import { DIAS_SEMANA, descreverData, descreverDia, montarGrade } from "../../lib/calendario";
 import { useElastico } from "../../lib/elastico";
+import { usePontasEsmaecidas } from "../../lib/usePontasEsmaecidas";
 import type { DiaEstudo } from "../../lib/types";
 
 // O calendário de estudo: 26 semanas que fecham no sábado desta, uma coluna por
@@ -43,6 +44,7 @@ export function CalendarioEstudo({ hoje, dias, maiorSequencia, ofensiva }: Props
     if (el) el.scrollLeft = el.scrollWidth;
   }, []);
   useElastico(rolagem);
+  usePontasEsmaecidas(rolagem);
 
   function escolher(i: number, focar = false) {
     if (i < 0 || i >= celulas.length || celulas[i].futuro) return;
@@ -76,7 +78,7 @@ export function CalendarioEstudo({ hoje, dias, maiorSequencia, ofensiva }: Props
       </div>
 
       <div className={`flex flex-col gap-3 p-4 md:p-5 ${CARTAO_CASO}`}>
-        <div ref={rolagem} className="-mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+        <div ref={rolagem} className="pontas-esmaecidas -mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
           <div className="grid w-full min-w-[440px] grid-cols-[14px_minmax(0,1fr)] gap-x-1.5 gap-y-1">
             <span />
             <div className="grid grid-cols-[repeat(26,minmax(0,1fr))] gap-[3px] text-[12px] leading-none text-muted" aria-hidden="true">

@@ -12,6 +12,7 @@ import { useMe } from "../../lib/auth";
 import { temaDaMoldura } from "../../lib/cosmeticos";
 import { BOTAO_PEQUENO, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO, CARTAO_CASO } from "../../lib/estilos";
 import { useElastico } from "../../lib/elastico";
+import { usePontasEsmaecidas } from "../../lib/usePontasEsmaecidas";
 import { formatarNumeroBR } from "../../lib/format";
 import { nomeExibido } from "../../lib/perfil";
 import { comprarItem, equiparItem, useLoja } from "../../lib/progresso";
@@ -368,10 +369,11 @@ export default function PaginaLoja() {
 function FileiraDaLoja({ children }: { children: ReactNode }) {
   const fileira = useRef<HTMLDivElement>(null);
   useElastico(fileira);
+  usePontasEsmaecidas(fileira);
   return (
     <div
       ref={fileira}
-      className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(196px,1fr))] max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-proximity max-sm:scroll-px-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1.5"
+      className="pontas-esmaecidas grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(196px,1fr))] max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-proximity max-sm:scroll-px-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1.5"
     >
       {children}
     </div>

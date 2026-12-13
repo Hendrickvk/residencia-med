@@ -426,6 +426,27 @@
   }
 }
 
+/* Carrossel do celular com as pontas esmaecidas (lib/usePontasEsmaecidas.ts).
+   A máscara só entra quando a fileira rola ([data-rola]): sem ela, nada é
+   recortado (no computador as fileiras viram grade e a sombra dos cartões
+   pode sair da caixa). As larguras vêm da rolagem, 0 no lado que já chegou. */
+.pontas-esmaecidas[data-rola] {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--ponta-ini, 0px),
+    #000 calc(100% - var(--ponta-fim, 0px)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--ponta-ini, 0px),
+    #000 calc(100% - var(--ponta-fim, 0px)),
+    transparent
+  );
+}
+
 /* Aviso flutuante (FilaPendenteAviso): entra subindo 8px pelo @starting-style e
    sai descendo pelo mesmo caminho ([data-saindo]), as duas por transição —
    aviso que volta no meio da saída retoma de onde está, e keyframe
