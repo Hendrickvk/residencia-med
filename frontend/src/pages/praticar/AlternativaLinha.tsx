@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { prefereMenosMovimento } from "../../lib/movimento";
+import { SeloAcerto } from "../../components/SeloAcerto";
 
 export type EstadoAlternativa = "normal" | "selecionada" | "correta" | "errada" | "neutra";
 
@@ -64,13 +65,13 @@ export function AlternativaLinha({ letra, texto, estado, percentual, onClick, di
   // juntas, e `hidden` também some para o leitor de tela.
   const etiqueta =
     percentual === undefined ? null : estado === "correta" ? (
-      <span className="rotulo animate-surgir whitespace-nowrap rounded-etq bg-t4 px-2 py-1 text-[12px] text-t4-on">
+      <SeloAcerto tipo="certo" className="animate-surgir">
         Conduta correta
-      </span>
+      </SeloAcerto>
     ) : estado === "errada" ? (
-      <span className="rotulo animate-surgir whitespace-nowrap rounded-etq bg-t1 px-2 py-1 text-[12px] text-t1-on">
+      <SeloAcerto tipo="errado" className="animate-surgir">
         Sua conduta
-      </span>
+      </SeloAcerto>
     ) : null;
   return (
     <button

@@ -219,8 +219,8 @@ export function Dialog({ titulo, aberto, onFechar, children, larga = false }: Pr
         tabIndex={-1}
         className={`elevada relative flex w-full flex-col overflow-hidden bg-surface shadow-flutua focus:outline-none ${
           celular
-            ? "max-h-[92dvh] rounded-t-caso will-change-transform dark:border-t dark:border-line"
-            : `max-h-[calc(100dvh-2rem)] rounded-caso dark:border dark:border-line ${larga ? "max-w-[760px]" : "max-w-md"} ${
+            ? "max-h-[92dvh] rounded-t-caso will-change-transform"
+            : `max-h-[calc(100dvh-2rem)] rounded-caso ${larga ? "max-w-[760px]" : "max-w-md"} ${
                 saindo ? "animate-sumir" : "animate-surgir"
               }`
         }`}

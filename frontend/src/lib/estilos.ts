@@ -33,9 +33,11 @@ export const CAMPO =
   "h-10 w-full rounded-btn border border-line bg-surface px-3 text-corpo text-ink outline-none transition duration-hover ease-brand focus:border-ink disabled:cursor-not-allowed disabled:bg-ground disabled:text-faint";
 
 // O cartão do caso, como o da página inicial: sombra larga em vez de borda.
-// No escuro a sombra some contra o fundo, então volta o fio.
-export const CARTAO_CASO = "rounded-caso bg-surface shadow-caso dark:border dark:border-line dark:shadow-none";
+// No escuro a sombra some contra o fundo, e o cartão se separa só pelo tom da
+// superfície, mais claro que o fundo, como nos apps da Apple: caixa com fio em
+// volta é um dos sinais de design feito às pressas (13/12/2026).
+export const CARTAO_CASO = "rounded-caso bg-surface shadow-caso dark:shadow-none";
 
 // Os outros cartões (painéis, listas): a mesma troca de borda por sombra, numa
 // sombra menor, para muitos cartões juntos não pesarem.
-export const CARTAO = "rounded-card bg-surface shadow-cartao dark:border dark:border-line dark:shadow-none";
+export const CARTAO = "rounded-card bg-surface shadow-cartao dark:shadow-none";

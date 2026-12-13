@@ -11,6 +11,7 @@ import { TextoEnunciado } from "../../components/TextoEnunciado";
 import { ACAO_DA_VEZ, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO_CASO } from "../../lib/estilos";
 import type { Questao, RespondidaResumo } from "../../lib/types";
 import { AlternativaLinha, type EstadoAlternativa } from "./AlternativaLinha";
+import { SeloAcerto } from "../../components/SeloAcerto";
 
 const LETRAS = ["A", "B", "C", "D", "E"];
 
@@ -65,9 +66,9 @@ export function CasoAnterior({ questao: q, resposta: r, indice, indiceAtual, onI
             <span className="num-lg">{String(indice + 1).padStart(2, "0")}</span>
           </div>
           {r.correta ? (
-            <span className="rotulo rounded-etq bg-t4 px-2 py-1 text-[12px] text-t4-on">Certo</span>
+            <SeloAcerto tipo="certo">Certo</SeloAcerto>
           ) : (
-            <span className="rotulo rounded-etq bg-t1 px-2 py-1 text-[12px] text-t1-on">Errado</span>
+            <SeloAcerto tipo="errado">Errado</SeloAcerto>
           )}
         </div>
 
