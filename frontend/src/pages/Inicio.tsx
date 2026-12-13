@@ -139,7 +139,7 @@ const Pagina = memo(function Pagina() {
             <figure className="case" id="caso-cartao" aria-label="Questão do Revalida 2022/1, questão 46" style={{ margin: 0 }}>
               <div className="case-h">
                 <span>Urgente · Clínica Médica</span>
-                <span className="mono" style={{ fontSize: ".8125rem", fontWeight: 600 }}>
+                <span className="tab" style={{ fontSize: ".8125rem", fontWeight: 600 }}>
                   Revalida 2022/1 · Q46
                 </span>
               </div>
@@ -184,7 +184,7 @@ const Pagina = memo(function Pagina() {
           <div className="wrap">
             <div className="panel-top">
               <div style={{ display: "flex", flexDirection: "column", gap: ".6rem" }}>
-                <span className="mono small" style={{ color: "#A8A59D" }}>
+                <span className="tab small" style={{ color: "#A8A59D" }}>
                   Exemplo · 128 de 222 acertos · prova em 71 dias
                 </span>
                 <h2 className="h2">Clínica Médica é a sua emergência.</h2>
@@ -236,10 +236,10 @@ const Pagina = memo(function Pagina() {
             <h2 className="h2">Estude primeiro onde você mais erra.</h2>
             <ol className="steps">
               {PASSOS.map((p) => (
-                <li key={p.num}>
-                  <span className="num">{p.num}</span>
+                <li key={p.chip}>
                   <div>
-                    <span className="chip" style={{ background: p.cor, color: p.texto }}>
+                    <span className="passo-cor" style={{ "--c": p.cor } as React.CSSProperties}>
+                      <i aria-hidden="true" />
                       {p.chip}
                     </span>
                     <h3 className="h3">{p.titulo}</h3>
@@ -276,7 +276,7 @@ const Pagina = memo(function Pagina() {
               </div>
               <div className="out" aria-live="polite">
                 <span className="body">Volta em</span>
-                <span className="mono" id="days">
+                <span className="tab" id="days">
                   6 dias
                 </span>
               </div>
@@ -285,7 +285,7 @@ const Pagina = memo(function Pagina() {
                 <p className="body" style={{ marginTop: ".5rem" }}>
                   Caderno completo, na ordem original. No fim, você vê a nota e o que revisar.
                 </p>
-                <p className="mono small" style={{ margin: ".75rem 0 0" }}>
+                <p className="tab small" style={{ margin: ".75rem 0 0" }}>
                   Revalida 2025/1 · questão 97 de 97 · 3:12:08
                 </p>
                 <button className="hold" id="hold" type="button" aria-describedby="hold-msg">
@@ -312,7 +312,7 @@ const Pagina = memo(function Pagina() {
               {BANCAS_OFICIAIS.map((b) => (
                 <button key={b.banca} type="button" className="prow press" data-banca={b.banca}>
                   <b>{b.nome}</b>
-                  <span className="mono small c2">{b.orgao}</span>
+                  <span className="tab small c2">{b.orgao}</span>
                   <span className="body c3" style={{ fontSize: ".9375rem" }}>
                     {TIPO_BANCA[b.banca]}
                   </span>
@@ -369,7 +369,7 @@ const Pagina = memo(function Pagina() {
               <h3 className="h3" id="sheet-t" tabIndex={-1}>
                 Conduta
               </h3>
-              <span className="mono small">Revalida 2022/1 · Q46 · começo da discussão</span>
+              <span className="tab small">Revalida 2022/1 · Q46 · começo da discussão</span>
             </div>
             <button className="x press" id="close" type="button">
               Fechar
@@ -383,7 +383,7 @@ const Pagina = memo(function Pagina() {
           {ALTERNATIVAS.map((a) => (
             <div key={a.letra} className="why">
               <h4>
-                <span className="mono">{a.letra}</span> {a.texto.replace(/\.$/, "")}{" "}
+                <span className="tab">{a.letra}</span> {a.texto.replace(/\.$/, "")}{" "}
                 {a.letra === "D" ? (
                   <span className="tag" style={{ background: "#E9F4EA", color: "#256B29" }}>
                     Correta
@@ -449,23 +449,9 @@ const AREAS = [
 ];
 
 const PASSOS = [
-  { num: "01", chip: "Triagem", cor: "#C62828", texto: "#fff", titulo: "Responda casos reais", corpo: "Filtre por banca, ano e área." },
-  {
-    num: "02",
-    chip: "Conduta",
-    cor: "#F2B705",
-    texto: "#141414",
-    titulo: "Entenda cada alternativa",
-    corpo: "Por que a certa está certa e cada errada está errada.",
-  },
-  {
-    num: "03",
-    chip: "Reavaliação",
-    cor: "#1F5FBF",
-    texto: "#fff",
-    titulo: "Revise no dia certo",
-    corpo: "Você revê cada questão antes de esquecer.",
-  },
+  { chip: "Triagem", cor: "#C62828", titulo: "Responda casos reais", corpo: "Filtre por banca, ano e área." },
+  { chip: "Conduta", cor: "#F2B705", titulo: "Entenda cada alternativa", corpo: "Por que a certa está certa e cada errada está errada." },
+  { chip: "Reavaliação", cor: "#1F5FBF", titulo: "Revise no dia certo", corpo: "Você revê cada questão antes de esquecer." },
 ];
 
 const TIPO_BANCA: Record<string, string> = {
@@ -596,7 +582,7 @@ function TelaDaBanca({ banca }: { banca: string }) {
           <button className="x press" id="grow-back" type="button">
             ← Voltar
           </button>
-          <p className="mono small" style={{ margin: "2.5rem 0 .5rem" }}>
+          <p className="tab small" style={{ margin: "2.5rem 0 .5rem" }}>
             {info.orgao}
           </p>
           <h2 className="display" id="grow-t" tabIndex={-1} style={{ fontSize: "clamp(2.6rem,9vw,5rem)" }}>
@@ -614,7 +600,7 @@ function TelaDaBanca({ banca }: { banca: string }) {
                     <b>
                       {info.nome} {e.edicao}
                     </b>
-                    <span className="mono small">{formatarInteiro(e.total)} questões</span>
+                    <span className="tab small">{formatarInteiro(e.total)} questões</span>
                   </a>
                 ))
               : [30, 26, 34].map((w) => (
