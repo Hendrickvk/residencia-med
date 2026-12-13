@@ -143,12 +143,14 @@ export default function Baralho() {
                 <p className="whitespace-pre-line text-corpo font-semibold text-ink [overflow-wrap:anywhere]">{c.frente}</p>
                 <p className="mt-1 whitespace-pre-line text-corpo text-ink-2 [overflow-wrap:anywhere]">{c.verso}</p>
               </div>
-              <div className="flex shrink-0 gap-1">
+              {/* No toque, 18 px entre os botões: assim as áreas de 44 px do
+                  editar e do apagar não se encostam, e o dedo não apaga sem querer. */}
+              <div className="flex shrink-0 gap-1 [@media(pointer:coarse)]:gap-[18px]">
                 <button
                   type="button"
                   onClick={() => setEditando({ cartao: c })}
                   aria-label="Editar cartão"
-                  className="rounded-btn p-1.5 text-muted transition duration-hover hover:bg-ground hover:text-ink"
+                  className="toque-44 relative rounded-btn p-1.5 text-muted transition duration-hover hover:bg-ground hover:text-ink"
                 >
                   <Pencil size={14} strokeWidth={2} />
                 </button>
@@ -156,7 +158,7 @@ export default function Baralho() {
                   type="button"
                   onClick={() => apagar.mutate(c.id)}
                   aria-label="Apagar cartão"
-                  className="rounded-btn p-1.5 text-muted transition duration-hover hover:bg-ground hover:text-t1"
+                  className="toque-44 relative rounded-btn p-1.5 text-muted transition duration-hover hover:bg-ground hover:text-t1"
                 >
                   <Trash2 size={14} strokeWidth={2} />
                 </button>

@@ -219,7 +219,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
               <button
                 type="button"
                 onClick={onAlternarTema}
-                className={`flex h-9 w-9 items-center justify-center rounded-btn text-muted transition duration-hover hover:bg-ground hover:text-ink ${PRESSAO}`}
+                className={`toque-44 relative flex h-9 w-9 items-center justify-center rounded-btn text-muted transition duration-hover hover:bg-ground hover:text-ink ${PRESSAO}`}
                 aria-label={tema === "light" ? "Usar tema escuro" : "Usar tema claro"}
               >
                 <TrocaIcone
@@ -233,7 +233,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                 <button
                   type="button"
                   onClick={() => setContaAberta((v) => !v)}
-                  className={`flex rounded-pill transition duration-hover hover:opacity-90 ${PRESSAO}`}
+                  className={`toque-44 relative flex rounded-pill transition duration-hover hover:opacity-90 ${PRESSAO}`}
                   aria-label={me?.progresso ? `Abrir menu da conta. Nível ${me.progresso.nivel}` : "Abrir menu da conta"}
                   aria-expanded={contaAberta}
                 >
