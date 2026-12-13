@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, RotateCcw, Undo2 } from "lucide-react";
+import { BadgeCheck, ChevronLeft, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { EstadoFalha } from "../../components/EstadoFalha";
 import { TextoEnunciado } from "../../components/TextoEnunciado";
 import { EstadoVazio } from "../../components/EstadoVazio";
@@ -23,6 +23,7 @@ import { seloDasProvas } from "../../lib/simulados";
 import type { AvaliacaoRevisao, QuestaoRevisao } from "../../lib/types";
 import { AlternativaLinha, type EstadoAlternativa } from "../praticar/AlternativaLinha";
 import { useCronometro } from "../praticar/useCronometro";
+import EntradaRevisao from "./EntradaRevisao";
 import ResumoRevisao, { type AvaliacaoSessao } from "./ResumoRevisao";
 
 // Índice de JS Date.getDay() (0=domingo), diferente do weekday() do Python
@@ -63,10 +64,17 @@ export default function Revisao() {
   const [extra, setExtra] = useState(0);
   const { data, isLoading, isPaused, refetch } = useLevaRevisao(extra);
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
-  // Cópia local só depois que o aluno muda a ordem (erro reinsere o caso
-  // mais adiante); até lá a fila exibida é a do servidor.
+  // A fila da rodada em andamento (tudo, uma rodada curta ou uma área), escolhida na
+  // entrada. Um erro reinsere o caso mais adiante nela. `null`: a entrada está na tela.
   const [filaSessao, setFilaSessao] = useState<CasoNaFila[] | null>(null);
+  // O que falta fora da rodada. `null` até a primeira rodada: aí é a fila do servidor.
+  const [resto, setResto] = useState<CasoNaFila[] | null>(null);
+  // Saiu de uma rodada pelo "Revisão" da barra, antes do fim.
+  const [pausou, setPausou] = useState(false);
+  // A área escolhida na entrada, para a barra lembrar o recorte da rodada.
+  const [areaDaRodada, setAreaDaRodada] = useState<string | null>(null);
   const [idx, setIdx] = useState(0);
   const [selecionada, setSelecionada] = useState<string | null>(null);
   const [confirmado, setConfirmado] = useState(false);
@@ -83,7 +91,9 @@ export default function Revisao() {
   const tempoAntes = useRef(0);
   const montado = useRef(true);
 
-  const fila: CasoNaFila[] = filaSessao ?? data?.fila ?? [];
+  const fila: CasoNaFila[] = filaSessao ?? [];
+  // O que a entrada mostra: o que falta hoje, fora da rodada.
+  const pendentes: CasoNaFila[] = resto ?? data?.fila ?? [];
   const restantes = Math.max(fila.length - idx, 0);
   const q = fila[idx];
   const acertou = q ? selecionada === q.resposta_correta : false;
@@ -108,10 +118,51 @@ export default function Revisao() {
     return () => window.removeEventListener("pagehide", soltarUltima);
   }, []);
 
-  // Fim da fila: o resumo conta com a última nota gravada.
+  // Fim da rodada: volta para a entrada (ou para o resumo, se acabou o dia), e o
+  // resumo conta com a última nota gravada.
   useEffect(() => {
-    if (!q) soltarUltima();
+    if (q) return;
+    soltarUltima();
+    if (filaSessao) {
+      setFilaSessao(null);
+      setIdx(0);
+      setPausou(false);
+      rolarParaTopo();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
+
+  // Vindo do "Revisar" do Painel, a pessoa já escolheu começar: entra direto na fila.
+  const comecarDireto = useRef((location.state as { comecar?: boolean } | null)?.comecar === true);
+  useEffect(() => {
+    if (!comecarDireto.current || !data?.fila.length) return;
+    comecarDireto.current = false;
+    comecar(data.fila);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
+
+  function comecar(casos: CasoNaFila[]) {
+    const escolhidos = new Set(casos);
+    setResto(pendentes.filter((c) => !escolhidos.has(c)));
+    setFilaSessao(casos);
+    setIdx(0);
+    limparCaso();
+    setPausou(false);
+    setAvancou(false);
+    rolarParaTopo();
+  }
+
+  // "Revisão" na barra: volta para a entrada. O que a rodada não chegou a mostrar (e o
+  // caso errado que ia voltar) passa para a frente do que falta; a nota segurada vai.
+  function pausar() {
+    soltarUltima();
+    setResto([...fila.slice(idx), ...pendentes]);
+    setFilaSessao(null);
+    setIdx(0);
+    limparCaso();
+    setPausou(true);
+    rolarParaTopo();
+  }
 
   function soltarUltima() {
     const u = ultima.current;
@@ -140,6 +191,8 @@ export default function Revisao() {
     setIdx(0);
     limparCaso();
     setFilaSessao(null);
+    setResto(null);
+    setPausou(false);
     setAvaliacoes([]);
     setAvancou(true);
     rolarParaTopo();
@@ -205,7 +258,10 @@ export default function Revisao() {
         // Reenvio já gravado volta sem prazos, e os do caso servem até a tela recarregar.
         if (!certa && resultado.prazos) {
           const prazos = resultado.prazos;
-          setFilaSessao((atual) => atual?.map((c) => (c.reinseridoPor === envio ? { ...c, prazos } : c)) ?? atual);
+          const comPrazos = (lista: CasoNaFila[] | null) =>
+            lista?.map((c) => (c.reinseridoPor === envio ? { ...c, prazos } : c)) ?? lista;
+          setFilaSessao(comPrazos);
+          setResto(comPrazos);
         }
       },
       (erro) => {
@@ -333,6 +389,27 @@ export default function Revisao() {
   }
 
   if (!q) {
+    if (data && pendentes.length > 0) {
+      return (
+        <div className="animate-entrar">
+          {notaRecusada && (
+            <div className="mx-auto max-w-[680px]">
+              <AvisoNotaRecusada texto={notaRecusada} />
+            </div>
+          )}
+          <EntradaRevisao
+            casos={pendentes}
+            hoje={data.hoje}
+            feitosAgora={new Set(avaliacoes.map((a) => a.id)).size}
+            pausou={pausou}
+            onComecar={(casos, area) => {
+              setAreaDaRodada(area ?? null);
+              comecar(casos);
+            }}
+          />
+        </div>
+      );
+    }
     if (avaliacoes.length > 0) {
       return (
         <div className="animate-entrar">
@@ -383,9 +460,19 @@ export default function Revisao() {
   return (
     <>
       <BarraFoco>
-        <span className="hidden text-[14.5px] text-ink-2 xl:block">Revisão espaçada</span>
-        <span className="ml-auto shrink-0 text-[14px] font-semibold tabular-nums">
-          {restantes} restante{restantes !== 1 ? "s" : ""}
+        {/* Volta para a entrada da Revisão, com o que falta: a rodada não prende. */}
+        <button
+          type="button"
+          onClick={pausar}
+          title="Voltar para a Revisão (o que você já avaliou está salvo)"
+          className={`-ml-2 flex h-11 shrink-0 items-center gap-0.5 rounded-btn pl-1 pr-2.5 text-[15px] font-semibold text-ink transition duration-hover hover:opacity-70 ${PRESSAO}`}
+        >
+          <ChevronLeft size={20} strokeWidth={2.25} aria-hidden="true" />
+          Revisão
+        </button>
+        <span className="ml-auto min-w-0 truncate text-[14px] font-semibold tabular-nums">
+          {idx + 1} de {fila.length}
+          {areaDaRodada && <span className="font-normal text-muted"> · {areaDaRodada}</span>}
           {data && (
             <span className="hidden font-normal text-muted sm:inline">
               {" "}
@@ -393,22 +480,6 @@ export default function Revisao() {
             </span>
           )}
         </span>
-        {/* Em tela estreita fica só o ícone: o rótulo inteiro empurrava o
-            "Sair" para fora da barra. Mesmo padrão do Simulado. */}
-        <button
-          type="button"
-          onClick={recomecar}
-          title="Recomeçar fila"
-          aria-label="Recomeçar fila"
-          className={`group flex h-9 shrink-0 items-center gap-1.5 rounded-btn border border-line px-2.5 text-[14px] font-medium text-ink-2 transition duration-hover hover:border-muted hover:text-ink sm:px-3 ${PRESSAO}`}
-        >
-          <RotateCcw
-            size={15}
-            strokeWidth={2}
-            className="transition-transform duration-desliza ease-suave group-hover:-rotate-[120deg]"
-          />
-          <span className="hidden sm:inline">Recomeçar fila</span>
-        </button>
         {/* Desfazer: só a última nota, e só enquanto ela não saiu para o servidor. */}
         {podeDesfazer && (
           <button
@@ -422,19 +493,24 @@ export default function Revisao() {
             <span className="hidden sm:inline">Desfazer</span>
           </button>
         )}
-        {/* Cada avaliação vai para a fila ao clicar, e sair manda a última: não perde nada. */}
-        <button
-          type="button"
-          onClick={() => navigate("/painel")}
-          title="Sair da revisão (o que você já avaliou está salvo)"
-          className="flex h-9 shrink-0 items-center px-2.5 text-[14px] font-medium text-muted transition duration-hover hover:text-ink"
-        >
-          Sair
-        </button>
       </BarraFoco>
 
       <div className="mx-auto max-w-[680px]">
         {notaRecusada && <AvisoNotaRecusada texto={notaRecusada} />}
+        {/* Quanto da rodada já foi: a barra de cima diz o número, esta dá a forma. */}
+        <div
+          className="mb-5 h-1 overflow-hidden rounded-pill bg-line-soft"
+          role="progressbar"
+          aria-label="Progresso da rodada"
+          aria-valuemin={0}
+          aria-valuemax={fila.length}
+          aria-valuenow={idx}
+        >
+          <div
+            className="h-full rounded-pill bg-ink transition-[width] duration-desliza ease-suave"
+            style={{ width: `${(100 * idx) / Math.max(fila.length, 1)}%` }}
+          />
+        </div>
         <div key={idx} className={`flex flex-col gap-5 ${avancou ? "animate-entrar-frente" : "animate-desvanecer"}`}>
           <div className="flex items-end justify-between gap-6">
             <div className="flex flex-col gap-1">

@@ -183,7 +183,7 @@ export default function Painel() {
         revisao={data.revisao}
         cartoesHoje={me?.cartoes_hoje ?? 0}
         prioridade={data.prioridades[0]}
-        onRevisar={() => navigate("/revisao")}
+        onRevisar={() => navigate("/revisao", { state: { comecar: true } })}
         onEstudarCartoes={() => navigate("/baralhos?estudar=tudo")}
         onPraticar={praticarTema}
       />
