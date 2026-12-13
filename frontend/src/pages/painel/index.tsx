@@ -11,6 +11,7 @@ import { VOLUME_CONFIAVEL } from "../../lib/triagem";
 import type { PrioridadeEstudo } from "../../lib/types";
 import { Cabecalho } from "./Cabecalho";
 import { CondutaHoje } from "./CondutaHoje";
+import { ConvitePlano } from "./ConvitePlano";
 import { EvolucaoMemoria } from "./EvolucaoMemoria";
 import { EvolucaoTriagem } from "./EvolucaoTriagem";
 import { FaixaProgresso } from "./FaixaProgresso";
@@ -199,6 +200,11 @@ export default function Painel() {
           para o leitor de tela e o Tab seguirem o que se vê. */}
       {celular && faixaProgresso}
       {/* Entram depois do quadro, que chega em cascata. */}
+      {data.conduta_mais === false && (
+        <div className="animate-entrar" style={{ animationDelay: "260ms" }}>
+          <ConvitePlano />
+        </div>
+      )}
       {data.nota_projetada && data.nota_projetada.respondidas >= VOLUME_CONFIAVEL && (
         <div className="animate-entrar" style={{ animationDelay: "260ms" }}>
           <NotaProjetada

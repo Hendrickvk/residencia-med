@@ -1,3 +1,4 @@
+import { lerDetalhe } from "./detalhe";
 import { queryClient } from "./queryClient";
 
 // `?.`: fora do Vite (os testes do `node --test`) não há `import.meta.env`.
@@ -5,10 +6,18 @@ export const API_URL = import.meta.env?.VITE_API_URL ?? "http://localhost:8000";
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** Motivo em código, quando o servidor manda um (`conduta_mais`: só para assinante). */
+  codigo: string | null;
+  constructor(status: number, message: string, codigo: string | null = null) {
     super(message);
     this.status = status;
+    this.codigo = codigo;
   }
+}
+
+/** O servidor recusou porque é do Conduta+: a tela mostra o caminho para os planos. */
+export function ehCondutaMais(erro: unknown): erro is ApiError {
+  return erro instanceof ApiError && erro.codigo === "conduta_mais";
 }
 
 /** O servidor recusou de vez: tentar de novo dá o mesmo. 401 fica de fora (ela entra de
@@ -52,10 +61,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       void queryClient.invalidateQueries({ queryKey: ["me"] });
     }
     const corpo = await res.json().catch(() => ({}));
-    const detalhe = Array.isArray(corpo.detail)
-      ? corpo.detail.map((d: { msg?: string }) => d.msg).join("; ")
-      : corpo.detail;
-    throw new ApiError(res.status, detalhe || res.statusText);
+    const { mensagem, codigo } = lerDetalhe(corpo.detail);
+    throw new ApiError(res.status, mensagem || res.statusText, codigo);
   }
   if (res.status === 204) return undefined as T;
   return res.json();

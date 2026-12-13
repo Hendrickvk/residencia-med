@@ -170,8 +170,9 @@ def listar_assinantes():
 def dar_cortesia(dados: CortesiaIn, admin=Depends(admin_da_requisicao)):
     """Conduta+ de cortesia por `dias`, somado ao que a conta já tem."""
     usuario = db.obter_usuario_por_email(dados.email)
+    # 409 e não 404: neste router, 404 quer dizer "você não é admin".
     if usuario is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Nenhuma conta com esse e-mail.")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Nenhuma conta com esse e-mail.")
     ate = db.conceder_plano(usuario["id"], dias=dados.dias, origem="cortesia", por=admin["email"])
     return {"id": usuario["id"], "email": usuario["email"], "plano_ate": ate}
 
@@ -179,7 +180,7 @@ def dar_cortesia(dados: CortesiaIn, admin=Depends(admin_da_requisicao)):
 @router.delete("/assinantes/{usuario_id}", status_code=status.HTTP_204_NO_CONTENT)
 def tirar_plano(usuario_id: int, admin=Depends(admin_da_requisicao)):
     if not db.remover_plano(usuario_id, por=admin["email"]):
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conta não encontrada.")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Conta não encontrada.")
 
 
 @router.get("/relatos")

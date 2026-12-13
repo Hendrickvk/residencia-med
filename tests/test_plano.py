@@ -204,3 +204,24 @@ def test_conceder_soma_ao_que_ja_tem_e_remover_tira(usuario_teste):
     assert db.remover_plano(usuario_teste, por="pytest") is True
     assert db.obter_usuario(usuario_teste)["plano_ate"] is None
     assert db.remover_plano(-1) is False
+
+
+def test_admin_cortesia_por_email_e_tirar(cliente, monkeypatch):
+    """A rota do admin: 409 (e não 404, que ali quer dizer "não é admin")
+    para e-mail sem conta."""
+    from api.routers.admin import admin_da_requisicao, exigir_admin
+
+    client, usuario_id = cliente
+    email = db.obter_usuario(usuario_id)["email"]
+    admin = {"id": 0, "email": "admin@teste.local"}
+    app.dependency_overrides[exigir_admin] = lambda: admin
+    app.dependency_overrides[admin_da_requisicao] = lambda: admin
+    try:
+        r = client.post("/admin/assinantes", json={"email": email, "dias": 30})
+        assert r.status_code == 200, r.text
+        assert any(a["id"] == usuario_id for a in client.get("/admin/assinantes").json()["assinantes"])
+        assert client.post("/admin/assinantes", json={"email": "pytest_ninguem@teste.local", "dias": 3}).status_code == 409
+        assert client.delete(f"/admin/assinantes/{usuario_id}").status_code == 204
+        assert client.delete("/admin/assinantes/-1").status_code == 409
+    finally:
+        app.dependency_overrides.clear()

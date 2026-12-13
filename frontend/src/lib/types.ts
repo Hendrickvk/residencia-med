@@ -142,6 +142,9 @@ export interface PainelData {
   semana: ProgressoSemana;
   por_tipo: DesempenhoTipo[];
   bonus_do_dia: { feitos: number; total: number };
+  // Falso na conta grátis com a cobrança ligada: prioridades, nota projetada
+  // e por tipo vêm vazios, e o Painel mostra o convite no lugar.
+  conduta_mais: boolean;
 }
 
 // Nota esperada numa prova do INEP (db.projetar_nota), em %: o domínio estimado
@@ -549,4 +552,26 @@ export interface Me {
   protecoes_ofensiva: number;
   ofensiva_protegida_ontem: boolean;
   xp_dobro_ate: string | null;
+  plano: PlanoResumo;
+}
+
+// Conduta+ (conduta/plano.py). Com `cobranca` desligada todo mundo é assinante
+// e nenhuma tela fala de plano.
+export interface PlanoResumo {
+  cobranca: boolean;
+  assinante: boolean;
+  ate: string | null; // fim do acesso pago, cortesia ou teste
+  origem: string | null; // "teste", "cortesia", ...
+  teste_usado: boolean;
+  limites: { casos_por_dia: number; questoes_simulado: number | null; simulados_por_semana: number | null };
+  precos: { mensal: number; anual: number }; // em centavos
+  dias_teste: number;
+}
+
+export interface Assinante {
+  id: number;
+  email: string;
+  nome: string | null;
+  plano_ate: string;
+  plano_origem: string | null;
 }

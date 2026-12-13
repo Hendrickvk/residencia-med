@@ -7,6 +7,7 @@ import type { QuestaoMarcada } from "../../lib/types";
 import { Identidade } from "./Identidade";
 import { Lembretes } from "./Lembretes";
 import { Marcadas } from "./Marcadas";
+import { Plano } from "./Plano";
 import { ProvaAlvo } from "./ProvaAlvo";
 
 // Página da conta: quem ela é aqui, quando é a prova dela e o que ela guardou
@@ -32,6 +33,7 @@ export default function Perfil() {
         <Identidade me={me} />
         <ProvaAlvo me={me} />
         <Lembretes me={me} />
+        <Plano me={me} />
       </div>
 
       <Marcadas
