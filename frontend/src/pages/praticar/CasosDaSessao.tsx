@@ -10,6 +10,7 @@ import { TemaDoCaso } from "../../components/TemaDoCaso";
 import { TextoDiscussao } from "../../components/TextoDiscussao";
 import type { Questao, RespondidaResumo } from "../../lib/types";
 import { AlternativaLinha, type EstadoAlternativa } from "./AlternativaLinha";
+import { SeloAcerto } from "../../components/SeloAcerto";
 
 const LETRAS = ["A", "B", "C", "D", "E"];
 
@@ -73,9 +74,9 @@ export function CasosDaSessao({ respondidas, questoes }: { respondidas: Respondi
                 }`}
               >
                 {r.correta ? (
-                  <span className="rotulo rounded-etq bg-t4 px-2 py-1 text-center text-[12px] text-t4-on">Certo</span>
+                  <SeloAcerto tipo="certo">Certo</SeloAcerto>
                 ) : (
-                  <span className="rotulo rounded-etq bg-t1 px-2 py-1 text-center text-[12px] text-t1-on">Errado</span>
+                  <SeloAcerto tipo="errado">Errado</SeloAcerto>
                 )}
                 <span className="text-[14px] font-semibold tabular-nums">Caso {numero}</span>
                 <span className="truncate text-corpo text-ink-2">{q.enunciado}</span>

@@ -69,7 +69,7 @@ export default function PaginaProgresso() {
 
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-6">
           <div className="flex flex-col gap-3">
-            <h2 className="text-[34px] font-extrabold leading-[1.08] tracking-[-0.03em]">
+            <h2 className="text-[34px] font-extrabold leading-[1.08] tracking-[-0.015em]">
               Faltam {formatarNumeroBR(nivel.falta)} XP para o nível {nivel.nivel + 1}.
             </h2>
             <BarraNivel pct={nivel.pct} rotulo={`${Math.round(nivel.pct)}% do caminho até o nível ${nivel.nivel + 1}`} />

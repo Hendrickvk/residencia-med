@@ -29,6 +29,7 @@ import {
 import { CLASSES_NIVEL, NIVEIS, nivelTriagem } from "../../lib/triagem";
 import type { ComparacaoCorte, ProvaEmBlocos, ResumoGanhos } from "../../lib/types";
 import { AlternativaLinha, type EstadoAlternativa } from "../praticar/AlternativaLinha";
+import { SeloAcerto } from "../../components/SeloAcerto";
 
 interface Props {
   simuladoId: number;
@@ -318,15 +319,15 @@ export default function Resultado({ simuladoId, onNovoSimulado }: Props) {
                   onClick={() => alternar(item.item_id)}
                   aria-expanded={aberto}
                   className={`grid w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-hover hover:bg-ground ${
-                    comTempo ? "grid-cols-[92px_auto_minmax(0,1fr)_auto_auto]" : "grid-cols-[92px_auto_minmax(0,1fr)_auto]"
+                    comTempo ? "grid-cols-[100px_auto_minmax(0,1fr)_auto_auto]" : "grid-cols-[100px_auto_minmax(0,1fr)_auto]"
                   } ${aberto ? "rounded-t-card" : "rounded-card"}`}
                 >
                   {naoRespondida ? (
-                    <span className="rotulo rounded-etq border border-line px-2 py-1 text-center text-[12px] text-muted">Em branco</span>
+                    <SeloAcerto tipo="branco">Em branco</SeloAcerto>
                   ) : acertou ? (
-                    <span className="rotulo rounded-etq bg-t4 px-2 py-1 text-center text-[12px] text-t4-on">Correta</span>
+                    <SeloAcerto tipo="certo">Correta</SeloAcerto>
                   ) : (
-                    <span className="rotulo rounded-etq bg-t1 px-2 py-1 text-center text-[12px] text-t1-on">Errada</span>
+                    <SeloAcerto tipo="errado">Errada</SeloAcerto>
                   )}
                   <span className="text-[14px] font-semibold tabular-nums">Questão {numero}</span>
                   <span className="truncate text-corpo text-ink-2">{item.enunciado}</span>

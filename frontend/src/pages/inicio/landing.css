@@ -3,19 +3,24 @@
  * Vem do protótipo publicado como artifact; o CSS é o dele, com todo seletor
  * preso em `.lp` para não vazar para o app nem perder para o preflight do
  * Tailwind (`[type=button]` zera o fundo dos botões com a mesma força de uma
- * classe solta). Só esta página usa Inter e IBM Plex Mono.
+ * classe solta). Só esta página usa Inter.
+ *
+ * 13/12/2026, ajuste "jeito Apple" (vídeo de Charles Liu sobre sinais de design
+ * feito por IA): sem fonte mono (os números são a Inter com algarismos de
+ * largura fixa, `.tab`), sem numeração de seção nem etiqueta colorida nos
+ * passos, e espaço entre letras só um pouco negativo nos títulos grandes.
  */
 .lp{--ink:#141414;--paper:#F3F2EE;--line:#DAD7CF;--body:#45433F;--soft:#6B6963;--red:#C62828;--orange:#E8710A;--yellow:#F2B705;--green:#2E7D32;--blue:#1F5FBF}
 .lp{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.55 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 .lp a{color:inherit}
-.lp .mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.lp .tab{font-variant-numeric:tabular-nums}
 .lp .wrap{max-width:80rem;margin:0 auto;padding:0 2rem}
 @media(max-width:640px){
   .lp .wrap{padding:0 1.25rem}
 }
-.lp .display{font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(2.6rem,7.2vw,5.75rem);line-height:1.02;letter-spacing:-.04em;margin:0;font-optical-sizing:auto}
-.lp .h2{font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(1.9rem,3.6vw,2.9rem);line-height:1.06;letter-spacing:-.028em;margin:0}
-.lp .h3{font-family:Archivo,sans-serif;font-weight:700;font-size:1.5rem;line-height:1.2;letter-spacing:-.015em;margin:0}
+.lp .display{font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(2.6rem,7.2vw,5.75rem);line-height:1.02;letter-spacing:-.022em;margin:0;font-optical-sizing:auto}
+.lp .h2{font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(1.9rem,3.6vw,2.9rem);line-height:1.06;letter-spacing:-.016em;margin:0}
+.lp .h3{font-family:Archivo,sans-serif;font-weight:700;font-size:1.5rem;line-height:1.2;letter-spacing:-.008em;margin:0}
 .lp .lead{font-size:1.1875rem;line-height:1.55;color:#2E2D2A;margin:0;max-width:36rem}
 .lp .body{font-size:1rem;color:var(--body);margin:0}
 .lp .small{font-size:.8125rem;color:var(--soft);letter-spacing:.01em}
@@ -24,7 +29,7 @@
 .lp .top.scrolled::after{opacity:1}
 .lp .top .wrap{height:4rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .lp .logo{display:flex;align-items:center;gap:.625rem;text-decoration:none}
-.lp .logo b{font-family:Archivo,sans-serif;font-weight:800;font-size:1.3rem;letter-spacing:-.02em}
+.lp .logo b{font-family:Archivo,sans-serif;font-weight:800;font-size:1.3rem;letter-spacing:-.01em}
 .lp .nav{display:flex;align-items:center;gap:.25rem;font-size:.9375rem;font-weight:500}
 .lp .nav a{padding:.5rem .75rem;border-radius:8px;text-decoration:none}
 @media (hover:hover) and (pointer:fine){.lp .nav a:hover{background:rgba(20,20,20,.06)}}
@@ -58,7 +63,7 @@
 .lp .alt{display:grid;grid-template-columns:2.25rem minmax(0,1fr) auto;align-items:center;gap:.5rem;width:100%;min-height:3.25rem;padding:.625rem .75rem;margin-top:.375rem;border:0;border-radius:10px;background:#F6F5F2;color:var(--ink);font:500 .975rem/1.4 Inter,sans-serif;text-align:left;cursor:pointer;touch-action:manipulation}
 @media (hover:hover) and (pointer:fine){.lp .alt:hover{background:#EFEDE8}}
 .lp .alt.down{background:#E8E6E0}
-.lp .alt .k{font-family:'IBM Plex Mono',monospace;font-weight:600}
+.lp .alt .k{font-weight:600;font-variant-numeric:tabular-nums}
 .lp .alt .st{font-size:.8125rem;font-weight:700}
 .lp .alt.ok{background:#E9F4EA;box-shadow:inset 3px 0 0 var(--green)}
 .lp .alt.ok .k,.lp .alt.ok .st{color:#256B29}
@@ -95,7 +100,7 @@
 .lp .tile-h{position:relative;padding:.8rem 1.1rem;font-weight:700;font-size:.9375rem}
 .lp .tile-h::after{content:"";position:absolute;left:1.1rem;bottom:-9px;border-left:9px solid transparent;border-right:9px solid transparent;border-top:9px solid var(--c)}
 .lp .tile-b{padding:1.6rem 1.1rem 1.25rem;display:flex;flex-direction:column;gap:.35rem}
-.lp .tile-b .n{font-family:'IBM Plex Mono',monospace;font-size:2.75rem;font-weight:600;line-height:1;letter-spacing:-.02em}
+.lp .tile-b .n{font-family:Archivo,sans-serif;font-size:2.75rem;font-weight:800;font-stretch:110%;line-height:1;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
 .lp .tile-b .a{font-size:.9375rem;color:#D6D3CB}
 .lp .meter{margin-top:.9rem;height:6px;border-radius:3px;background:#34322F;overflow:hidden}
 .lp .meter i{display:block;height:100%;border-radius:3px;background:var(--c)}
@@ -106,10 +111,10 @@
   .lp .how-grid{grid-template-columns:1fr}
 }
 .lp .steps{list-style:none;margin:0;padding:0}
-.lp .steps li{display:grid;grid-template-columns:4rem minmax(0,1fr);gap:1.25rem;padding:1.6rem 0;border-top:1px solid var(--line)}
-.lp .steps li:last-child{border-bottom:1px solid var(--line)}
-.lp .steps .num{font-family:'IBM Plex Mono',monospace;font-size:2rem;font-weight:600;line-height:1}
-.lp .chip{display:inline-block;padding:.2rem .55rem;border-radius:6px;font-size:.78rem;font-weight:700;letter-spacing:.01em;margin-bottom:.6rem}
+.lp .steps{display:flex;flex-direction:column;gap:2.5rem}
+.lp .steps li{display:block}
+.lp .passo-cor{display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem;font-size:.875rem;font-weight:600;color:var(--soft)}
+.lp .passo-cor i{width:.625rem;height:.625rem;border-radius:999px;background:var(--c)}
 .lp .rev{background:#fff;padding:6rem 0}
 .lp .rev-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3rem;align-items:center}
 @media(max-width:860px){
@@ -120,7 +125,7 @@
 .lp .seg button{position:relative;z-index:1;border:0;background:none;height:2.75rem;font:600 .9375rem Inter,sans-serif;color:var(--body);cursor:pointer;border-radius:9px}
 .lp .seg button[aria-checked="true"]{color:var(--ink)}
 .lp .out{display:flex;align-items:baseline;gap:.75rem;margin-top:1.75rem}
-.lp .out .mono{font-size:clamp(3rem,6vw,4.5rem);font-weight:600;line-height:1;letter-spacing:-.03em}
+.lp .out .tab{font-family:Archivo,sans-serif;font-size:clamp(3rem,6vw,4.5rem);font-weight:800;font-stretch:110%;line-height:1;letter-spacing:-.02em}
 .lp .sim{margin-top:3.5rem;padding-top:2rem;border-top:1px solid var(--line)}
 .lp .provas{padding:6.5rem 0}
 .lp .prow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.2fr) 1.5rem;align-items:center;gap:1rem;padding:1.25rem .75rem;margin:0 -.75rem;border-radius:10px;text-decoration:none;border-bottom:1px solid var(--line)}
@@ -140,7 +145,7 @@
 @media (hover:hover) and (pointer:fine){.lp .foot a:hover{color:#141414;text-decoration:underline}}
 .lp .hero{overflow:hidden}
 .lp .hero-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:3rem;align-items:center}
-.lp .hero-h{font-size:clamp(2.5rem,5.2vw,4.4rem);line-height:1.03;letter-spacing:-.038em}
+.lp .hero-h{font-size:clamp(2.5rem,5.2vw,4.4rem);line-height:1.03;letter-spacing:-.022em}
 @media(max-width:960px){
   .lp .hero-grid{grid-template-columns:1fr;gap:2.5rem}
 }
@@ -170,10 +175,10 @@
 .lp .w-meter i{display:block;height:100%;width:58%;border-radius:3px;background:#F2B705;transition:background-color .25s ease}
 .lp .w-badge.flip+.w-meter i{background:#C62828}
 .lp .w-main{position:relative;padding:22px 26px;overflow:hidden}
-.lp .w-tag{display:inline-block;font:600 12px 'IBM Plex Mono',monospace;color:#6B6963;letter-spacing:.01em}
+.lp .w-tag{display:inline-block;font:600 12px Inter,sans-serif;color:#6B6963;font-variant-numeric:tabular-nums}
 .lp .w-alts{margin-top:18px}
 .lp .w-alt{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;margin-top:7px;border-radius:9px;background:#F6F5F2;font-size:13.5px;font-weight:500;color:#141414;transition:background-color .2s ease,box-shadow .2s ease;transform-origin:50% 50%}
-.lp .w-alt .k{font:600 12.5px 'IBM Plex Mono',monospace;width:14px}
+.lp .w-alt .k{font:600 12.5px Inter,sans-serif;width:14px}
 .lp .w-alt .ph{margin:0;flex:none}
 .lp .w-alt.press-v{transform:scale(.985)}
 .lp .w-alt.no{background:#FBEDED;box-shadow:inset 3px 0 0 #C62828}

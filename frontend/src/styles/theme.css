@@ -321,16 +321,20 @@
 /*
  * Papéis tipográficos que dependem de `font-stretch` (a Archivo é variável em
  * largura) — o Tailwind v3 não tem utilitário para isso.
+ *
+ * Espaço entre letras (13/12/2026): só um pouco negativo nos tamanhos grandes,
+ * como a Apple faz com a SF; o aperto de -0,03em a -0,045em grudava as letras
+ * e é um dos sinais de design feito às pressas por IA.
  */
 @layer components {
+  /* Rótulo acima de um bloco, em caixa normal: a caixa alta espaçada (o
+     "eyebrow") é outro desses sinais, e a Apple escreve os rótulos como frase.
+     Archivo na largura normal e semibold, para ler como texto, não carimbo. */
   .rotulo {
     font-family: theme("fontFamily.display");
-    font-size: 13px;
-    line-height: 1.2;
-    font-weight: 700;
-    font-stretch: 70%;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-size: 13.5px;
+    line-height: 1.25;
+    font-weight: 600;
   }
   .num-xl {
     font-family: theme("fontFamily.display");
@@ -338,7 +342,7 @@
     line-height: 0.88;
     font-weight: 800;
     font-stretch: 118%;
-    letter-spacing: -0.045em;
+    letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
   .num-lg {
@@ -347,7 +351,7 @@
     line-height: 0.85;
     font-weight: 800;
     font-stretch: 118%;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
   .num-md {
@@ -356,7 +360,7 @@
     line-height: 1.05;
     font-weight: 800;
     font-stretch: 110%;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.015em;
     font-variant-numeric: tabular-nums;
   }
   /* Texto de leitura longa: enunciado e discussão do caso. A Archivo na largura
@@ -385,7 +389,7 @@
     line-height: 1;
     font-weight: 800;
     font-stretch: 115%;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.015em;
   }
   /* O código de barras do crachá, só desenho (components/Cracha.tsx). */
   .cracha-barras {

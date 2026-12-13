@@ -54,11 +54,11 @@ export default {
       fontFamily: {
         sans: ["Inter", "system-ui", "Arial", "sans-serif"],
         display: ["Archivo", "Arial Narrow", "Arial", "sans-serif"],
-        mono: ["IBM Plex Mono", "ui-monospace", "monospace"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       fontSize: {
-        titulo: ["44px", { lineHeight: "1.04", letterSpacing: "-0.03em", fontWeight: "800" }],
-        subtitulo: ["24px", { lineHeight: "1.2", letterSpacing: "-0.02em", fontWeight: "800" }],
+        titulo: ["44px", { lineHeight: "1.04", letterSpacing: "-0.015em", fontWeight: "800" }],
+        subtitulo: ["24px", { lineHeight: "1.2", letterSpacing: "-0.01em", fontWeight: "800" }],
         bloco: ["17px", { lineHeight: "1.3", fontWeight: "700" }],
         corpo: ["15.5px", { lineHeight: "1.55", fontWeight: "400" }],
         apoio: ["13.5px", { lineHeight: "1.45", fontWeight: "400" }],

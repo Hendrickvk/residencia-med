@@ -78,7 +78,7 @@ export default function AdminImportar() {
 
   return (
     <div className="flex flex-col gap-7">
-      <CabecalhoAdmin titulo="Importar planilha." />
+      <CabecalhoAdmin titulo="Importar planilha" />
       <div className="flex flex-wrap items-center gap-4">
         <Link to="/admin/questoes" className="text-corpo text-ink underline">
           Voltar ao banco

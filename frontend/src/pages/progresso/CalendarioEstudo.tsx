@@ -69,7 +69,7 @@ export function CalendarioEstudo({ hoje, dias, maiorSequencia, ofensiva }: Props
           { valor: maiorSequencia, rotulo: "dias na maior sequência" },
         ].map((n) => (
           <div key={n.rotulo} className={`flex flex-col gap-1 px-3.5 py-3 ${CARTAO}`}>
-            <span className="font-mono text-[26px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-ink">
+            <span className="num-md text-[26px] leading-none text-ink">
               {n.valor}
             </span>
             <span className="text-apoio leading-snug text-muted">{n.rotulo}</span>

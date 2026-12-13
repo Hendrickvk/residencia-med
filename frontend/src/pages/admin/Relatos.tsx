@@ -71,7 +71,7 @@ export default function AdminRelatos() {
 
   return (
     <div className="flex flex-col gap-7">
-      <CabecalhoAdmin titulo="Relatos de erro." atualizando={isFetching} onAtualizar={() => void refetch()} />
+      <CabecalhoAdmin titulo="Relatos de erro" atualizando={isFetching} onAtualizar={() => void refetch()} />
 
       {resolver.isError && (
         <p role="alert" className="text-corpo text-ink">
