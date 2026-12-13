@@ -105,6 +105,18 @@
   --ouro: #d2a94b;
 }
 
+/* Profundidade no escuro: o que flutua (diálogos, folhas, menus, a busca, a
+   pílula de abas, avisos) fica um tom mais claro que os cartões, porque no
+   escuro a sombra quase não aparece ("dark mode: show depth with lighter
+   surfaces", vídeo do Charles Liu que o Hendrick mandou em 13/12). Redefine
+   as variáveis dentro da caixa, então o que lá dentro usa bg-surface acompanha,
+   e os trilhos (bg-line-soft) continuam aparecendo. No claro nada muda. */
+.dark .elevada {
+  --surface: #1f2327;
+  --line: #353a3f;
+  --line-soft: #2a2f34;
+}
+
 @layer base {
   html {
     color-scheme: light;

@@ -217,7 +217,7 @@ export function Dialog({ titulo, aberto, onFechar, children, larga = false }: Pr
         aria-modal="true"
         aria-labelledby={idTitulo}
         tabIndex={-1}
-        className={`relative flex w-full flex-col overflow-hidden bg-surface shadow-flutua focus:outline-none ${
+        className={`elevada relative flex w-full flex-col overflow-hidden bg-surface shadow-flutua focus:outline-none ${
           celular
             ? "max-h-[92dvh] rounded-t-caso will-change-transform dark:border-t dark:border-line"
             : `max-h-[calc(100dvh-2rem)] rounded-caso dark:border dark:border-line ${larga ? "max-w-[760px]" : "max-w-md"} ${

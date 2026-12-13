@@ -163,7 +163,7 @@ export function FolhaDeBaixo({ titulo, aberto, onFechar, children }: Props) {
         aria-labelledby={idTitulo}
         tabIndex={-1}
         style={{ transform: "translateY(100%)" }}
-        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[85dvh] max-w-[680px] flex-col rounded-t-caso bg-surface shadow-flutua will-change-transform focus:outline-none dark:border dark:border-b-0 dark:border-line"
+        className="elevada absolute inset-x-0 bottom-0 mx-auto flex max-h-[85dvh] max-w-[680px] flex-col rounded-t-caso bg-surface shadow-flutua will-change-transform focus:outline-none dark:border dark:border-b-0 dark:border-line"
       >
         <div
           className="shrink-0 cursor-grab touch-none select-none px-5 pb-3 pt-2.5 active:cursor-grabbing"

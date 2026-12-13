@@ -137,7 +137,7 @@ function BuscaMesa() {
       {mostrarPainel && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setAberto(false)} />
-          <div className="absolute right-0 top-11 z-50 max-h-96 w-[26rem] origin-top-right animate-surgir overflow-y-auto overflow-x-hidden rounded-card border border-line bg-surface shadow-flutua dark:shadow-none">
+          <div className="elevada absolute right-0 top-11 z-50 max-h-96 w-[26rem] origin-top-right animate-surgir overflow-y-auto overflow-x-hidden rounded-card border border-line bg-surface shadow-flutua dark:shadow-none">
             <Resultados busca={busca} />
           </div>
         </>
