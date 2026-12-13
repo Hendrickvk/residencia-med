@@ -52,7 +52,7 @@ export default function Inicio() {
   }, []);
 
   if (me) return <Navigate to="/painel" replace />;
-  if (isLoading && !esperou) return <div className="min-h-screen" style={{ background: COR_PAPEL }} />;
+  if (isLoading && !esperou) return <div className="min-h-dvh" style={{ background: COR_PAPEL }} />;
   return <Pagina />;
 }
 

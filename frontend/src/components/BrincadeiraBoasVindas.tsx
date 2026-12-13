@@ -274,7 +274,7 @@ export function BrincadeiraBoasVindas({
       >
         <span className="rotulo text-t1">{ALERTA.selo}</span>
 
-        <div ref={fundo} className="max-h-[52vh] overflow-y-auto">
+        <div ref={fundo} className="max-h-[52dvh] overflow-y-auto">
           {historico.map((entrada, i) =>
             entrada.tipo === "veredito" ? (
               <p

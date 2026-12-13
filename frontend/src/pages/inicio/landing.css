@@ -70,7 +70,7 @@
 .lp [hidden]{display:none!important}
 .lp .scrim{position:fixed;inset:0;z-index:40;background:rgba(20,20,20,.48);opacity:0;pointer-events:none}
 .lp .scrim.on{pointer-events:auto}
-.lp .sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0 auto;max-width:42rem;height:min(82vh,40rem);display:flex;flex-direction:column;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 40px rgba(20,20,20,.22);transform:translateY(110%);visibility:hidden}
+.lp .sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0 auto;max-width:42rem;height:min(82vh,40rem);height:min(82dvh,40rem);display:flex;flex-direction:column;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 40px rgba(20,20,20,.22);transform:translateY(110%);visibility:hidden}
 .lp .sheet.on{visibility:visible}
 .lp .grab{flex:none;touch-action:none;cursor:grab;padding:.625rem 1.25rem .75rem;user-select:none;-webkit-user-select:none}
 .lp .grab:active{cursor:grabbing}
@@ -242,7 +242,7 @@
 }
 
 /* Acertos do porte para o React (não estão no protótipo). */
-.lp{min-height:100vh}
+.lp{min-height:100vh;min-height:100dvh}
 .lp section[id]{scroll-margin-top:4.5rem}
 .lp .why h4{font-weight:700}
 .lp .sheet-link{display:inline-block;margin-top:1rem;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px}

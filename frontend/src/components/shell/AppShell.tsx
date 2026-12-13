@@ -162,7 +162,7 @@ export function AppShell() {
 
   return (
     <FocoProvider>
-      <div className="min-h-screen bg-ground">
+      <div className="min-h-dvh bg-ground">
         {/* Enquanto a sessão de boas-vindas roda, a tela fica só com ela: o
             app "liga" quando a brincadeira acaba. As consultas do Painel
             seguem correndo por baixo, então a revelação é instantânea. */}

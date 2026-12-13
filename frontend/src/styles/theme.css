@@ -19,6 +19,11 @@
   --faint: #8a877f;
   --line: #dad7cf;
   --line-soft: #ecebe6;
+  /* As mesmas linhas como borda com transparência (tailwind.config.js,
+     borderColor): sobre o branco dão quase o mesmo tom de --line e
+     --line-soft, e sobre o papel ou uma cor se misturam a ela. */
+  --borda: rgb(70 60 40 / 0.2);
+  --borda-soft: rgb(70 60 40 / 0.1);
   --on-ink: #ffffff;
 
   /* Escala de triagem (§2). */
@@ -67,6 +72,8 @@
   --faint: #6b7077;
   --line: #2a2e32;
   --line-soft: #22262a;
+  --borda: rgb(235 240 245 / 0.09);
+  --borda-soft: rgb(235 240 245 / 0.055);
   --on-ink: #0e1012;
 
   --t1: #f0574c;
@@ -96,6 +103,18 @@
   --bronze: #cf9a66;
   --prata: #aab2ba;
   --ouro: #d2a94b;
+}
+
+/* Profundidade no escuro: o que flutua (diálogos, folhas, menus, a busca, a
+   pílula de abas, avisos) fica um tom mais claro que os cartões, porque no
+   escuro a sombra quase não aparece ("dark mode: show depth with lighter
+   surfaces", vídeo do Charles Liu que o Hendrick mandou em 13/12). Redefine
+   as variáveis dentro da caixa, então o que lá dentro usa bg-surface acompanha,
+   e os trilhos (bg-line-soft) continuam aparecendo. No claro nada muda. */
+.dark .elevada {
+  --surface: #1f2327;
+  --line: #353a3f;
+  --line-soft: #2a2f34;
 }
 
 @layer base {
@@ -417,6 +436,27 @@
     opacity: 0;
     transform: var(--recolhido);
   }
+}
+
+/* Carrossel do celular com as pontas esmaecidas (lib/usePontasEsmaecidas.ts).
+   A máscara só entra quando a fileira rola ([data-rola]): sem ela, nada é
+   recortado (no computador as fileiras viram grade e a sombra dos cartões
+   pode sair da caixa). As larguras vêm da rolagem, 0 no lado que já chegou. */
+.pontas-esmaecidas[data-rola] {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--ponta-ini, 0px),
+    #000 calc(100% - var(--ponta-fim, 0px)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--ponta-ini, 0px),
+    #000 calc(100% - var(--ponta-fim, 0px)),
+    transparent
+  );
 }
 
 /* Aviso flutuante (FilaPendenteAviso): entra subindo 8px pelo @starting-style e

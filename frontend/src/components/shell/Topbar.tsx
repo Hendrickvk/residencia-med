@@ -242,7 +242,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                 {contaAberta && <div className="fixed inset-0 z-40" onClick={() => setContaAberta(false)} />}
                 {menuConta.montado && (
                   <div
-                    className={`absolute right-0 top-11 z-50 w-64 origin-top-right rounded-card border border-line bg-surface shadow-flutua dark:shadow-none p-2 ${
+                    className={`elevada absolute right-0 top-11 z-50 w-64 origin-top-right rounded-card border border-line bg-surface shadow-flutua dark:shadow-none p-2 ${
                       menuConta.saindo ? "pointer-events-none animate-sumir" : "animate-surgir"
                     }`}
                   >
@@ -380,7 +380,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
           <div
             data-pilula=""
             inert={encolhida}
-            className={`vidro-pilula mx-auto max-w-md origin-bottom rounded-full border border-line p-1.5 shadow-flutua ${
+            className={`elevada vidro-pilula mx-auto max-w-md origin-bottom rounded-full border border-line p-1.5 shadow-flutua ${
               encolhida ? "" : "pointer-events-auto"
             }`}
           >
@@ -432,7 +432,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
                 );
               }
             }}
-            className={`vidro-pilula absolute bottom-[7px] left-1/2 -ml-7 flex h-14 w-14 items-center justify-center rounded-full border border-line text-ink opacity-0 shadow-flutua ${
+            className={`elevada vidro-pilula absolute bottom-[7px] left-1/2 -ml-7 flex h-14 w-14 items-center justify-center rounded-full border border-line text-ink opacity-0 shadow-flutua ${
               encolhida ? "pointer-events-auto" : ""
             }`}
           >

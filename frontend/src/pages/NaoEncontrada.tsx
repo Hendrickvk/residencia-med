@@ -8,7 +8,7 @@ import { BOTAO_PRIMARIO, CARTAO_CASO } from "../lib/estilos";
 // por um redirecionamento para ela.
 export default function NaoEncontrada() {
   return (
-    <div className="min-h-screen bg-ground px-4 py-10">
+    <div className="min-h-dvh bg-ground px-4 py-10">
       <title>Página não encontrada — Conduta</title>
       <meta name="robots" content="noindex" />
       <div className="mx-auto flex w-full max-w-[720px] flex-col gap-8">
