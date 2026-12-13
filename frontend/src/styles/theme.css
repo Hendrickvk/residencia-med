@@ -19,6 +19,11 @@
   --faint: #8a877f;
   --line: #dad7cf;
   --line-soft: #ecebe6;
+  /* As mesmas linhas como borda com transparência (tailwind.config.js,
+     borderColor): sobre o branco dão quase o mesmo tom de --line e
+     --line-soft, e sobre o papel ou uma cor se misturam a ela. */
+  --borda: rgb(70 60 40 / 0.2);
+  --borda-soft: rgb(70 60 40 / 0.1);
   --on-ink: #ffffff;
 
   /* Escala de triagem (§2). */
@@ -67,6 +72,8 @@
   --faint: #6b7077;
   --line: #2a2e32;
   --line-soft: #22262a;
+  --borda: rgb(235 240 245 / 0.09);
+  --borda-soft: rgb(235 240 245 / 0.055);
   --on-ink: #0e1012;
 
   --t1: #f0574c;

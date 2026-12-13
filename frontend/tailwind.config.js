@@ -40,6 +40,15 @@ export default {
         prata: "var(--prata)",
         ouro: "var(--ouro)",
       },
+      // Bordas com transparência ("borders: use alpha colours", vídeo do
+      // Charles Liu que o Hendrick mandou em 13/12): o fio escurece um pouco
+      // o que está embaixo em vez de pintar um cinza fixo, então fica igual
+      // sobre o papel, sobre o cartão e sobre as cores dos níveis. Só nas
+      // bordas e divisórias; `bg-line`/`bg-line-soft` (trilhos, chips)
+      // continuam com a cor sólida.
+      borderColor: {
+        line: { DEFAULT: "var(--borda)", soft: "var(--borda-soft)" },
+      },
       // Como na página inicial: Inter no texto e nos controles, Archivo nos
       // títulos e nos números grandes, IBM Plex Mono nos números de tabela.
       fontFamily: {
