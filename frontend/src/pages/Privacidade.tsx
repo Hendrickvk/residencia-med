@@ -38,7 +38,7 @@ function Lista({ itens }: { itens: ReactNode[] }) {
 export default function Privacidade() {
   const rolou = useRolou();
   return (
-    <div className="min-h-screen bg-ground">
+    <div className="min-h-dvh bg-ground">
       {/* O mesmo topo translúcido da página inicial: a marca fica à mão no texto longo. */}
       <div className="vidro-topo top-0 z-30" data-rolou={rolou || undefined}>
         <div className="mx-auto flex h-16 w-full max-w-[720px] items-center px-4">

@@ -8,7 +8,7 @@ import { EstadoFalha } from "./EstadoFalha";
 // (App.tsx), chega.
 export function EsqueletoApp() {
   return (
-    <div className="min-h-screen bg-ground">
+    <div className="min-h-dvh bg-ground">
       <div className="h-16 border-b border-line bg-surface" />
       <div className="mx-auto flex max-w-[1360px] flex-col gap-7 px-4 py-6 md:px-10 md:py-9">
         <EsqueletoTela />
@@ -49,7 +49,7 @@ export function RequireAuth() {
 
   if (isError || isPaused) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-ground px-4">
+      <div className="flex min-h-dvh items-center justify-center bg-ground px-4">
         <div className="w-full max-w-[520px]">
           <EstadoFalha
             mensagem="Não foi possível falar com o servidor. Sua conta e suas respostas continuam salvas."

@@ -8,7 +8,7 @@ import { useTravaRolagem } from "../lib/travaRolagem";
 // tira de 628x1933 (quase 1 800 px renderizados), que empurrava as alternativas
 // duas telas e meia para baixo. A imagem entra limitada à altura da janela e
 // abre em tela cheia ao clique, onde dá para ler os detalhes.
-const ALTURA_MAXIMA = "max-h-[70vh]";
+const ALTURA_MAXIMA = "max-h-[70dvh]";
 
 export function ImagemQuestao({ questaoId, alt }: { questaoId: number; alt: string }) {
   const [aberta, setAberta] = useState(false);

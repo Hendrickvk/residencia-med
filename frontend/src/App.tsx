@@ -89,7 +89,7 @@ export default function App() {
       <Route
         path="/privacidade"
         element={
-          <Suspense fallback={<div className="min-h-screen bg-ground" />}>
+          <Suspense fallback={<div className="min-h-dvh bg-ground" />}>
             <Privacidade />
           </Suspense>
         }
@@ -97,7 +97,7 @@ export default function App() {
       <Route
         path="/experimentar"
         element={
-          <Suspense fallback={<div className="min-h-screen bg-ground" />}>
+          <Suspense fallback={<div className="min-h-dvh bg-ground" />}>
             <Experimentar />
           </Suspense>
         }

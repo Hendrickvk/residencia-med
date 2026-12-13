@@ -68,7 +68,7 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-ground px-4 py-10">
+    <div className="flex min-h-dvh items-center justify-center bg-ground px-4 py-10">
       <div className="flex w-full max-w-[400px] animate-entrar flex-col gap-8">
         <div className="flex flex-col items-center gap-3 text-center">
           <Marca grande />
