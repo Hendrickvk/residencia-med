@@ -1,6 +1,7 @@
 import { type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { CONTATO_EMAIL, RESPONSAVEL } from "../../lib/contato";
 import { BrincadeiraBoasVindas } from "../BrincadeiraBoasVindas";
 import { jaViu } from "../../lib/brincadeira";
 import { ConfirmeSeuEmail } from "../ConfirmeSeuEmail";
@@ -36,6 +37,20 @@ function Principal({ children }: { children: ReactNode }) {
       }`}
     >
       {children}
+      {/* Sem isto, quem tem conta não achava a política de privacidade nem o
+          contato sem sair do app. Some no modo foco, como a pílula de abas. */}
+      {!emFoco && (
+        <footer className="mx-auto mt-16 flex w-full max-w-[1360px] flex-wrap justify-between gap-x-6 gap-y-2 border-t border-line pt-5 text-apoio text-muted">
+          <nav aria-label="Rodapé" className="flex flex-wrap gap-x-4 gap-y-1">
+            <Link to="/privacidade" className="hover:text-ink hover:underline">Privacidade</Link>
+            <a href={`mailto:${CONTATO_EMAIL}`} className="hover:text-ink hover:underline">{CONTATO_EMAIL}</a>
+          </nav>
+          <p>
+            © {new Date().getFullYear()} Conduta · {RESPONSAVEL}. Questões publicadas pelo INEP, pela FUVEST e pela
+            COMVEST. Comentários do Conduta.
+          </p>
+        </footer>
+      )}
     </main>
   );
 }

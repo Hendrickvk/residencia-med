@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Marca } from "../components/shell/Marca";
 import { useRolou } from "../lib/movimento";
 import { CARTAO_CASO } from "../lib/estilos";
+import { CONTATO_EMAIL, RESPONSAVEL } from "../lib/contato";
 
 // Política de privacidade (`/privacidade`). Rota pública: é o link que o Google
 // exige na tela de permissão do "Continuar com o Google" antes de publicar o
@@ -13,8 +14,6 @@ import { CARTAO_CASO } from "../lib/estilos";
 // aqui também e atualiza ATUALIZADA_EM.
 
 const ATUALIZADA_EM = "8 de dezembro de 2026";
-const CONTATO_EMAIL = "contato@qualaconduta.com.br";
-const RESPONSAVEL = "Hendrick van Kampen";
 
 function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
