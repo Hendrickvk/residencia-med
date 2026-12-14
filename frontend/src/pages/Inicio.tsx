@@ -79,6 +79,7 @@ const Pagina = memo(function Pagina() {
 
   return (
     <div className="lp" ref={raiz}>
+      <link rel="canonical" href="https://qualaconduta.com.br/" />
       <header className="top" id="lp-top">
         <div className="wrap">
           <a href="#" className="logo" aria-label="Conduta, início">

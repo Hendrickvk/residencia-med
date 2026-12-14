@@ -84,9 +84,7 @@ Se algum arquivo de `deploy/*.service` mudou, copie-o antes para `/etc/systemd/s
 **Front:** o build sai daqui, não do servidor (a máquina tem pouca memória), e entra com troca atômica:
 
 ```bash
-cd frontend && npm run build && cd ..
-python scripts/gerar_paginas_publicas.py   # páginas das provas + sitemap, dentro do dist/
-tar -czf /tmp/dist.tgz -C frontend dist
+bash scripts/empacotar_front.sh   # build + páginas das provas + sitemap + /tmp/dist.tgz, sempre juntos
 scp /tmp/dist.tgz residencia-med:/tmp/dist.tgz
 ssh residencia-med 'cd /var/www/residencia-med/frontend \
   && sudo -u residenciamed tar -xzf /tmp/dist.tgz --transform "s|^dist|dist.novo|" \
@@ -94,7 +92,7 @@ ssh residencia-med 'cd /var/www/residencia-med/frontend \
   && sudo -u residenciamed mv dist dist.antigo && sudo -u residenciamed mv dist.novo dist'
 ```
 
-O `npm run build` apaga o `dist/`, então rode o `gerar_paginas_publicas.py` a cada subida. Para voltar atrás, troque `dist.antigo` e `dist` de lugar.
+O script existe porque o `npm run build` apaga o `dist/` e deixa o `sitemap.xml` mínimo do `public/`: o gerador tem de rodar depois, e o script falha se o sitemap não tiver as provas. Para voltar atrás, troque `dist.antigo` e `dist` de lugar.
 
 O servidor roda três serviços (`deploy/`): `residencia-api`, `residencia-streamlit` e o timer `residencia-rotina` (rotina diária às 8h). O Caddy (`deploy/Caddyfile`) serve o front, a API em `/api` e o admin em `admin.qualaconduta.com.br`. Segredos ficam só no `/var/www/residencia-med/.env.production` do servidor (modelo em `deploy/.env.production.example`).
 

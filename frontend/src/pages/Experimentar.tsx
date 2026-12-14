@@ -119,6 +119,7 @@ export default function Experimentar() {
 
   return (
     <div className="min-h-dvh bg-ground text-ink">
+      <link rel="canonical" href="https://qualaconduta.com.br/experimentar" />
       {/* O topo da página inicial: vidro, e a sombra só depois que a página rola. */}
       <header className="vidro-topo top-0 z-30" data-rolou={rolou || undefined}>
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 md:px-10">
