@@ -1011,6 +1011,29 @@ def init_db(forcar=False):
             c.execute("ALTER TABLE usuarios ADD COLUMN protecoes_ofensiva INTEGER NOT NULL DEFAULT 1")
         if "xp_dobro_ate" not in colunas_usuarios:
             c.execute("ALTER TABLE usuarios ADD COLUMN xp_dobro_ate TIMESTAMP")
+        # Conduta+ (conduta/plano.py): até quando a conta é assinante e de onde
+        # veio o acesso. NULL = conta grátis. `teste_plano_em` marca o teste de
+        # 7 dias já dado, para ninguém ganhar dois.
+        if "plano_ate" not in colunas_usuarios:
+            c.execute("ALTER TABLE usuarios ADD COLUMN plano_ate TIMESTAMP")
+        if "plano_origem" not in colunas_usuarios:
+            c.execute("ALTER TABLE usuarios ADD COLUMN plano_origem TEXT")
+        if "teste_plano_em" not in colunas_usuarios:
+            c.execute("ALTER TABLE usuarios ADD COLUMN teste_plano_em TIMESTAMP")
+
+        # Cada mudança no Conduta+ de uma conta, só de acréscimo: o teste, uma
+        # cortesia do admin, um pagamento (quando houver provedor) ou a remoção.
+        c.execute("""
+        CREATE TABLE IF NOT EXISTS plano_eventos (
+            id SERIAL PRIMARY KEY,
+            usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            origem TEXT NOT NULL,
+            ate TIMESTAMP,
+            por TEXT,
+            criado_em TIMESTAMP NOT NULL
+        )
+        """)
+        c.execute("CREATE INDEX IF NOT EXISTS idx_plano_eventos_usuario ON plano_eventos (usuario_id)")
 
         # Os dias em que uma proteção segurou a ofensiva (progressao.usar_protecoes).
         c.execute("""
@@ -2085,7 +2108,7 @@ def caso_ja_entregue(*, usuario_id, questao_id):
         """, (usuario_id, questao_id, usuario_id, questao_id, usuario_id, questao_id)).fetchone() is not None
 
 
-def caso_entregue_ou_cobrar(*, usuario_id, questao_id):
+def caso_entregue_ou_cobrar(*, usuario_id, questao_id, teto=TETO_DIARIO_PRATICA):
     """Antes de dizer se uma alternativa está certa. Caso que ela já recebeu
     passa de graça; caso que nunca saiu para ela gasta um da cota do dia, como
     se viesse do Praticar, e fica registrado. Devolve False quando a cota
@@ -2095,7 +2118,7 @@ def caso_entregue_ou_cobrar(*, usuario_id, questao_id):
     gasta um da cota uma vez, e não se perde."""
     if caso_ja_entregue(usuario_id=usuario_id, questao_id=questao_id):
         return True
-    if consumir_cota_pratica(usuario_id=usuario_id, quantidade=1) == 0:
+    if consumir_cota_pratica(usuario_id=usuario_id, quantidade=1, teto=teto) == 0:
         return False
     registrar_casos_entregues(usuario_id=usuario_id, ids=[questao_id])
     return True
@@ -4390,3 +4413,86 @@ def encerrar_sessao_admin(sid_hash):
             "UPDATE admin_sessoes SET encerrada_em = ? WHERE sid_hash = ? AND encerrada_em IS NULL",
             (agora_br(), sid_hash),
         )
+
+
+# ---------------------------------------------------------------------------
+# Conduta+ (a regra fica em conduta/plano.py; aqui, só o que grava e lê)
+# ---------------------------------------------------------------------------
+
+def conceder_plano(usuario_id, *, dias, origem, por=None):
+    """Soma `dias` ao Conduta+ da conta, a partir de hoje ou do fim do que ela
+    já tem, o que vier depois, e registra em `plano_eventos`. Devolve a nova
+    data de fim, ou None se a conta não existe."""
+    agora = agora_br()
+    with get_conn() as conn:
+        linha = conn.execute(
+            "SELECT plano_ate FROM usuarios WHERE id = ? FOR UPDATE", (usuario_id,),
+        ).fetchone()
+        if linha is None:
+            return None
+        inicio = max(agora, linha["plano_ate"] or agora)
+        ate = inicio + datetime.timedelta(days=dias)
+        conn.execute(
+            "UPDATE usuarios SET plano_ate = ?, plano_origem = ? WHERE id = ?", (ate, origem, usuario_id),
+        )
+        conn.execute(
+            "INSERT INTO plano_eventos (usuario_id, origem, ate, por, criado_em) VALUES (?, ?, ?, ?, ?)",
+            (usuario_id, origem, ate, por, agora),
+        )
+        return ate
+
+
+def remover_plano(usuario_id, *, por=None):
+    """Tira o Conduta+ da conta agora. Devolve False se ela não existe."""
+    agora = agora_br()
+    with get_conn() as conn:
+        cur = conn.cursor()
+        cur.execute(
+            "UPDATE usuarios SET plano_ate = NULL, plano_origem = NULL WHERE id = ?", (usuario_id,),
+        )
+        if cur.rowcount == 0:
+            return False
+        conn.execute(
+            "INSERT INTO plano_eventos (usuario_id, origem, ate, por, criado_em) VALUES (?, 'remocao', NULL, ?, ?)",
+            (usuario_id, por, agora),
+        )
+        return True
+
+
+def dar_teste_plano(usuario_id, *, dias):
+    """O teste do Conduta+, uma vez por conta: só grava se ela nunca teve.
+    Devolve a data de fim, ou None se o teste já tinha sido dado."""
+    agora = agora_br()
+    with get_conn() as conn:
+        cur = conn.cursor()
+        cur.execute(
+            "UPDATE usuarios SET teste_plano_em = ? WHERE id = ? AND teste_plano_em IS NULL",
+            (agora, usuario_id),
+        )
+        if cur.rowcount == 0:
+            return None
+    return conceder_plano(usuario_id, dias=dias, origem="teste")
+
+
+def listar_assinantes():
+    """Contas com o Conduta+ valendo agora, a que termina antes primeiro."""
+    with get_conn() as conn:
+        return [dict(r) for r in conn.execute("""
+            SELECT id, email, nome, plano_ate, plano_origem
+            FROM usuarios
+            WHERE plano_ate > ?
+            ORDER BY plano_ate
+        """, (agora_br(),)).fetchall()]
+
+
+def contar_simulados_recentes(*, usuario_id, dias=7):
+    """Simulados que a conta começou nos últimos `dias`: a conta grátis tem um
+    por semana."""
+    desde = (agora_br() - datetime.timedelta(days=dias)).isoformat()
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT COUNT(*) AS total FROM simulados WHERE usuario_id = ? AND iniciado_em >= ?",
+            (usuario_id, desde),
+        ).fetchone()
+        return row["total"]
+

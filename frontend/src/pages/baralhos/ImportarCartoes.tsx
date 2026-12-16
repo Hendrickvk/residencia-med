@@ -1,7 +1,8 @@
 import { FileUp, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Dialog } from "../../components/Dialog";
-import { ApiError } from "../../lib/api";
+import { ConviteCondutaMais } from "../../components/ConviteCondutaMais";
+import { ApiError, ehCondutaMais } from "../../lib/api";
 import { importarCartoes, plural, type ResultadoImportacao } from "../../lib/cartoes";
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "../../lib/estilos";
 
@@ -20,6 +21,7 @@ export function ImportarCartoes({
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [previa, setPrevia] = useState<ResultadoImportacao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [planos, setPlanos] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const campoArquivo = useRef<HTMLInputElement>(null);
   // Abre sempre limpo.
@@ -53,6 +55,7 @@ export function ImportarCartoes({
         onFechar();
       } else setPrevia(r);
     } catch (e) {
+      setPlanos(ehCondutaMais(e));
       setErro(e instanceof ApiError ? e.message : "Não foi possível conectar à API.");
     } finally {
       setEnviando(false);
@@ -141,7 +144,8 @@ export function ImportarCartoes({
           </div>
         )}
 
-        {erro && (
+        {erro && planos && <ConviteCondutaMais mensagem={erro} />}
+        {erro && !planos && (
           <p role="alert" className="animate-entrar text-apoio font-medium text-t1">
             {erro}
           </p>

@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import { useState } from "react";
-import { ApiError } from "../../lib/api";
+import { Link } from "react-router-dom";
+import { ApiError, ehCondutaMais } from "../../lib/api";
 import { Dialog } from "../../components/Dialog";
 import { EtiquetaPct } from "../../components/EtiquetaPct";
 import { Segmentado } from "../../components/Segmentado";
@@ -184,6 +185,8 @@ function ProvasOficiais({
   const [escolhida, setEscolhida] = useState<EdicaoOficial | null>(null);
   const [criando, setCriando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // O servidor recusou por ser do Conduta+: a mensagem ganha o caminho para os planos.
+  const [planos, setPlanos] = useState(false);
 
   // Sem `bloco`, a prova inteira.
   async function comecar(bloco?: number) {
@@ -194,6 +197,7 @@ function ProvasOficiais({
       const r = await criarSimuladoOficial(escolhida.banca, escolhida.edicao, bloco);
       onIniciado(r.id);
     } catch (e) {
+      setPlanos(ehCondutaMais(e));
       // 403 = e-mail ainda não confirmado; 429 = cota do dia gasta. Aqui
       // "tente de novo" seria mentira: a resposta só muda quando ela confirmar,
       // ou amanhã, e quem explica isso é a frase do servidor.
@@ -270,7 +274,17 @@ function ProvasOficiais({
         {erro && (
           <div className="mt-4 flex animate-entrar items-start gap-2.5 rounded-card bg-t2-soft px-4 py-3 text-apoio text-ink">
             <AlertTriangle size={16} strokeWidth={2} className="mt-0.5 shrink-0" />
-            <span>{erro}</span>
+            <span>
+              {erro}
+              {planos && (
+              <>
+                {" "}
+                <Link to="/planos" className="font-semibold underline underline-offset-2">
+                  Conhecer o Conduta+
+                </Link>
+              </>
+            )}
+            </span>
           </div>
         )}
         <button
@@ -411,6 +425,8 @@ function MontarSimulado({ onIniciado }: { onIniciado: (id: number) => void }) {
   const [tempoManual, setTempoManual] = useState<number | null>(null);
   const [criando, setCriando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // O servidor recusou por ser do Conduta+: a mensagem ganha o caminho para os planos.
+  const [planos, setPlanos] = useState(false);
 
   const numQuestoes = preset === "personalizado" ? numCustom : preset;
   const tempoLimite = tempoManual ?? Math.max(5, Math.round(numQuestoes * 1.5));
@@ -424,6 +440,7 @@ function MontarSimulado({ onIniciado }: { onIniciado: (id: number) => void }) {
       const r = await criarSimulado({ area_id: areaId, banca, num_questoes: numQuestoes, tempo_limite_min: tempoLimite });
       onIniciado(r.id);
     } catch (e) {
+      setPlanos(ehCondutaMais(e));
       setErro(
         e instanceof ApiError && (e.status === 403 || e.status === 429)
           ? e.message
@@ -528,6 +545,14 @@ function MontarSimulado({ onIniciado }: { onIniciado: (id: number) => void }) {
           <span>
             {erro ??
               `Só há ${disponiveis} nesse filtro, e você pediu ${numQuestoes}.`}
+            {erro && planos && (
+              <>
+                {" "}
+                <Link to="/planos" className="font-semibold underline underline-offset-2">
+                  Conhecer o Conduta+
+                </Link>
+              </>
+            )}
           </span>
         </div>
       )}

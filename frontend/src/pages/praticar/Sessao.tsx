@@ -12,7 +12,8 @@ import { ImagemQuestao } from "../../components/ImagemQuestao";
 import { CriarCartao } from "../../components/CriarCartao";
 import { RelatarErro } from "../../components/RelatarErro";
 import { TextoDiscussao } from "../../components/TextoDiscussao";
-import { api, ApiError } from "../../lib/api";
+import { useNavigate } from "react-router-dom";
+import { api, ApiError, ehCondutaMais } from "../../lib/api";
 import { ACAO_DA_VEZ, BOTAO_PRIMARIO, CARTAO_CASO, PRESSAO } from "../../lib/estilos";
 import { BarraFoco } from "../../lib/foco";
 import { formatarMMSS } from "../../lib/format";
@@ -48,6 +49,7 @@ interface Props {
 const LETRAS = ["A", "B", "C", "D", "E"];
 
 export default function Sessao({ filtros, nonce, salva, email, desfeita, onFinalizar, onEncerrar, onVoltar }: Props) {
+  const navigate = useNavigate();
   const { data, error, isLoading, isError, isPaused, refetch } = useQuery({
     queryKey: ["sessao-pratica", nonce],
     queryFn: () =>
@@ -379,10 +381,14 @@ export default function Sessao({ filtros, nonce, salva, email, desfeita, onFinal
   // é falha de rede ou recorte vazio, e "Tentar de novo" seria um botão que
   // mente — a resposta só muda amanhã, num caso, e depois da confirmação, no
   // outro. A frase vem do servidor, que é quem sabe qual dos dois é.
+  // O que é do Conduta+ (teto da conta grátis, filtro de assinante) leva aos planos.
   if (error instanceof ApiError && [403, 429].includes(error.status) && fila.length === 0) {
+    const cta = ehCondutaMais(error)
+      ? { label: "Conhecer o Conduta+", onClick: () => navigate("/planos") }
+      : { label: "Voltar", onClick: onVoltar };
     return (
       <div className="mx-auto max-w-[680px] animate-entrar">
-        <EstadoVazio mensagem={error.message} cta={{ label: "Voltar", onClick: onVoltar }} />
+        <EstadoVazio mensagem={error.message} cta={cta} />
       </div>
     );
   }

@@ -6,6 +6,7 @@ import hashlib
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from conduta import db
+from conduta import plano
 from conduta import progressao
 from api.deps import eh_admin, usuario_atual
 from api.schemas import (
@@ -17,6 +18,9 @@ router = APIRouter(prefix="/me", tags=["me"])
 
 @router.get("", response_model=MeOut)
 def obter_me(usuario=Depends(usuario_atual)):
+    # O teste de 7 dias do Conduta+ nasce aqui, na primeira visita com a
+    # cobrança ligada: o /me é a primeira coisa que o app pergunta.
+    usuario = plano.garantir_teste(usuario)
     estudo, protegidos = db.dias_de_ofensiva(usuario_id=usuario["id"])
     # Aqui, a primeira coisa que o app pergunta quando ela volta: o número da
     # ofensiva na barra já sai com a proteção aplicada.
@@ -46,6 +50,7 @@ def obter_me(usuario=Depends(usuario_atual)):
         equipados=progressao.equipados_de(usuario),
         protecoes_ofensiva=usuario["protecoes_ofensiva"],
         ofensiva_protegida_ontem=db.hoje_br() - datetime.timedelta(days=1) in protegidos,
+        plano=plano.resumo(usuario),
         xp_dobro_ate=usuario["xp_dobro_ate"] if usuario["xp_dobro_ate"] and usuario["xp_dobro_ate"] > db.agora_br() else None,
     )
 

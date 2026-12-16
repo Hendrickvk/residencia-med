@@ -1,12 +1,15 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
+import { ConviteCondutaMais } from "../../components/ConviteCondutaMais";
 import { Dialog } from "../../components/Dialog";
 import { api } from "../../lib/api";
+import { useMe } from "../../lib/auth";
 import { useAreas, useAnos, useBancas, useEspecialidades, useTemas, useTiposPergunta } from "../../lib/catalogo";
 import { BOTAO_PRIMARIO, CAMPO, CARTAO, PRESSAO } from "../../lib/estilos";
 import { atraso } from "../../lib/movimento";
 import { usePainel } from "../../lib/painel";
+import { contaGratis, soLivre } from "../../lib/plano";
 import { CLASSES_NIVEL, MINIMO_AMOSTRA, nivelTriagem } from "../../lib/triagem";
 import type { FiltrosPratica, PrioridadeEstudo } from "../../lib/types";
 
@@ -45,7 +48,11 @@ function contar(recorte: Recorte) {
 // desempenho dela (a última, o tema que mais rende ponto, os erros), e embaixo uma
 // frase para montar a sua: cada parte sublinhada abre uma folha com as opções.
 export default function Configurador({ onIniciar, areaInicial, recorteInicial }: Props) {
-  const r = recorteInicial;
+  // Conta grátis (cobrança ligada): só área e banca. A última sessão pode ter
+  // vindo de antes, com tema ou ano: começa sem eles, em vez de num 403.
+  const { data: me } = useMe();
+  const gratis = contaGratis(me?.plano);
+  const r = gratis && recorteInicial ? soLivre(recorteInicial) : recorteInicial;
   const [areaId, setAreaId] = useState<number | undefined>(areaInicial ?? r?.area_id);
   const [especialidadeId, setEspecialidadeId] = useState<number | undefined>(r?.especialidade_id);
   const [subtopicoId, setSubtopicoId] = useState<number | undefined>(r?.subtopico_id);
@@ -114,7 +121,7 @@ export default function Configurador({ onIniciar, areaInicial, recorteInicial }:
   }
   const mexido = Boolean(areaId || tipoPergunta || banca || ano || quais !== "todos");
 
-  const sugestoes = useSugestoes(r, areaInicial, painel?.prioridades[0]);
+  const sugestoes = useSugestoes(r, areaInicial, painel?.prioridades[0], gratis);
 
   // ---------- A frase ----------
   const onde = nomeTema ?? nomeEspecialidade ?? nomeArea ?? "todas as áreas";
@@ -284,7 +291,10 @@ export default function Configurador({ onIniciar, areaInicial, recorteInicial }:
             })}
           </div>
 
-          {areaId !== undefined && (
+          {areaId !== undefined && gratis && (
+            <ConviteCondutaMais mensagem="Escolher a especialidade e o tema é do Conduta+." />
+          )}
+          {areaId !== undefined && !gratis && (
             <div className="grid grid-cols-1 gap-4">
               <label htmlFor="filtro-especialidade" className="flex flex-col gap-1.5">
                 <span className="rotulo text-muted">Especialidade</span>
@@ -338,6 +348,9 @@ export default function Configurador({ onIniciar, areaInicial, recorteInicial }:
               </Opcao>
             ))}
           </div>
+          {gratis ? (
+            <ConviteCondutaMais mensagem="Escolher o ano da prova é do Conduta+." />
+          ) : (
           <label htmlFor="filtro-ano" className="flex flex-col gap-1.5">
             <span className="rotulo text-muted">Ano</span>
             <select
@@ -355,6 +368,7 @@ export default function Configurador({ onIniciar, areaInicial, recorteInicial }:
               ))}
             </select>
           </label>
+          )}
           <Pronto onClick={() => setFolha(null)} />
         </div>
       </Dialog>
@@ -362,13 +376,16 @@ export default function Configurador({ onIniciar, areaInicial, recorteInicial }:
       <Dialog titulo="Quais casos" aberto={folha === "casos"} onFechar={() => setFolha(null)}>
         <div className="flex flex-col gap-5">
           <div role="radiogroup" aria-label="Quais casos" className="flex flex-col">
-            {QUAIS.map((q) => (
+            {QUAIS.filter((q) => !gratis || q.valor === "todos").map((q) => (
               <Opcao key={q.valor} marcada={quais === q.valor} onClick={() => setQuais(q.valor)} detalhe={q.detalhe}>
                 {q.rotulo}
               </Opcao>
             ))}
           </div>
-          {tipos && (
+          {gratis && (
+            <ConviteCondutaMais mensagem="Só os novos, só os que errou e o tipo de pergunta são do Conduta+." />
+          )}
+          {tipos && !gratis && (
             <div className="flex flex-col gap-2">
               <span className="rotulo text-muted">Tipo de pergunta</span>
               <div role="radiogroup" aria-label="Tipo de pergunta" className="flex flex-wrap gap-2">
@@ -469,6 +486,7 @@ function useSugestoes(
   r: FiltrosPratica | null | undefined,
   areaInicial: number | undefined,
   prioridade: PrioridadeEstudo | undefined,
+  gratis: boolean,
 ): Sugestao[] {
   // Vindo do Painel com uma área escolhida, a "última sessão" não é o que ela quer agora.
   const ultima = areaInicial === undefined && r ? r : null;
@@ -501,6 +519,8 @@ function useSugestoes(
   const { data: contagemErros } = useQuery({
     queryKey: ["praticar-contagem", soErros],
     queryFn: () => contar(soErros),
+    // Refazer os erros é do Conduta+: na conta grátis o cartão nem aparece.
+    enabled: !gratis,
     staleTime: 30_000,
   });
 
@@ -548,7 +568,7 @@ function useSugestoes(
   const nErros = contagemErros?.total ?? 0;
   // Se a última sessão já era "todos os erros", o primeiro cartão faz o mesmo.
   const ultimaEraErros = ultima?.apenas_erros && !ultima.area_id && !ultima.banca && !ultima.ano && !ultima.tipo_pergunta;
-  if (nErros > 0 && !(temFiltro && ultimaEraErros)) {
+  if (!gratis && nErros > 0 && !(temFiltro && ultimaEraErros)) {
     lista.push({
       chave: "erros",
       motivo: "Refazer",

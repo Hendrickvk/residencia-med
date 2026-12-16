@@ -91,6 +91,9 @@ class MeOut(BaseModel):
     # Ontem foi um dia sem estudo que uma proteção segurou: a faixa do Painel avisa.
     ofensiva_protegida_ontem: bool = False
     xp_dobro_ate: Optional[datetime.datetime] = None
+    # Conduta+ (conduta/plano.resumo): se a cobrança está ligada, se a conta é
+    # assinante, até quando, os limites da conta grátis e os preços.
+    plano: dict
 
 
 class EquiparIn(BaseModel):
@@ -255,3 +258,10 @@ class RelatoIn(BaseModel):
 class MarcaExplicacaoIn(BaseModel):
     status: Literal["ok", "ajustar"]
     nota: str = Field("", max_length=2000)
+
+
+class CortesiaIn(BaseModel):
+    # Admin: Conduta+ de cortesia para uma conta, por e-mail.
+    email: str = Field(min_length=3, max_length=254)
+    dias: int = Field(ge=1, le=3660)
+

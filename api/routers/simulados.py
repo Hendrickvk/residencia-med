@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from conduta import db
+from conduta import plano
 from conduta import progressao
 from conduta import repeticao_espacada as sr
-from api.deps import usuario_atual, usuario_confirmado
+from api.deps import exigir_conduta_mais, usuario_atual, usuario_confirmado
 from api.schemas import RespostaSimuladoIn, SimuladoIn, SimuladoOficialIn, TempoSimuladoIn
 from api.serialize import questoes_publicas
 
@@ -15,6 +16,30 @@ def _consolidar_no_historico(simulado_id, usuario_id):
     Devolve os ganhos."""
     ganho = sr.registrar_simulado(simulado_id, usuario_id=usuario_id)
     return progressao.fechar_simulado(simulado_id, usuario_id=usuario_id, ganhos=[ganho], agora=db.agora_br())
+
+
+def _liberar_simulado(usuario, quantidade, *, prova_inteira=False):
+    """O que o Conduta+ decide antes de criar: a conta grátis faz um simulado
+    por semana, de até 25 questões, e nunca a prova oficial inteira. O dela não
+    gasta os casos grátis do dia: o limite semanal já segura o quanto sai."""
+    if plano.eh_assinante(usuario):
+        _cobrar_cota(usuario["id"], quantidade)
+        return
+    if prova_inteira:
+        raise exigir_conduta_mais(
+            "A prova oficial inteira, com a nota de corte, é do Conduta+. Na conta grátis, "
+            f"dá para fazer um bloco de até {plano.QUESTOES_SIMULADO_GRATIS} questões por semana."
+        )
+    if quantidade > plano.QUESTOES_SIMULADO_GRATIS:
+        raise exigir_conduta_mais(
+            f"Na conta grátis, o simulado vai até {plano.QUESTOES_SIMULADO_GRATIS} questões. "
+            "Simulados maiores são do Conduta+."
+        )
+    if db.contar_simulados_recentes(usuario_id=usuario["id"]) >= plano.SIMULADOS_GRATIS_POR_SEMANA:
+        raise exigir_conduta_mais(
+            "O simulado grátis desta semana já foi feito. Ele volta 7 dias depois do último, "
+            "e no Conduta+ os simulados não têm limite."
+        )
 
 
 def _cobrar_cota(usuario_id, quantidade):
@@ -64,7 +89,7 @@ def criar(dados: SimuladoIn, usuario=Depends(usuario_confirmado)):
         )
     questoes = db.questoes_aleatorias(dados.area_id, dados.banca, limite=dados.num_questoes)
     ids = [q["id"] for q in questoes]
-    _cobrar_cota(usuario["id"], len(ids))
+    _liberar_simulado(usuario, len(ids))
     simulado_id = db.criar_simulado(
         dados.area_id, dados.banca, len(ids), dados.tempo_limite_min, ids, usuario_id=usuario["id"],
     )
@@ -84,7 +109,7 @@ def criar_oficial(dados: SimuladoOficialIn, usuario=Depends(usuario_confirmado))
         if dados.bloco > len(blocos):
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Bloco não encontrado nesta edição.")
         ids = blocos[dados.bloco - 1]
-    _cobrar_cota(usuario["id"], len(ids))
+    _liberar_simulado(usuario, len(ids), prova_inteira=dados.bloco is None)
     simulado_id = db.criar_simulado(
         None, dados.banca, len(ids), len(ids) * db.MINUTOS_POR_QUESTAO_PROVA_OFICIAL, ids,
         usuario_id=usuario["id"], edicao=dados.edicao, bloco=dados.bloco,

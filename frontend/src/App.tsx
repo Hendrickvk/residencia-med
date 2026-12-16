@@ -54,6 +54,7 @@ const PaginaProgresso = lazy(TELAS.progresso);
 const PaginaLoja = lazy(carregarLoja);
 const PaginaConquistas = lazy(carregarConquistas);
 const Simulado = lazy(TELAS.simulado);
+const Planos = lazy(() => import("./pages/Planos"));
 const AdminUso = lazy(() => import("./pages/admin/Uso"));
 const AdminRelatos = lazy(() => import("./pages/admin/Relatos"));
 const AdminBanco = lazy(() => import("./pages/admin/Banco"));
@@ -61,6 +62,7 @@ const AdminQuestao = lazy(() => import("./pages/admin/Questao"));
 const AdminFormulario = lazy(() => import("./pages/admin/Formulario"));
 const AdminImportar = lazy(() => import("./pages/admin/Importar"));
 const AdminRevisao = lazy(() => import("./pages/admin/Revisao"));
+const AdminAssinantes = lazy(() => import("./pages/admin/Assinantes"));
 
 // Quem abre direto numa tela do app (o app instalado abre em /painel) começa a
 // baixar a casca e a tela junto com o /me, em vez de esperar por ele. O erro
@@ -133,11 +135,13 @@ export default function App() {
           <Route path="/progresso/loja" element={<PaginaLoja />} />
           <Route path="/progresso/conquistas" element={<PaginaConquistas />} />
           <Route path="/simulado" element={<Simulado />} />
+          <Route path="/planos" element={<Planos />} />
           {/* Só para o ADMIN_EMAILS com sessão pelo Google: quem decide é a
               API (/admin), a tela só mostra o que ela responder. */}
           <Route path="/admin" element={<AdminUso />} />
           <Route path="/admin/relatos" element={<AdminRelatos />} />
           <Route path="/admin/explicacoes" element={<AdminRevisao />} />
+          <Route path="/admin/assinantes" element={<AdminAssinantes />} />
           <Route path="/admin/questoes" element={<AdminBanco />} />
           <Route path="/admin/questoes/:id" element={<AdminQuestao />} />
           <Route path="/admin/questoes/nova" element={<AdminFormulario />} />

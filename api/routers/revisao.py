@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from conduta import db
 from conduta import progressao
 from conduta import repeticao_espacada as sr
+from conduta.plano import teto_pratica
 from api.deps import usuario_atual
 from api.routers.praticar import COTA_ACABOU
 from api.schemas import MarcarRevisaoIn
@@ -55,7 +56,7 @@ def avaliar(questao_id: int, dados: MarcarRevisaoIn, usuario=Depends(usuario_atu
     # Com `alternativa`, a resposta diz se ela acertou: o mesmo cuidado do
     # POST /respostas com caso que nunca saiu para esta conta.
     if dados.alternativa is not None and not db.caso_entregue_ou_cobrar(
-            usuario_id=usuario["id"], questao_id=questao_id):
+            usuario_id=usuario["id"], questao_id=questao_id, teto=teto_pratica(usuario)):
         raise HTTPException(status.HTTP_403_FORBIDDEN, COTA_ACABOU)
     try:
         resultado = sr.avaliar_revisao(
