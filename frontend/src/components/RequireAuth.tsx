@@ -22,8 +22,8 @@ export function EsqueletoApp() {
 export function EsqueletoTela() {
   return (
     <div className="flex flex-col gap-7">
-      <div className="h-[150px] animate-pulse rounded-card bg-line-soft" />
-      <div className="h-[300px] animate-pulse rounded-card bg-line-soft" />
+      <div className="esqueleto h-[150px] rounded-card" />
+      <div className="esqueleto h-[300px] rounded-card" />
     </div>
   );
 }

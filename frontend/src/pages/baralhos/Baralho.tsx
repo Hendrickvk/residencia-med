@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, FileUp, Pencil, Play, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, FileUp, Pencil, Play, Plus, Trash2, Undo2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Dialog } from "../../components/Dialog";
 import { EstadoFalha } from "../../components/EstadoFalha";
@@ -9,10 +9,14 @@ import {
   atualizarCartao, type Cartao, criarCartao, excluirCartao, listarPastas,
   moverBaralho, obterBaralho,
 } from "../../lib/cartoes";
+import { usePresenca } from "../../lib/movimento";
 import { corDeFundo } from "../../lib/paleta";
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO } from "../../lib/estilos";
 import Estudo from "./Estudo";
 import { ImportarCartoes } from "./ImportarCartoes";
+
+// Quanto tempo o "Desfazer" fica na tela depois de apagar um cartão.
+const DESFAZER_MS = 5000;
 
 export default function Baralho() {
   const { id = "" } = useParams();
@@ -38,6 +42,50 @@ export default function Baralho() {
   };
   const apagar = useMutation({ mutationFn: excluirCartao, onSuccess: recarregar });
 
+  // Apagar um cartão não pergunta antes: ele some na hora e um aviso com
+  // "Desfazer" fica alguns segundos. Só então o servidor apaga (vídeo de
+  // transições que o Hendrick mandou em 16/12: "safer deletes"). Apagar outro
+  // nesse meio tempo, estudar ou sair da tela confirma o anterior na hora.
+  const [pendente, setPendente] = useState<Cartao | null>(null);
+  const relogio = useRef(0);
+  const pendenteRef = useRef<Cartao | null>(null);
+  // Fora da lista desde o toque até o servidor confirmar; volta se ele falhar.
+  const [escondidos, setEscondidos] = useState<number[]>([]);
+  const mostrar = (id: number) => setEscondidos((ids) => ids.filter((x) => x !== id));
+  function confirmarApagar() {
+    const c = pendenteRef.current;
+    window.clearTimeout(relogio.current);
+    pendenteRef.current = null;
+    if (c) apagar.mutate(c.id, { onError: () => mostrar(c.id) });
+  }
+  function apagarComDesfazer(c: Cartao) {
+    confirmarApagar();
+    pendenteRef.current = c;
+    setEscondidos((ids) => [...ids, c.id]);
+    setPendente(c);
+    relogio.current = window.setTimeout(() => {
+      confirmarApagar();
+      setPendente(null);
+    }, DESFAZER_MS);
+  }
+  function desfazerApagar() {
+    const c = pendenteRef.current;
+    window.clearTimeout(relogio.current);
+    pendenteRef.current = null;
+    setPendente(null);
+    if (c) mostrar(c.id);
+  }
+  // Sair da tela com um cartão esperando confirma o apagar.
+  const aoSair = useRef(confirmarApagar);
+  useEffect(() => {
+    aoSair.current = confirmarApagar;
+  });
+  useEffect(() => () => aoSair.current(), []);
+  const aviso = usePresenca(pendente !== null);
+  // Durante a saída do aviso o cartão já foi; guarda o último para o texto não piscar.
+  const [ultimoApagado, setUltimoApagado] = useState<Cartao | null>(null);
+  if (pendente && pendente !== ultimoApagado) setUltimoApagado(pendente);
+
   if (estudando) {
     return (
       <Estudo
@@ -55,7 +103,7 @@ export default function Baralho() {
     );
   }
 
-  const cartoes = data?.cartoes;
+  const cartoes = escondidos.length ? data?.cartoes.filter((c) => !escondidos.includes(c.id)) : data?.cartoes;
   // Cartão sem agendamento é novo, e novo conta como vencido — a mesma regra
   // do servidor (`db.cartoes_para_estudar`).
   const vencidos = (cartoes ?? []).filter(
@@ -108,7 +156,11 @@ export default function Baralho() {
             <button
               type="button"
               disabled={vencidos === 0}
-              onClick={() => setEstudando(true)}
+              onClick={() => {
+                confirmarApagar();
+                setPendente(null);
+                setEstudando(true);
+              }}
               className={BOTAO_PRIMARIO}
             >
               <Play size={18} strokeWidth={2} />
@@ -118,7 +170,7 @@ export default function Baralho() {
         </div>
       </div>
 
-      {isLoading && <div className="h-[200px] animate-pulse rounded-card bg-line-soft" />}
+      {isLoading && <div className="h-[200px] esqueleto rounded-card" />}
 
       {!isLoading && (isError || isPaused) && !cartoes && (
         <EstadoFalha
@@ -156,7 +208,7 @@ export default function Baralho() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => apagar.mutate(c.id)}
+                  onClick={() => apagarComDesfazer(c)}
                   aria-label="Apagar cartão"
                   className="toque-44 relative rounded-btn p-1.5 text-muted transition duration-hover hover:bg-ground hover:text-t1"
                 >
@@ -189,6 +241,30 @@ export default function Baralho() {
         onFechar={() => setEditando(null)}
         onSalvo={recarregar}
       />
+      {aviso.montado && (
+        <div
+          role="status"
+          data-saindo={aviso.saindo || undefined}
+          // Embaixo e no meio, acima da pílula de abas no celular: perto do
+          // polegar que acabou de apagar. Sobe ao entrar e desce ao sair (`.presenca`).
+          className={`elevada presenca fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] z-50 mx-auto flex max-w-sm items-center gap-3 rounded-card border border-line bg-surface py-2 pl-4 pr-2 text-apoio text-ink-2 shadow-flutua transition-[opacity,transform] dark:shadow-none lg:bottom-6 ${
+            aviso.saindo ? "duration-hover ease-brand" : "duration-toggle ease-suave"
+          }`}
+        >
+          <span className="min-w-0 flex-1 truncate">
+            Cartão apagado{ultimoApagado ? `: ${ultimoApagado.frente}` : ""}
+          </span>
+          <button
+            type="button"
+            onClick={desfazerApagar}
+            disabled={!pendente}
+            className="toque-44 relative flex shrink-0 items-center gap-1.5 rounded-btn px-2.5 py-1.5 font-semibold text-ink transition duration-hover hover:bg-ground"
+          >
+            <Undo2 size={14} strokeWidth={2} aria-hidden="true" />
+            Desfazer
+          </button>
+        </div>
+      )}
     </div>
   );
 }

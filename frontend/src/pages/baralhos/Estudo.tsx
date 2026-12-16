@@ -222,7 +222,7 @@ export default function Estudo({ baralhoId, nome, cor, onSair }: Props) {
       </BarraFoco>
 
       <div className="mx-auto flex w-full max-w-[680px] animate-entrar flex-col gap-5">
-        {isLoading && <div className="h-[320px] animate-pulse rounded-caso bg-line-soft" />}
+        {isLoading && <div className="esqueleto h-[320px] rounded-caso" />}
 
         {!isLoading && (isError || isPaused) && !data && (
           <EstadoFalha

@@ -41,7 +41,7 @@ export default function Confirmar() {
 
         <div className={`flex flex-col gap-4 ${CARTAO_CASO} p-6 text-center md:p-7`}>
           {estado === "confirmando" && (
-            <div className="h-11 animate-pulse rounded-btn bg-line-soft" aria-hidden="true" />
+            <div className="esqueleto h-11 rounded-btn" aria-hidden="true" />
           )}
 
           {estado === "pronto" && (

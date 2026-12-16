@@ -12,18 +12,20 @@ import { formatarNumeroBR } from "../../lib/format";
 import { useProgresso } from "../../lib/progresso";
 import { CalendarioEstudo } from "./CalendarioEstudo";
 import { TrilhaNiveis } from "./TrilhaNiveis";
+import { useRevelaAoCarregar } from "../../lib/movimento";
 
 
 export default function PaginaProgresso() {
   const { data: me } = useMe();
   const { data, isLoading, isPaused, refetch } = useProgresso();
+  const revela = useRevelaAoCarregar(isLoading);
 
   if (isLoading) {
     return (
       <div className="flex flex-col gap-7">
-        <div className="h-[46px] w-56 animate-pulse rounded-card bg-line-soft" />
-        <div className="h-[460px] animate-pulse rounded-caso bg-line-soft" />
-        <div className="h-[320px] animate-pulse rounded-caso bg-line-soft" />
+        <div className="h-[46px] w-56 esqueleto rounded-card" />
+        <div className="h-[460px] esqueleto rounded-caso" />
+        <div className="h-[320px] esqueleto rounded-caso" />
       </div>
     );
   }
@@ -44,7 +46,7 @@ export default function PaginaProgresso() {
   const tema = temaDaMoldura(me?.equipados?.moldura);
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className={`flex flex-col gap-7 ${revela}`}>
       <div className="flex flex-wrap items-center justify-between gap-3.5">
         <h1 className="text-titulo">Seu crachá</h1>
         <div className="flex flex-wrap gap-2">

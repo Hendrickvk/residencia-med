@@ -196,6 +196,69 @@
 }
 
 @layer utilities {
+  /* Vídeo de transições que o Hendrick mandou em 16/12. */
+
+  /* O pino do interruptor estica para o lado em que vai e chega redondo
+     (components/Interruptor.tsx). */
+  .pino-estica {
+    animation: pino-estica 320ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  @keyframes pino-estica {
+    0% { transform: scaleX(1); }
+    40% { transform: scaleX(1.45); }
+    100% { transform: scaleX(1); }
+  }
+
+  /* Esqueleto: um brilho atravessa os blocos da esquerda para a direita. Quando
+     a tela chega, `.revela` a descobre no mesmo sentido, como se o brilho
+     trouxesse o conteúdo, em vez de trocar de uma vez ("skeleton handoff"). */
+  .esqueleto {
+    background-color: var(--line-soft);
+    background-image: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in srgb, var(--surface) 55%, transparent) 50%,
+      transparent 70%
+    );
+    background-size: 250% 100%;
+    background-repeat: no-repeat;
+    animation: esqueleto-brilho 1.4s linear infinite;
+  }
+  @keyframes esqueleto-brilho {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
+  }
+  /* A máscara só existe durante a animação: parada, ela cortaria as sombras
+     dos cartões de dentro. */
+  .revela {
+    animation: revela 520ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  @keyframes revela {
+    from,
+    99.9% {
+      -webkit-mask-image: linear-gradient(100deg, #000 40%, transparent 60%);
+      mask-image: linear-gradient(100deg, #000 40%, transparent 60%);
+      -webkit-mask-size: 250% 100%;
+      mask-size: 250% 100%;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+    }
+    from {
+      -webkit-mask-position: 100% 0;
+      mask-position: 100% 0;
+    }
+    99.9% {
+      -webkit-mask-position: 0 0;
+      mask-position: 0 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* Infinito com duração zerada piscaria: fica o bloco parado. */
+    .esqueleto {
+      animation-name: none;
+      background-image: none;
+    }
+  }
   /* A alternativa errada treme uma vez, como na página inicial. Com "reduzir
      movimento" ela não se mexe: ganha um contorno vermelho no lugar. */
   .animate-tremer {

@@ -80,7 +80,8 @@ export default function Sessao({ filtros, nonce, salva, email, desfeita, onFinal
   const [marcadas, setMarcadas] = useState<Set<number>>(() => new Set(salva?.marcadas ?? []));
   // Acerto/erro de cada caso já concluído, para o progresso na barra de foco.
   const [resultados, setResultados] = useState<boolean[]>(salva?.resultados ?? []);
-  // O primeiro caso só esmaece (chega depois do esqueleto); os seguintes deslizam.
+  // O primeiro caso é revelado no sentido do brilho do esqueleto, de onde vem; os
+  // seguintes deslizam.
   const [avancou, setAvancou] = useState(false);
   const respondidasRef = useRef<ResumoSessao["respondidas"]>(salva?.respondidas ?? []);
   // Retomando, o cronômetro continua de onde parou em vez de zerar.
@@ -367,8 +368,8 @@ export default function Sessao({ filtros, nonce, salva, email, desfeita, onFinal
           <span className="text-[14.5px] text-ink-2">Sessão de prática</span>
         </BarraFoco>
         <div className="mx-auto flex max-w-[680px] flex-col gap-5">
-          <div className="h-[72px] w-32 animate-pulse rounded-card bg-line-soft" />
-          <div className="h-[520px] animate-pulse rounded-caso bg-line-soft" />
+          <div className="h-[72px] w-32 esqueleto rounded-card" />
+          <div className="h-[520px] esqueleto rounded-caso" />
         </div>
       </>
     );
@@ -522,7 +523,7 @@ export default function Sessao({ filtros, nonce, salva, email, desfeita, onFinal
         <div
           key={idx}
           ref={arrastarCaso}
-          className={`flex flex-col gap-5 ${avancou ? "animate-entrar-frente" : "animate-desvanecer"}`}
+          className={`flex flex-col gap-5 ${avancou ? "animate-entrar-frente" : "revela"}`}
         >
           <div className="flex items-end justify-between gap-6">
             <div className="flex flex-col gap-1">

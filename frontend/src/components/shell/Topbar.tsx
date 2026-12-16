@@ -9,6 +9,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { PRESSAO } from "../../lib/estilos";
 import { useFoco } from "../../lib/focoContexto";
 import { usePresenca, useRolou } from "../../lib/movimento";
+import { criarMola, type Mola } from "../../lib/mola";
 import { useMolas } from "../../lib/useMolas";
 import { useEncolherAoRolar } from "../../lib/useEncolherAoRolar";
 import { ACERVO, indiceDaAba, NAV } from "../../lib/nav";
@@ -37,9 +38,57 @@ function desenharSublinhado(el: HTMLElement, [x, largura]: readonly number[]) {
   el.style.transform = `translateX(${x}px) scaleX(${largura})`;
 }
 
-// O destaque do rodapé anda em porcentagem da própria largura (uma coluna).
-function desenharDestaqueRodape(el: HTMLElement, [x]: readonly number[]) {
-  el.style.transform = `translateX(${x}%)`;
+// O destaque do rodapé anda pelas bordas, em colunas × 100: a borda da frente
+// sai mais depressa e a de trás alcança depois, então ele estica no caminho e
+// chega do tamanho de uma coluna (vídeo de transições que o Hendrick mandou em
+// 16/12: "tab pill glide"). `left` e `width` em vez de `scaleX`, para as pontas
+// redondas não virarem elipse; é um elemento só, solto, e o custo é pequeno.
+// Com menos movimento pedido, as molas já fixam no alvo.
+const RESPOSTA_FRENTE = 0.24;
+const RESPOSTA_TRAS = 0.42;
+function useDestaqueQueEstica(aba: number) {
+  const elemento = useRef<HTMLSpanElement | null>(null);
+  const molas = useRef<{ esq: Mola; dir: Mola } | null>(null);
+  const anterior = useRef(aba);
+
+  const pintar = useRef(() => {
+    const el = elemento.current;
+    const m = molas.current;
+    if (!el || !m) return;
+    const colunas = 5;
+    el.style.left = `${m.esq.valor / colunas}%`;
+    el.style.width = `${(m.dir.valor - m.esq.valor) / colunas}%`;
+  });
+
+  useLayoutEffect(() => {
+    if (!molas.current) {
+      molas.current = {
+        esq: criarMola(aba * 100, () => pintar.current()),
+        dir: criarMola(aba * 100 + 100, () => pintar.current()),
+      };
+      pintar.current();
+      anterior.current = aba;
+      return;
+    }
+    const { esq, dir } = molas.current;
+    const paraDireita = aba > anterior.current;
+    anterior.current = aba;
+    esq.para(aba * 100, { response: paraDireita ? RESPOSTA_TRAS : RESPOSTA_FRENTE });
+    dir.para(aba * 100 + 100, { response: paraDireita ? RESPOSTA_FRENTE : RESPOSTA_TRAS });
+  }, [aba]);
+
+  useEffect(
+    () => () => {
+      molas.current?.esq.parar();
+      molas.current?.dir.parar();
+    },
+    [],
+  );
+
+  return (el: HTMLSpanElement | null) => {
+    elemento.current = el;
+    if (el) pintar.current();
+  };
 }
 
 // A pílula do rodapé e o botão pequeno que fica no lugar dela quando a página
@@ -103,7 +152,7 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
   // voltar ele sai de onde estava, e não do canto da tela.
   const [ultimaAba, setUltimaAba] = useState(Math.max(abaAtual, 0));
   if (abaAtual >= 0 && abaAtual !== ultimaAba) setUltimaAba(abaAtual);
-  const destaqueRodapeRef = useMolas([ultimaAba * 100], desenharDestaqueRodape);
+  const destaqueRodapeRef = useDestaqueQueEstica(ultimaAba);
   const { encolhida, abrir } = useEncolherAoRolar(!emFoco, useLocation().pathname);
   const rodapeRef = useMolas([encolhida ? 1 : 0], desenharRodape);
   const AbaDoBotao = NAV[ultimaAba].icon;
@@ -404,7 +453,8 @@ export function Topbar({ tema, onAlternarTema, me, revisoesHoje, onSair, onRever
             ))}
             {/* O destaque do item ativo. As colunas têm a mesma largura: a
                 posição é o índice, sem medir nada. Desliza na mesma mola do
-                seletor da página inicial. */}
+                seletor da página inicial; agora pelas bordas, e estica no caminho
+                (useDestaqueQueEstica). */}
             <span
               ref={destaqueRodapeRef}
               aria-hidden="true"

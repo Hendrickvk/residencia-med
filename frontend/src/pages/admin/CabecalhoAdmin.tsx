@@ -84,9 +84,9 @@ export function CabecalhoAdmin({ titulo, atualizando, onAtualizar }: Props) {
 export function EsqueletoAdmin() {
   return (
     <div className="flex flex-col gap-7">
-      <div className="h-[46px] w-72 animate-pulse rounded-card bg-line-soft" />
-      <div className="h-[120px] animate-pulse rounded-caso bg-line-soft" />
-      <div className="h-[300px] animate-pulse rounded-caso bg-line-soft" />
+      <div className="esqueleto h-[46px] w-72 rounded-card" />
+      <div className="esqueleto h-[120px] rounded-caso" />
+      <div className="esqueleto h-[300px] rounded-caso" />
     </div>
   );
 }

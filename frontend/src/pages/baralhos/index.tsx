@@ -84,7 +84,7 @@ export default function Baralhos() {
         </div>
       </div>
 
-      {isLoading && <div className="h-[240px] animate-pulse rounded-card bg-line-soft" />}
+      {isLoading && <div className="h-[240px] esqueleto rounded-card" />}
 
       {/* Falha não é vazio: sem isto, uma conexão caída diria que ela não tem
           nenhum baralho. */}

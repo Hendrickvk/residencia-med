@@ -110,7 +110,7 @@ export function CriarCartao({ questaoId, respostaCorreta }: Props) {
           // Sem resposta ainda não quer dizer sem baralhos: dizer isso a quem tem levaria
           // a criar outro por engano.
           isFetching && !isPaused ? (
-            <div role="status" aria-label="Carregando seus baralhos" className="h-[220px] animate-pulse rounded-card bg-line-soft" />
+            <div role="status" aria-label="Carregando seus baralhos" className="esqueleto h-[220px] rounded-card" />
           ) : (
             <EstadoFalha
               mensagem="Não deu para carregar os seus baralhos."

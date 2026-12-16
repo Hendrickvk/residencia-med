@@ -20,9 +20,9 @@ export default function PaginaConquistas() {
   if (isLoading) {
     return (
       <div className="flex flex-col gap-7">
-        <div className="h-[46px] w-72 animate-pulse rounded-card bg-line-soft" />
-        <div className="h-[220px] animate-pulse rounded-caso bg-line-soft" />
-        <div className="h-[220px] animate-pulse rounded-caso bg-line-soft" />
+        <div className="h-[46px] w-72 esqueleto rounded-card" />
+        <div className="h-[220px] esqueleto rounded-caso" />
+        <div className="h-[220px] esqueleto rounded-caso" />
       </div>
     );
   }

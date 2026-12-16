@@ -120,7 +120,7 @@ export default function ResumoRevisao({ avaliacoes, onRecomecar, onRevisarMais }
         <div className="flex flex-col gap-2 p-6">
           <span className="rotulo text-muted">Próxima leva</span>
           {data === undefined ? (
-            <div className="h-[51px] w-20 animate-pulse rounded-card bg-line-soft" />
+            <div className="h-[51px] w-20 esqueleto rounded-card" />
           ) : proxima ? (
             <>
               <span className="num-lg animate-desvanecer">{proxima.total}</span>

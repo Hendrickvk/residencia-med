@@ -16,7 +16,7 @@ import { compartilharCartao, type DadosCartao, desenharCartao, nomeArquivoCartao
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO_CASO } from "../../lib/estilos";
 import { formatarMMSS, formatarNumeroBR, formatarPctBR } from "../../lib/format";
 import { lerGanhosDeProva, resumirGanhos } from "../../lib/ganhos";
-import { atraso } from "../../lib/movimento";
+import { atraso, useRevelaAoCarregar } from "../../lib/movimento";
 import {
   distanciaDoCorte,
   nomeEdicao,
@@ -50,6 +50,7 @@ export default function Resultado({ simuladoId, onNovoSimulado }: Props) {
   const [abertos, setAbertos] = useState<Set<number>>(new Set());
   const [todosTemas, setTodosTemas] = useState(false);
   const navigate = useNavigate();
+  const revela = useRevelaAoCarregar(!consultaSimulado.data || !consultaItens.data);
   // Cartão para compartilhar (lib/cartaoResultado.ts): o da prova oficial
   // inteira ou, no resultado do bloco que fecha a prova, o da prova em blocos
   // somada — um bloco solto não é o resultado de uma prova. Desenhado assim que
@@ -101,9 +102,9 @@ export default function Resultado({ simuladoId, onNovoSimulado }: Props) {
   if (!simulado || !itens) {
     return (
       <div className="mx-auto flex max-w-[680px] flex-col gap-6">
-        <div className="h-[110px] animate-pulse rounded-card bg-line-soft" />
-        <div className="h-[160px] animate-pulse rounded-caso bg-line-soft" />
-        <div className="h-[320px] animate-pulse rounded-caso bg-line-soft" />
+        <div className="esqueleto h-[110px] rounded-card" />
+        <div className="esqueleto h-[160px] rounded-caso" />
+        <div className="esqueleto h-[320px] rounded-caso" />
       </div>
     );
   }
@@ -144,7 +145,7 @@ export default function Resultado({ simuladoId, onNovoSimulado }: Props) {
   }
 
   return (
-    <div className="mx-auto flex max-w-[680px] animate-desvanecer flex-col gap-6">
+    <div className={`mx-auto flex max-w-[680px] ${revela || "animate-desvanecer"} flex-col gap-6`}>
       <div className="flex flex-col gap-2">
         <span className="rotulo text-muted">{nomeProva ? `Resultado · ${nomeProva}` : "Resultado do simulado"}</span>
         <h1 className="revela-linha text-titulo">
