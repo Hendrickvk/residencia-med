@@ -60,7 +60,7 @@ export function Marcadas({ questoes, isLoading, isError, isPaused, onTentarDeNov
         )}
       </div>
 
-      {isLoading && <div className="h-[200px] animate-pulse rounded-card bg-line-soft" />}
+      {isLoading && <div className="h-[200px] esqueleto rounded-card" />}
 
       {/* Falha não é vazio: sem esta ramificação, uma conexão que caiu diria
           que ela nunca marcou nada. */}

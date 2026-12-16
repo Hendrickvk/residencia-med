@@ -145,7 +145,7 @@ export default function AdminRevisao() {
               Não deu para carregar a questão. Use Atualizar.
             </p>
           ) : (
-            <div className="h-[300px] animate-pulse rounded-caso bg-line-soft" />
+            <div className="h-[300px] esqueleto rounded-caso" />
           )}
 
           <Marcar

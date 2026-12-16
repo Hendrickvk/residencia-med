@@ -89,3 +89,12 @@ export function useRolou() {
   }, []);
   return rolou;
 }
+
+// "revela" quando a tela chegou depois de um esqueleto, e nada quando os dados
+// já estavam guardados: assim o conteúdo é descoberto no mesmo sentido do brilho
+// do esqueleto (`.esqueleto` e `.revela`, no theme.css), em vez de trocar de
+// uma vez. Vídeo de transições que o Hendrick mandou em 16/12: "skeleton handoff".
+export function useRevelaAoCarregar(carregando: boolean): string {
+  const [comecouCarregando] = useState(carregando);
+  return comecouCarregando && !carregando ? "revela" : "";
+}

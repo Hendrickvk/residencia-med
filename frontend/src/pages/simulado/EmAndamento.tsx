@@ -11,7 +11,7 @@ import { ACAO_DA_VEZ, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO_CASO, PRESSAO } f
 import { BarraFoco } from "../../lib/foco";
 import { formatarTempoRestante } from "../../lib/format";
 import { guardarGanhosDeProva } from "../../lib/ganhos";
-import { rolarParaTopo } from "../../lib/movimento";
+import { rolarParaTopo, useRevelaAoCarregar } from "../../lib/movimento";
 import { useArrastoLateral } from "../../lib/useArrastoLateral";
 import {
   enviarRespostaSimulado,
@@ -69,6 +69,7 @@ export default function EmAndamento({ simuladoId, onFinalizado }: Props) {
   const { data: itens } = consultaItens;
   const carregando = consultaSimulado.isLoading || consultaItens.isLoading;
   const pausado = consultaSimulado.isPaused || consultaItens.isPaused;
+  const revela = useRevelaAoCarregar(!simulado || !itens);
 
   // A ordem de sempre: dado na mão segue; sem ele, pausa e falha. Antes, o esqueleto ficava
   // para sempre, e ela não sabia se a prova tinha se perdido.
@@ -99,14 +100,14 @@ export default function EmAndamento({ simuladoId, onFinalizado }: Props) {
           <span className="text-[14.5px] text-ink-2">Simulado</span>
         </BarraFoco>
         <div className="mx-auto flex max-w-[680px] flex-col gap-5">
-          <div className="h-[72px] w-32 animate-pulse rounded-card bg-line-soft" />
-          <div className="h-[520px] animate-pulse rounded-caso bg-line-soft" />
+          <div className="esqueleto h-[72px] w-32 rounded-card" />
+          <div className="esqueleto h-[520px] rounded-caso" />
         </div>
       </>
     );
   }
 
-  return <Conteudo simuladoId={simuladoId} simulado={simulado} itens={itens} onFinalizado={onFinalizado} />;
+  return <Conteudo simuladoId={simuladoId} simulado={simulado} itens={itens} onFinalizado={onFinalizado} revela={revela} />;
 }
 
 function Conteudo({
@@ -114,11 +115,14 @@ function Conteudo({
   simulado,
   itens,
   onFinalizado,
+  revela,
 }: {
   simuladoId: number;
   simulado: Simulado;
   itens: ItemSimulado[];
   onFinalizado: () => void;
+  // "revela" quando a prova chegou depois do esqueleto.
+  revela: string;
 }) {
   // Ao retomar uma prova, abre na primeira questão ainda em branco.
   const [idx, setIdx] = useState(() => Math.max(0, itens.findIndex((i) => !i.resposta_dada)));
@@ -332,7 +336,7 @@ function Conteudo({
         </div>
       </BarraFoco>
 
-      <div className="mx-auto flex max-w-[680px] flex-col gap-5">
+      <div className={`mx-auto flex max-w-[680px] flex-col gap-5 ${revela}`}>
         {comFalha && quantasPendentes > 0 && (
           <p role="status" className="flex items-start gap-2.5 rounded-card border border-line bg-surface px-4 py-3 text-apoio text-ink-2">
             <span className="mt-1.5 h-2 w-2 shrink-0 animate-pulse rounded-pill bg-t2" aria-hidden="true" />

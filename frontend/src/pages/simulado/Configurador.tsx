@@ -222,7 +222,7 @@ function ProvasOficiais({
   }
 
   if (!edicoes) {
-    return <div className="h-[280px] animate-pulse rounded-caso bg-line-soft" />;
+    return <div className="esqueleto h-[280px] rounded-caso" />;
   }
 
   if (edicoes.length === 0) {

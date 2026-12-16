@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import { useRevelaAoCarregar } from "../../lib/movimento";
 import { useNavigate } from "react-router-dom";
 import { EstadoFalha } from "../../components/EstadoFalha";
 import { EstadoVazio } from "../../components/EstadoVazio";
@@ -114,15 +115,16 @@ export default function Painel() {
   const navigate = useNavigate();
   const celular = useCelular();
   const cascata = useCascataDoDia(!!data && data.totais.respostas > 0);
+  const revela = useRevelaAoCarregar(isLoading);
 
   if (isLoading) {
     return (
       <div className="flex flex-col gap-7">
-        <div className="h-[150px] animate-pulse rounded-card bg-line-soft" />
-        <div className="h-[200px] animate-pulse rounded-card bg-line-soft" />
+        <div className="h-[150px] esqueleto rounded-card" />
+        <div className="h-[200px] esqueleto rounded-card" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-[300px] animate-pulse rounded-card bg-line-soft" />
+            <div key={i} className="h-[300px] esqueleto rounded-card" />
           ))}
         </div>
       </div>
@@ -166,7 +168,7 @@ export default function Painel() {
   const faixaProgresso = me?.progresso ? <FaixaProgresso me={me} bonus={data.bonus_do_dia} /> : null;
 
   return (
-    <div className="flex flex-col gap-7" data-entrada={cascata ? undefined : "quieta"}>
+    <div className={`flex flex-col gap-7 ${revela}`} data-entrada={cascata ? undefined : "quieta"}>
       {/* O aviso é notícia, aparece uma vez: entra animado em qualquer visita. */}
       <div className="contents" data-entrada="viva">
         <RelatoResolvidoAviso />

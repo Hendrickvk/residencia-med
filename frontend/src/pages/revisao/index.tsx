@@ -367,8 +367,8 @@ export default function Revisao() {
   if (isLoading) {
     return (
       <div className="mx-auto flex max-w-[680px] flex-col gap-5">
-        <div className="h-[72px] w-32 animate-pulse rounded-card bg-line-soft" />
-        <div className="h-[360px] animate-pulse rounded-caso bg-line-soft" />
+        <div className="h-[72px] w-32 esqueleto rounded-card" />
+        <div className="h-[360px] esqueleto rounded-caso" />
       </div>
     );
   }

@@ -144,8 +144,8 @@ export default function Experimentar() {
       <main className="mx-auto max-w-[680px] px-4 pb-16 pt-4 md:pt-8">
         {estado.fase === "carregando" && (
           <div className="flex flex-col gap-5" aria-busy="true">
-            <div className="h-[56px] w-48 animate-pulse rounded-card bg-line-soft" />
-            <div className="h-[460px] animate-pulse rounded-caso bg-line-soft" />
+            <div className="esqueleto h-[56px] w-48 rounded-card" />
+            <div className="esqueleto h-[460px] rounded-caso" />
           </div>
         )}
 
@@ -160,7 +160,7 @@ export default function Experimentar() {
         {caso && questao && (
           <div
             key={questao.id}
-            className={`flex flex-col gap-5 ${avancou ? "animate-entrar-frente" : "animate-desvanecer"}`}
+            className={`flex flex-col gap-5 ${avancou ? "animate-entrar-frente" : "revela"}`}
           >
             <div className="flex items-end justify-between gap-6">
               <div className="flex flex-col gap-1">
