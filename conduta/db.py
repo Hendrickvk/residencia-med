@@ -2,8 +2,8 @@
 Camada de acesso ao banco de dados (Postgres) da plataforma de preparação
 para residência médica.
 
-Todas as tabelas e funções de CRUD/consulta usadas pelo app Streamlit
-ficam centralizadas aqui, para manter a interface (app.py) enxuta.
+Todas as tabelas e funções de CRUD/consulta usadas pela API (e pelos
+scripts) ficam centralizadas aqui, para manter a API enxuta.
 """
 
 import csv
@@ -64,31 +64,62 @@ def hoje_br() -> datetime.date:
     return agora_br().date()
 
 
+def _segredos():
+    """O `.streamlit/secrets.toml`, se existir, como dicionário; senão {}.
+
+    O admin antigo em Streamlit saiu, mas no PC a configuração continua nesse
+    arquivo (DATABASE_URL, DATABASE_URL_TESTES, ADMIN_EMAILS) e os scripts e
+    testes rodam a partir da raiz do repositório. Procura onde o `st.secrets`
+    procurava: na pasta atual, depois na raiz do repositório, depois em
+    `~/.streamlit/`. Lido a cada chamada, sem cache, como antes. No servidor o
+    arquivo não existe e tudo vem das variáveis de ambiente.
+    """
+    try:
+        import tomllib
+    except ImportError:  # Python 3.10
+        try:
+            import tomli as tomllib
+        except ImportError:
+            return {}
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    candidatos = [
+        os.path.join(os.getcwd(), ".streamlit", "secrets.toml"),
+        os.path.join(raiz, ".streamlit", "secrets.toml"),
+        os.path.join(os.path.expanduser("~"), ".streamlit", "secrets.toml"),
+    ]
+    vistos = set()
+    for caminho in candidatos:
+        caminho = os.path.abspath(caminho)
+        if caminho in vistos:
+            continue
+        vistos.add(caminho)
+        if os.path.isfile(caminho):
+            try:
+                with open(caminho, "rb") as f:
+                    return tomllib.load(f)
+            except Exception:
+                return {}
+    return {}
+
+
 def emails_admin():
     """E-mails com poder administrativo, lidos da configuração.
 
-    Ficavam escritos no código — `api/deps.py` e `admin/app.py` —, e o repositório é
-    público: além do spam, isso dizia a qualquer pessoa qual conta atacar para
-    conseguir acesso administrativo. Sem configuração ninguém é admin, que é o
-    lado seguro do erro. Mesma ordem de leitura do `_database_url`: st.secrets
-    quando rodando por `streamlit run`, senão a variável de ambiente.
+    Ficavam escritos no código — `api/deps.py` e o admin antigo —, e o
+    repositório é público: além do spam, isso dizia a qualquer pessoa qual
+    conta atacar para conseguir acesso administrativo. Sem configuração ninguém
+    é admin, que é o lado seguro do erro. Mesma ordem de leitura do
+    `_database_url`: o `.streamlit/secrets.toml` quando existe, senão a
+    variável de ambiente.
     """
-    bruto = ""
-    try:
-        import streamlit as st
-        if "ADMIN_EMAILS" in st.secrets:
-            bruto = st.secrets["ADMIN_EMAILS"]
-    except Exception:
-        pass
-    bruto = bruto or os.environ.get("ADMIN_EMAILS", "")
+    bruto = _segredos().get("ADMIN_EMAILS", "") or os.environ.get("ADMIN_EMAILS", "")
     return {e.strip().lower() for e in bruto.split(",") if e.strip()}
 
 
 def _database_url():
-    """Lê a connection string do Postgres. Prioriza st.secrets (rodando
-    via `streamlit run`); cai para a variável de ambiente DATABASE_URL
-    quando não há contexto Streamlit (ex: scripts standalone). Nunca
-    hardcoded no repo.
+    """Lê a connection string do Postgres. Prioriza o `.streamlit/secrets.toml`
+    (o PC); cai para a variável de ambiente DATABASE_URL (o servidor e os
+    scripts standalone). Nunca hardcoded no repo.
 
     Nos testes (`CONDUTA_TESTES`, que o `tests/conftest.py` liga) vale
     `DATABASE_URL_TESTES` quando existe: um branch do Neon, para os testes não
@@ -98,18 +129,11 @@ def _database_url():
         url = _url_testes()
         if url:
             return url
-    try:
-        import streamlit as st
-        if "DATABASE_URL" in st.secrets:
-            return st.secrets["DATABASE_URL"]
-    except Exception:
-        pass
-    url = os.environ.get("DATABASE_URL")
+    url = _segredos().get("DATABASE_URL") or os.environ.get("DATABASE_URL")
     if not url:
         raise RuntimeError(
             "DATABASE_URL não configurada. Defina em .streamlit/secrets.toml "
-            "(rodando via `streamlit run`) ou na variável de ambiente "
-            "DATABASE_URL (para scripts standalone)."
+            "ou na variável de ambiente DATABASE_URL."
         )
     return url
 
@@ -117,13 +141,8 @@ def _database_url():
 def _url_testes():
     """A connection string do branch de testes, se configurada (secrets.toml
     ou ambiente), ou None."""
-    try:
-        import streamlit as st
-        if "DATABASE_URL_TESTES" in st.secrets:
-            return st.secrets["DATABASE_URL_TESTES"]
-    except Exception:
-        pass
-    return os.environ.get("DATABASE_URL_TESTES") or None
+    return (_segredos().get("DATABASE_URL_TESTES")
+            or os.environ.get("DATABASE_URL_TESTES") or None)
 
 
 class _PGCursor:
